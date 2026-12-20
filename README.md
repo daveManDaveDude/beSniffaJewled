@@ -6,7 +6,7 @@ Some phone file managers show a static preview of HTML. Use a browser or the web
 
 ## Where to start
 
-[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 4**.
+[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 5**.
 
 On a fresh board, tap **Hint** and slide the highlighted pink heart down one square. Five hearts make a Hypercube. A Star fires down into a Flame, which reaches a Nova. This first blast catches 31 jewels. What falls next changes with every game.
 
@@ -31,7 +31,7 @@ Tap or press a key to start the audio. The speaker button mutes everything. **Se
 
 Tap the track title to switch between the two movements. Pippa’s original stereo score lasts 7 minutes 51 seconds. The game remembers the playhead when it saves a move or the page is hidden.
 
-Settings also offers full screen where available, a landscape selector and Gentle Motion. Gentle Motion softens movement and flashes, keeps the backgrounds still and turns off vibration. The vibration switch appears when the browser reports a compatible phone or controller. Physical feedback depends on the device, connection and browser.
+**Gentle motion** starts off, even when the device requests reduced motion. Turn it on in **Settings** to soften movement and flashes, keep the backgrounds still and turn off vibration. The game remembers your choice. Settings also offers a landscape selector and full screen where available. The vibration switch appears when the browser reports a compatible phone or controller. Physical feedback depends on the device, connection and browser.
 
 ## Making specials
 

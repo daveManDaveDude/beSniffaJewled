@@ -58,13 +58,17 @@ async function test() {
     server.listen(0,'127.0.0.1');
     await once(server,'listening');
     const base='http://127.0.0.1:'+server.address().port+'/';
-    const p=await browser.newPage({viewport:{width:853,height:393},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+    const p=await browser.newPage({viewport:{width:853,height:393},isMobile:true,hasTouch:true,deviceScaleFactor:2,
+      reducedMotion:'reduce'});
     const issues=[];
     p.on('pageerror',e=>issues.push(e.message));
     p.on('response',r=>{if(!r.ok())issues.push(r.status()+' '+r.url());});
     await p.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
     await p.goto(base);
     await p.waitForFunction(()=>navigator.serviceWorker.controller,{},{timeout:10000});
+    assert.ok(await p.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches));
+    assert.equal(await p.locator('#gentle').isChecked(),false,'New players start with full effects');
+    assert.equal(await p.locator('body.gentle').count(),0);
     const backend=await p.locator('#jewels').isVisible();
     assert.ok(await p.evaluate(()=>Array.from(document.images).every(i=>i.naturalWidth>0)));
     await p.locator('#hint').tap();
@@ -108,7 +112,9 @@ async function test() {
     assert.equal(opening.board[42].power,'flame');
     assert.equal(await p.innerText('#toast'),'Welcome, Pipsniff!');
     await p.locator('#settings').tap();
-    assert.match(await p.innerText('.summary'),/Version 4/);
+    assert.match(await p.innerText('.summary'),/Version 5/);
+    assert.equal(await p.locator('#gentle').isChecked(),false);
+    await p.locator('#gentle').tap();
     await p.locator('#return').tap();
     const rect=await p.locator('#grid').boundingBox();
     for(const i of [20,28]) await p.touchscreen.tap(rect.x+(i%8+.5)*rect.width/8,rect.y+(Math.floor(i/8)+.5)*rect.height/8);
@@ -118,8 +124,13 @@ async function test() {
     assert.ok(firstTurn.score>=440);
     await p.reload();
     assert.deepEqual(await state(),firstTurn);
+    assert.ok(await p.locator('#gentle').isChecked(),'An explicit Gentle motion choice survives reload');
+    await p.locator('#settings').tap();
+    await p.locator('#gentle').tap();
+    await p.locator('#return').tap();
     assert.equal(await p.innerText('#score'),firstTurn.score.toLocaleString('en-GB'));
     await p.goto(base);
+    assert.equal(await p.locator('#gentle').isChecked(),false);
     assert.equal(await p.innerText('#score'),firstTurn.score.toLocaleString('en-GB'));
     const previous=await p.evaluate(()=>JSON.parse(localStorage.getItem('beSinffaJewled.v1.board')));
     assert.equal(previous.score.toLocaleString('en-GB'),score);

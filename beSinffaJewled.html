@@ -3461,7 +3461,7 @@ function attachController(sound,handle) {
   const firstVisit=personal && load('.profile')!=='pipsniff';
   if(firstVisit) save('.profile','pipsniff');
   const boardKey=personal || load('.profile')==='pipsniff'?'.pipsniff.board':'.board';
-  const prefs={music:35,sounds:76,voice:78,muted:false,vibration:true,landscape:'auto',gentle:matchMedia('(prefers-reduced-motion: reduce)').matches,
+  const prefs={music:35,sounds:76,voice:78,muted:false,vibration:true,landscape:'auto',gentle:false,
     ...load('.sound')};
   const fresh = board => ({board,level:1,progress:0,score:0,collected:0,bestChain:0,hearts:0,gifts:0});
   // A first board with an optional five-heart match near the centre.
@@ -3775,7 +3775,7 @@ function attachController(sound,handle) {
     for (const section of dialog.querySelectorAll('section')) section.hidden=section.id!==name;
     $('heading').textContent=title;
     $('return').textContent=name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 4'];
+    const details=[$('track').title,'Version 5'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');

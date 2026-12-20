@@ -153,6 +153,7 @@ async function fallback(browser) {
     window.AudioContext=undefined;window.webkitAudioContext=undefined;
   });
   await p.goto(url);
+  assert.equal(await p.locator('#gentle').isChecked(),false,'Device preference does not turn on Gentle motion');
   await p.keyboard.press('h');
   await p.keyboard.press('Space');
   await p.keyboard.press('ArrowDown');
@@ -161,7 +162,7 @@ async function fallback(browser) {
   assert.ok((await read(p)).score>=440);
   await shot(p,'fallback');
   await p.close();
-  console.log('Unavailable GPU/audio and reduced motion passed');
+  console.log('Full effects with a reduced-motion device preference and no GPU/audio passed');
 }
 async function contexts(browser) {
   const p=await pageFor(browser);
