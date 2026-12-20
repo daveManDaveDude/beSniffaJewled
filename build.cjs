@@ -58,23 +58,26 @@ function bundle(images) {
     lang:'en-GB',start_url:'./',scope:'./',display:'standalone',
     background_color:'#080f2b',theme_color:'#0b1438',icons
   },null,2));
-  const index=source.replace(/(href|src)="((?:assets|src)\/[^"]+)"/g,(_,attr,file)=>{
+  const shell=source.replace(/(href|src)="((?:assets|src)\/[^"]+)"/g,(_,attr,file)=>{
     const image=images.get(file);
     return attr+'="'+put(image?.name || file,image?.data || fs.readFileSync(file))+'"';
   }).replace('</head>',
     '  <link rel="manifest" href="'+manifest+'">\n'+
     '  <link rel="apple-touch-icon" href="'+icons[0].src+'">\n'+
-    '  <meta name="mobile-web-app-capable" content="yes">\n</head>')
-    .replace('</body>',`  <script>
-    if (location.protocol!=='file:' && isSecureContext && 'serviceWorker' in navigator) {
-      addEventListener('load',()=>navigator.serviceWorker.register('./worker.js').catch(()=>{}));
-    }
-  </script>
-</body>`);
-  const version=createHash('sha256').update(index).update(read('src/offline.js')).digest('hex').slice(0,16);
-  const worker='const REVISION='+JSON.stringify(version)+';\nconst ASSETS='+JSON.stringify([...resources])+';\n'+read('src/offline.js');
+    '  <meta name="mobile-web-app-capable" content="yes">\n</head>');
+  // A separate URL reaches the latest game even through older workers
+  // that still serve a cached copy of the home page. Keep SVG fragment
+  // links local to the document and share the same versioned game files.
+  const personal=shell.replace('<html lang="en-GB">','<html lang="en-GB" data-start="pipsniff">')
+    .replace(/(href|src)="((?:assets\/|src\/|game\.webmanifest\?)[^"]+)"/g,'$1="../$2"');
+  const offline=read('src/offline.js'), updates=read('src/updates.js');
+  const version=createHash('sha256').update(shell).update(personal).update(updates).update(offline).digest('hex').slice(0,16);
+  const page=(base,relative)=>base.replace('</body>',()=>
+    '  <script>\n'+updates+'\nwatchForUpdates("'+relative+'worker.js","'+version+'");\n  </script>\n</body>');
+  const worker='const REVISION='+JSON.stringify(version)+';\nconst ASSETS='+JSON.stringify([...resources])+';\n'+offline;
   for(const root of [dist,path.join(out,'dist')]) {
-    write(root,'index.html',index);
+    write(root,'index.html',page(shell,'./'));
+    write(root,'pipsniff/index.html',page(personal,'../'));
     write(root,'worker.js',worker);
   }
   fs.copyFileSync('assets/ARTWORK.md',dist+'/assets/ARTWORK.md');

@@ -17,6 +17,10 @@ const mime={'.css':'text/css','.js':'application/javascript','.webp':'image/webp
   '.mp3':'audio/mpeg','.html':'text/html','.webmanifest':'application/manifest+json'};
 const html=get('index.html');
 const files=new Map([['/',html],['/index.html',html],['/worker.js',get('worker.js')]]);
+const personal=get('pipsniff/index.html');
+files.set('/pipsniff/',personal);
+files.set('/pipsniff/index.html',personal);
+assert.ok(personal.toString().includes('data-start="pipsniff"'));
 for(const [,asset] of html.toString().matchAll(/(?:src|href)="((?:src|assets)\/[^"]+)"/g)) {
   const name=asset.split('?')[0];
   assert.match(name,/^(assets|src)\/[\w-]+\.(mp3|webp|png|js|css)$/);
@@ -37,7 +41,7 @@ const server=http.createServer((req,res)=>{
   if(req.url==='/favicon.ico') return res.writeHead(204).end();
   const body=files.get(req.url);
   if (!body) return res.writeHead(404).end();
-  const ext=req.url==='/'?'.html':extname(req.url.split('?')[0]);
+  const ext=req.url.endsWith('/')?'.html':extname(req.url.split('?')[0]);
   res.setHeader('Content-Type',mime[ext]);
   res.setHeader('Accept-Ranges','bytes');
   const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
@@ -93,8 +97,34 @@ async function test() {
     });
     assert.deepEqual(range,[206,112]);
     assert.ok(await p.evaluate(()=>Array.from(document.images).every(i=>i.naturalWidth>0)));
+    // Even offline, the new entry must not pick up the original board.
+    const fresh=await p.goto(base+'pipsniff/');
+    assert.ok(fresh.fromServiceWorker());
+    assert.equal(await p.innerText('#score'),'0');
+    assert.equal(await p.innerText('#level'),'Level 1');
+    const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('beSinffaJewled.v1.pipsniff.board')));
+    const opening=await state();
+    assert.equal(opening.board[26].power,'star');
+    assert.equal(opening.board[42].power,'flame');
+    assert.equal(await p.innerText('#toast'),'Welcome, Pipsniff!');
+    await p.locator('#settings').tap();
+    assert.match(await p.innerText('.summary'),/Version 4/);
+    await p.locator('#return').tap();
+    const rect=await p.locator('#grid').boundingBox();
+    for(const i of [20,28]) await p.touchscreen.tap(rect.x+(i%8+.5)*rect.width/8,rect.y+(Math.floor(i/8)+.5)*rect.height/8);
+    await p.waitForSelector('#hint:disabled');
+    await p.waitForSelector('#hint:enabled',{timeout:25000});
+    const firstTurn=await state();
+    assert.ok(firstTurn.score>=440);
+    await p.reload();
+    assert.deepEqual(await state(),firstTurn);
+    assert.equal(await p.innerText('#score'),firstTurn.score.toLocaleString('en-GB'));
+    await p.goto(base);
+    assert.equal(await p.innerText('#score'),firstTurn.score.toLocaleString('en-GB'));
+    const previous=await p.evaluate(()=>JSON.parse(localStorage.getItem('beSinffaJewled.v1.board')));
+    assert.equal(previous.score.toLocaleString('en-GB'),score);
     assert.deepEqual(issues,[]);
-    console.log('Archive matches website. Verified',files.size,'resources, audio, touch, rotation, offline relaunch, seeking and saved progress on',
+    console.log('Archive matches website. Verified',files.size,'resources, audio, touch, rotation, offline relaunch, seeking, fresh start and saved progress on',
       browser.version(),backend?'WebGL':'Canvas');
   } finally {
     await browser.close();

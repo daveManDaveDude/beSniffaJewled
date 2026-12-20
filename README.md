@@ -6,6 +6,8 @@ Some phone file managers show a static preview of HTML. Use a browser or the web
 
 ## Where to start
 
+[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 4**.
+
 On a fresh board, tap **Hint** and slide the highlighted pink heart down one square. Five hearts make a Hypercube. A Star fires down into a Flame, which reaches a Nova. This first blast catches 31 jewels. What falls next changes with every game.
 
 Already playing? Open **?** and tap a special to watch it form and fire. **Special pairs** shows six combinations. **Level tunnel** takes you on a short flight through the stars. All these previews leave your game and score untouched.
@@ -65,7 +67,7 @@ Returning players keep the same board, score, current target, settings and heart
 
 Running `node build.cjs --site` generates the static site in `site-publish/dist/` and packages it as `besniffajewled-site.tar`. Publishing is a separate step.
 
-On a compatible HTTPS host the web version has a home-screen icon and an offline cache. Open it online once and let the download finish. Use the browser's **Install** or **Add to Home Screen** command where available. Offline access depends on successful caching and the browser retaining that data. No account, telemetry or cloud save is used.
+On a compatible HTTPS host the web version has a home-screen icon and an offline cache. Open it online once and let the download finish. Use the browser's **Install** or **Add to Home Screen** command where available. The web edition checks for updates when you return or reconnect. It downloads a complete release before switching, and waits for a move or preview to finish and menus to close before refreshing. Offline access depends on successful caching and the browser retaining that data. No account, telemetry or cloud save is used.
 
 ## Source and verification
 
@@ -80,6 +82,7 @@ node tests/interaction.cjs
 node tests/gallery.cjs
 node tests/encore.cjs
 node tests/package.cjs
+node tests/upgrade.cjs
 ```
 
 - The first command builds the gift with Node alone. If Sharp is installed, it compresses the original artwork to WebP. The second command also builds the web edition using the system tar tool. It keeps the existing hosting configuration and uses `work/` for staging.

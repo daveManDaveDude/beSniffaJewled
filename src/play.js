@@ -12,6 +12,12 @@ window.addEventListener('load', () => {
     try { localStorage.setItem(key+name,JSON.stringify(value)); }
     catch { canSave=false; }
   }
+  // The dedicated link opens a fresh board once. Keep it separate so an
+  // older tab cannot put the old board back when finishing its next move.
+  const personal=document.documentElement.dataset.start==='pipsniff';
+  const firstVisit=personal && load('.profile')!=='pipsniff';
+  if(firstVisit) save('.profile','pipsniff');
+  const boardKey=personal || load('.profile')==='pipsniff'?'.pipsniff.board':'.board';
   const prefs={music:35,sounds:76,voice:78,muted:false,vibration:true,landscape:'auto',gentle:matchMedia('(prefers-reduced-motion: reduce)').matches,
     ...load('.sound')};
   const fresh = board => ({board,level:1,progress:0,score:0,collected:0,bestChain:0,hearts:0,gifts:0});
@@ -25,7 +31,7 @@ window.addEventListener('load', () => {
     return fresh(board);
   }
   function restore() {
-    const state=load('.board');
+    const state=load(boardKey);
     if (state && ['level','progress','score','collected','bestChain'].every(k=>Number.isSafeInteger(state[k]) && state[k]>=0)
       && state.level>0 && Array.isArray(state.board) && state.board.length===64
       && state.board.every(g=>g && Number.isInteger(g.colour) && g.colour>=0 && g.colour<=8 &&
@@ -165,7 +171,7 @@ window.addEventListener('load', () => {
         await art.shuffle(shuffled);
         game.board=shuffled;
       }
-      save('.board',game);
+      save(boardKey,game);
       music.remember();
       if (game.level>initial) {
         $('live').textContent='Level '+game.level+'. Press Space to continue.';
@@ -326,7 +332,7 @@ window.addEventListener('load', () => {
     for (const section of dialog.querySelectorAll('section')) section.hidden=section.id!==name;
     $('heading').textContent=title;
     $('return').textContent=name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title];
+    const details=[$('track').title,'Version 4'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');
@@ -484,7 +490,7 @@ window.addEventListener('load', () => {
     sceneLevel=game.level;
     delete game.originalLevel;
     art.reset();
-    save('.board',game);
+    save(boardKey,game);
     selected=-1; cursor=0; hint=null;
     $('toast').classList.remove('show');
     update(); focus(); music.play('level'); dialog.close();
@@ -493,6 +499,10 @@ window.addEventListener('load', () => {
   dialog.addEventListener('click',e=>{if(e.target===dialog) dialog.close();});
   $('vibrationOption').hidden=!(navigator.vibrate && navigator.maxTouchPoints);
   applyPreferences(); update(); focus();
+  if(firstVisit) {
+    save(boardKey,game);
+    toast('Welcome, Pipsniff!');
+  }
   attachController(music,(action,delta)=>{
     if(art.inPassage() && action!=='sound') {
       if(action==='accept' || action==='back') art.skip();
