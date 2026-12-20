@@ -15,12 +15,20 @@ import android.webkit.WebViewClient;
 
 import java.io.IOException;
 
-public final class GameActivity extends Activity {
+public class GameActivity extends Activity {
     // Stable private origin for localStorage. There is no network permission,
     // JavaScript interface, file URL access or external navigation.
     private static final String GAME = "https://appassets.androidplatform.net/index.html";
     private WebView game;
     private long lastStep;
+
+    protected String gameUrl() { return GAME; }
+
+    protected void gameMessage(ConsoleMessage message) {
+        if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+            android.util.Log.e("PippaTV", "Game line " + message.lineNumber() + ": " + message.message());
+        }
+    }
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -35,11 +43,10 @@ public final class GameActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        final String url = gameUrl();
         game.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onConsoleMessage(ConsoleMessage message) {
-                if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                    android.util.Log.e("PippaTV", "Game line " + message.lineNumber() + ": " + message.message());
-                }
+                gameMessage(message);
                 return true;
             }
         });
@@ -49,7 +56,7 @@ public final class GameActivity extends Activity {
             }
 
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                if (GAME.equals(request.getUrl().toString()) && request.isForMainFrame()) {
+                if (url.equals(request.getUrl().toString()) && request.isForMainFrame()) {
                     try {
                         return new WebResourceResponse("text/html", "UTF-8", getAssets().open("index.html"));
                     } catch (IOException e) {
@@ -59,7 +66,7 @@ public final class GameActivity extends Activity {
                 return new WebResourceResponse("text/plain", "UTF-8", null);
             }
         });
-        game.loadUrl(GAME);
+        game.loadUrl(url);
     }
 
     private static String command(int key) {

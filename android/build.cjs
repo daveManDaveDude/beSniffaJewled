@@ -5,7 +5,8 @@ const {createHash}=require('node:crypto');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 
 module.exports=async function android(page,flags) {
-  const dir=path.join(__dirname,'build');
+  const lab=flags.includes('--lab');
+  const dir=path.join(__dirname,'build',lab?'lab':'');
   const assetDir=path.join(dir,'assets');
   fs.mkdirSync(assetDir,{recursive:true});
   // Same single-file payload as the browser gift. No external resources or worker.
@@ -13,7 +14,7 @@ module.exports=async function android(page,flags) {
     .replace('</head>',()=>'<style>'+read('tv.css')+'</style></head>')
     .replace('</body>',()=>'<script>'+read('tv.js')+'</script></body>');
   if (!html.includes('data-tv>') || !html.includes('window.tvKey=')) throw Error('TV hooks missing');
-  fs.writeFileSync(path.join(assetDir,'index.html'),html);
+  fs.writeFileSync(path.join(assetDir,'index.html'),lab?require('./lab/prepare.cjs')(html):html);
   if (flags.includes('--prepare-only')) return;
   if (process.platform!=='win32') throw Error('Use Windows for the local Android signing workflow.');
   const base=path.join(process.env.LOCALAPPDATA,'beSinffaJewled','toolchain');
@@ -32,16 +33,31 @@ module.exports=async function android(page,flags) {
     fs.mkdirSync(images,{recursive:true});
     fs.copyFileSync('assets/app-192.png',path.join(images,'icon.png'));
     fs.copyFileSync(path.join(__dirname,'banner.png'),path.join(images,'banner.png'));
+    let manifest=path.join(__dirname,'AndroidManifest.xml');
+    const sources=[path.join(__dirname,'src','GameActivity.java')];
+    if(lab) {
+      manifest=stage('AndroidManifest.xml');
+      const labManifest=read('AndroidManifest.xml')
+        .replace('besinffajewled.tv"','besinffajewled.tv.lab"')
+        .replace('android:label="beSinffaJewled"','android:label="Jewels 3D Test"')
+        .replace('.GameActivity','.LabActivity')
+        .replace('@drawable/banner','@drawable/test_banner');
+      if(!labManifest.includes('package="uk.co.davemandave.besinffajewled.tv.lab"') ||
+         !labManifest.includes('android:name=".LabActivity"')) throw Error('Lab must use a separate package');
+      fs.writeFileSync(manifest,labManifest);
+      fs.copyFileSync(path.join(__dirname,'lab','banner.xml'),path.join(images,'test_banner.xml'));
+      sources.push(path.join(__dirname,'lab','LabActivity.java'));
+    }
     const aapt=path.join(tools,'aapt2.exe');
     run(aapt,'compile','--dir',stage('res'),'-o',stage('resources.zip'));
     // Only ship the generated game. Ignore any local files added to the preview folder.
     fs.mkdirSync(stage('assets'));
     fs.copyFileSync(path.join(assetDir,'index.html'),stage('assets/index.html'));
-    run(aapt,'link','-I',platform,'--manifest',path.join(__dirname,'AndroidManifest.xml'),
+    run(aapt,'link','-I',platform,'--manifest',manifest,
       '-A',stage('assets'),'-o',stage('app.apk'),stage('resources.zip'));
     fs.mkdirSync(stage('classes'));
     run(java('javac'),'-encoding','UTF-8','--release','8','-classpath',platform,'-d',stage('classes'),
-      path.join(__dirname,'src','GameActivity.java'));
+      ...sources);
     run(java('jar'),'cf',stage('classes.jar'),'-C',stage('classes'),'.');
     run(java('java'),'-cp',path.join(tools,'lib','d8.jar'),'com.android.tools.r8.D8',
       '--lib',platform,'--min-api','31','--release','--output',temp,stage('classes.jar'));
@@ -54,11 +70,11 @@ module.exports=async function android(page,flags) {
       ...(flags.includes('--init-key')?['-CreateKey']:[]));
     run(java('java'),'-jar',signer,'verify','--verbose','--print-certs',signed);
     run(align,'-c','4',signed);
-    const name='beSinffaJewled-TV.apk';
+    const name=lab?'Jewels-3D-Test.apk':'beSinffaJewled-TV.apk';
     const digest=createHash('sha256').update(fs.readFileSync(signed)).digest('hex');
     fs.copyFileSync(signed,path.join(dir,name));
     fs.writeFileSync(path.join(dir,name+'.sha256'),digest+'  '+name+'\n');
-    console.log('Verified android/build/'+name+'\nSHA-256 '+digest);
+    console.log('Verified '+path.relative(process.cwd(),path.join(dir,name))+'\nSHA-256 '+digest);
   } finally {
     if (path.dirname(temp)===dir && path.basename(temp).startsWith('stage-')) {
       fs.rmSync(temp,{recursive:true,force:true});

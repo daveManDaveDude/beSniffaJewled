@@ -57,6 +57,8 @@ The emulator script targets only the dedicated **PippaTV12** emulator on port 55
 
 ## TV rendering and performance
 
+The optional [Jewels 3D Test](lab/README.md) compares this renderer with hybrid WebGL in a separate test package. Its report includes the AE2 measurements and repeatable test commands.
+
 The TV draws jewels, shadows and effects on one 800 × 800 canvas. Each of the 64 cells maps to a 100 × 100 tile. The original artwork is cached with its shadow. During cascades the game reuses special emblems and score lettering, limits debris and pauses background animation. Gentle motion remains optional. The web edition retains its WebGL renderer.
 
 On a BRAVIA 4K AE2 running Android TV 12, the same opening move cleared 31 jewels and then 14 more. A temporary test package used the seeded refill in `tests/tv.cjs`, leaving the player’s board alone. Measurements below combine three runs per version at normal motion, from the first animation callback after the swap until Hint became available again.
