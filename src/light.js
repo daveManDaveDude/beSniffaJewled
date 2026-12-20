@@ -9,6 +9,7 @@ const Light=(()=>{
   const out=t=>1-(1-unit(t))**3;
   const sin=Math.sin,cos=Math.cos;
   const cache=new Map();
+  const tv=document.documentElement.hasAttribute('data-tv');
   function texture(size,paint) {
     const image=document.createElement('canvas');
     image.width=image.height=size;
@@ -42,6 +43,22 @@ const Light=(()=>{
       c.lineTo(x+cos(v)*d,y+sin(v)*d);
     }
     c.closePath();c.fill();
+  }
+  // Reuse the complete layered flash on TV, including both star paths.
+  // The palette is fixed, so the cache does not grow with the level.
+  function stamp(c,x,y,r,colour,angle,alpha,paint) {
+    if(r<.3 || alpha<=0) return;
+    const size=paint===spark?64:192;
+    const key=size+colour;
+    if(!cache.has(key)) {
+      cache.set(key,texture(size,k=>paint(k,size/2,size/2,size/4,colour)));
+    }
+    c.save();
+    c.globalAlpha*=unit(alpha);
+    c.translate(x,y);
+    if(angle) c.rotate(angle);
+    c.drawImage(cache.get(key),-2*r,-2*r,4*r,4*r);
+    c.restore();
   }
   function spark(c,x,y,r,colour,a=0) {
     glow(c,x,y,r*1.87,colour,.82);
@@ -143,5 +160,7 @@ const Light=(()=>{
     }
     c.restore();
   }
-  return {palette,rainbow,x,y,tau,unit,out,sin,cos,texture,glow,star,spark,flare,ring,streak,socket,emblem};
+  return {palette,rainbow,x,y,tau,unit,out,sin,cos,texture,glow,star,ring,streak,socket,emblem,
+    spark:tv?(c,x,y,r,hue,a)=>stamp(c,x,y,r,hue,a,1,spark):spark,
+    flare:tv?(c,x,y,r,hue,alpha=1)=>stamp(c,x,y,r,hue,0,alpha,flare):flare};
 })();

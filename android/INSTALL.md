@@ -1,6 +1,29 @@
 # Pippa’s game on the Sony TVs
 
-**Install the same signed file on each TV** — `beSinffaJewled-TV.apk` (TV release 8.0.1, game Version 8). Both the BRAVIA 4K AE2 by the PC and the bedroom BRAVIA 4K VH2 show Android TV 12. Start with the set by the PC so you can check the controls before taking the USB stick upstairs.
+**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (TV release 8.0.2, game Version 8). Both the BRAVIA 4K AE2 by the PC and the bedroom BRAVIA 4K VH2 show Android TV 12. If you already have the game, choose **Update** to keep your board.
+
+## Install or update over the home network
+
+This method worked on the AE2. Use only the intended TV’s address and check the model before installing. The bedroom TV may have different debugging options.
+
+1. On the TV, choose **Settings → System → About → Android TV OS build**. Press OK seven times if developer options are still hidden. Under **System → Developer options** temporarily enable **USB debugging**. Find the TV’s IPv4 address in **About → Status**.
+2. On the Codex PC, open PowerShell in the game’s Git checkout. Run the following commands. Enter the address without a port. Accept the TV’s authorisation prompt for this PC.
+
+```powershell
+. .\android\env.ps1
+$tv = (Read-Host 'TV IPv4 address') + ':5555'
+adb.exe connect $tv
+adb.exe -s $tv shell getprop ro.product.model
+```
+
+3. Check that the returned model matches the TV in front of you. If the connection failed or the model is wrong, stop. Otherwise install the signed release from the checkout.
+
+```powershell
+adb.exe -s $tv install -r .\android\build\beSinffaJewled-TV.apk
+adb.exe disconnect $tv
+```
+
+4. Once you see **Success**, turn off USB debugging and open **Home → Apps → beSinffaJewled**. No cable or ongoing PC connection is needed. If the TV does not offer this connection, use the USB method below.
 
 ## Install from a USB stick
 

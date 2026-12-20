@@ -51,4 +51,20 @@ node tests/tv.cjs --screens
 .\android\test-emulator.ps1 -Stop
 ```
 
-The TV test extracts the HTML from the APK and runs offline at 720p and 1080p. The emulator script targets only the dedicated **PippaTV12** emulator on port 5584. It installs the APK, deals a fresh test board via Settings, sends Android key events, plays a turn and restarts the app. Run it without switches to repeat while that emulator is running. Inspect `android/build/emulator-*.png` for focus, the Settings menu and matching boards and scores before and after restart. Use a physical TV for sound and remote feel.
+The TV test extracts the HTML from the APK and runs offline at 720p, 1080p and the AE2’s 960 × 540 CSS viewport with device scale factor 2. The AE2 case checks the level flight, a two-wave cascade worth 860 points and save restoration.
+
+The emulator script targets only the dedicated **PippaTV12** emulator on port 5584. It installs the APK, deals a fresh test board via Settings, sends Android key events, plays a turn and restarts the app. Run it without switches to repeat while that emulator is running. Inspect `android/build/emulator-*.png` for focus, the Settings menu and matching boards and scores before and after restart. Use a physical TV for sound and remote feel.
+
+## TV rendering and performance
+
+The TV draws jewels, shadows and effects on one 800 × 800 canvas. Each of the 64 cells maps to a 100 × 100 tile. The original artwork is cached with its shadow. During cascades the game reuses special emblems and score lettering, limits debris and pauses background animation. Gentle motion remains optional. The web edition retains its WebGL renderer.
+
+On a BRAVIA 4K AE2 running Android TV 12, the same opening move cleared 31 jewels and then 14 more. A temporary test package used the seeded refill in `tests/tv.cjs`, leaving the player’s board alone. Measurements below combine three runs per version at normal motion, from the first animation callback after the swap until Hint became available again.
+
+| Heavy cascade | 8.0.1 | 8.0.2 |
+| --- | ---: | ---: |
+| Animation callbacks per second | 10.4 | 48.0 |
+| Mean time until ready for the next move | 4.54 s | 2.75 s |
+| Intervals over 50 ms | 99 of 141 | 12 of 396 |
+
+These are WebView `requestAnimationFrame` timings. The panel’s refresh rate, frames delivered by the compositor and remote latency are separate measurements. First use can still cause a pause. Performance on the VH2 has yet to be measured.

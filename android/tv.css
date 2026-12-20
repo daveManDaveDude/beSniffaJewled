@@ -5,6 +5,10 @@
   --side: min(calc(var(--unit) * 46),calc(var(--left) * .87));
 }
 #hud {gap:2.6em}
+/* The TV renderer combines jewels, shadows and bursts inside the frame. */
+#jewels,#fx {display:none}
+#frame,.stats {filter:none}
+#fill {transition:none}
 /* Android TV 12 can ship with WebView 91, before container units. */
 @supports not (width:1cqw) {
   nav {display:grid; grid-template-columns:repeat(3,max-content); justify-items:center}

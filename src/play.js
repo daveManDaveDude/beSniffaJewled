@@ -158,8 +158,9 @@ window.addEventListener('load', () => {
           if (!prefs.gentle) {
             const score=$('score');
             const size=1.08+Math.min(.17,.037*(chain-1)+result.effects.length*.068);
-            score.animate([{transform:'scale(1)'},{transform:'scale('+size+')',color:'#fffde3',
-              textShadow:'0 0 .28em #ffb438',offset:.3},{transform:'scale(1)'}],
+            const peak={transform:'scale('+size+')',offset:.3};
+            if(!tv) Object.assign(peak,{color:'#fffde3',textShadow:'0 0 .28em #ffb438'});
+            score.animate([{transform:'scale(1)'},peak,{transform:'scale(1)'}],
               {duration:420,easing:'ease-out'});
           }
         });

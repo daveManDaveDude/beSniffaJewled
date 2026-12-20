@@ -1,3 +1,43 @@
+// Keep one board pixel per art unit. A resting tile then needs just one
+// unscaled copy, even while its neighbours are tumbling.
+function createTVStones(ctx,sprites,shadows) {
+  const {texture,palette,socket,glow,emblem}=Light;
+  const stones=new Map(),badges=new Map();
+  function draw(g,x,y,size,rx,ry,spin,shine) {
+    const id=g.colour+(g.power?10:0);
+    if(!stones.has(id)) {
+      stones.set(id,texture(100,c=>{
+        c.globalAlpha=.89;
+        c.drawImage(shadows[g.colour],0,0,100,100);
+        c.globalAlpha=1;
+        c.translate(50,50);
+        if(g.power) socket(c,palette[g.colour]);
+        c.imageSmoothingQuality='high';
+        c.drawImage(sprites[g.colour],-50,-50,100,100);
+      }));
+    }
+    const tile=stones.get(id);
+    if(spin || rx || ry || size!==1) {
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(spin);
+      ctx.scale(size*Math.cos(ry),size*Math.cos(rx));
+      ctx.drawImage(tile,-50,-50);
+      ctx.restore();
+    } else ctx.drawImage(tile,x-50,y-50);
+    if(shine) glow(ctx,x,y-9,37*size,'#fffed8',shine*.43);
+  }
+  // Keep the normal animated emblems at rest. During a cascade move
+  // a cached emblem with each special instead of tracing its paths again.
+  function badge({g,x,y,k}) {
+    if(!badges.has(g.power)) {
+      badges.set(g.power,texture(128,c=>emblem(c,g,64,64,1,0)));
+    }
+    ctx.drawImage(badges.get(g.power),x-64*k,y-64*k,128*k,128*k);
+  }
+  return {draw,badge};
+}
+
 // Included only in the offline TV edition. Return false on Back at the
 // board root to let Android close the activity. All other keys stay here.
 function installTV(music,control,menu,state) {

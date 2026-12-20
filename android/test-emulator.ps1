@@ -13,11 +13,19 @@ if ($Start) {
     }
     $options = '-avd PippaTV12 -port 5584 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-metrics'
     $emulator = Start-Process -FilePath "$env:ANDROID_HOME\emulator\emulator.exe" -ArgumentList $options -WindowStyle Hidden -PassThru -RedirectStandardOutput "$build\emulator.log" -RedirectStandardError "$build\emulator-errors.log"
+    $ready = $false
     for ($i=0; $i -lt 75; $i++) {
         Start-Sleep -Seconds 2
         if ($emulator.HasExited) { throw 'Emulator failed to start. Check build/emulator.log.' }
-        if ((adb.exe -s $serial shell getprop sys.boot_completed 2>$null) -eq '1') { break }
+        # Windows PowerShell can treat adb's early "device offline" stderr
+        # as a terminating error, even with redirection. Wait for transport.
+        if (!(adb.exe devices | Select-String "^$serial\s+device\s*$")) { continue }
+        if ((adb.exe -s $serial shell getprop sys.boot_completed) -eq '1') {
+            $ready = $true
+            break
+        }
     }
+    if (!$ready) { throw 'Timed out waiting for the Android TV emulator to finish booting.' }
 }
 if ((adb.exe -s $serial emu avd name | Select-Object -First 1).Trim() -ne 'PippaTV12') { throw 'Expected the PippaTV12 emulator on port 5584' }
 if ($Stop) { adb.exe -s $serial emu kill; exit $LASTEXITCODE }

@@ -1,5 +1,5 @@
 // Special effects follow the same time-of-impact curves as the game rules.
-function createBursts(c,prefs) {
+function createBursts(c,prefs,tv=false) {
   const {palette,rainbow,x,y,tau,unit,out,sin,cos,texture,glow,star,spark,flare,ring,streak}=Light;
   const waves=[];
   const pyro=createPyro(c);
@@ -37,15 +37,15 @@ function createBursts(c,prefs) {
 
   function launch(plan,points,now) {
     const many=plan.breaks.length>16;
-    const n=many?11:22;
+    const n=tv?Math.max(2,Math.min(9,Math.floor(64/plan.breaks.length))):many?11:22;
     const cells=plan.breaks.map(b=>({...b,X:x(b.i),Y:y(b.i),parts:prefs.gentle?[]:debris(b,n)}));
     const mid=cells.reduce((r,b)=>({x:r.x+b.X/cells.length,y:r.y+b.Y/cells.length}),{x:0,y:0});
     const blasts=plan.blasts.map((e,i)=>({
-      ...e,X:x(e.source),Y:y(e.source),thin:e.copied || i>=3,
+      ...e,X:x(e.source),Y:y(e.source),thin:tv || e.copied || i>=3,
       bolts:e.power==='prism' && !e.aurora ? e.targets.filter(j=>j!==e.source).map((j,k)=>{
         const dx=x(j)-x(e.source),dy=y(j)-y(e.source);
         const len=Math.hypot(dx,dy);
-        const stops=Math.round(7+len/29);
+        const stops=tv?Math.round(4+len/58):Math.round(7+len/29);
         const bend=(k%2?-1:1)*Math.min(58,len*.14);
         const path=[];
         for (let n=0;n<=stops;n++) {
@@ -278,7 +278,8 @@ function createBursts(c,prefs) {
         const [px,py]=path[i],j=i===path.length-1?0:sin(i*1.46+ms*.063)*4;
         c.lineTo(px+j,py-j*.9);
       }
-      for (const [width,shade,alpha] of [[24,colour,.12],[11,colour,.42],[5,colour,.87],[2.25,'#fffdf8',1]]) {
+      const strokes=tv?[[11,colour,.62],[2.25,'#fffdf8',1]]:[[24,colour,.12],[11,colour,.42],[5,colour,.87],[2.25,'#fffdf8',1]];
+      for (const [width,shade,alpha] of strokes) {
         c.globalAlpha=alpha*fade;
         c.strokeStyle=shade;c.lineWidth=width;c.stroke();
       }
@@ -340,6 +341,21 @@ function createBursts(c,prefs) {
     c.translate(X,Y+11-(prefs.gentle?0:out(p)*63));
     const k=prefs.gentle?1:.78+.22*out(p*6)+.18*sin(unit(p*3.9)*Math.PI);
     c.scale(k,k);
+    if(tv) {
+      if(!wave.caption) {
+        const image=document.createElement('canvas');
+        image.width=460;image.height=140;
+        const pen=image.getContext('2d');
+        pen.translate(230,94);
+        pen.textAlign='center';pen.lineJoin='round';
+        caption(pen,points,plan,label);
+        wave.caption=image;
+      }
+      c.drawImage(wave.caption,-230,-94);
+    } else caption(c,points,plan,label);
+    c.restore();
+  }
+  function caption(c,points,plan,label) {
     c.fillStyle='#fff1c2';
     const text=points===null ? plan.breaks.length+' jewels'
       : (plan.chain>1?'×'+plan.chain+'  ':'')+'+'+points.toLocaleString('en-GB');
@@ -353,7 +369,6 @@ function createBursts(c,prefs) {
       c.lineWidth=6;c.strokeText(label,0,-43);
       c.fillStyle='#fffbec';c.fillText(label,0,-43);
     }
-    c.restore();
   }
   function paint(now) {
     for(let n=waves.length-1;n>=0;n--) {
@@ -372,7 +387,7 @@ function createBursts(c,prefs) {
         }
         forge(wave,ms);
         c.restore();
-        for (const b of wave.cells) fragments(b,ms-b.time,wave.cells.length>16);
+        for (const b of wave.cells) fragments(b,ms-b.time,wave.cells.length>(tv?6:16));
       }
       score(wave,ms);
     }

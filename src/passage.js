@@ -1,7 +1,7 @@
 // Short flight between levels. Project a set of twisting hoops, star
 // trails and loose jewels around a moving camera. The centre stays clear
 // for the level title. Nothing here participates in board resolution.
-function createPassage(screen,sprites,sound) {
+function createPassage(screen,sprites,sound,tv=false) {
   const {sin,cos,unit,out,tau,glow,star,spark,streak,ring,flare}=Light;
   const ctx=screen.getContext('2d',{alpha:true});
   const palettes=[
@@ -10,7 +10,7 @@ function createPassage(screen,sprites,sound) {
     ['#5335d4','#2c8aff','#26ffdb','#7efbb1','#e1caff']
   ];
   const names=['Moonlit lake','Rose garden','Northern lights'];
-  const dust=Array.from({length:390},(_,i)=>({
+  const dust=Array.from({length:tv?54:390},(_,i)=>({
     u:(i*.20984)%1,a:i*2.3999632,k:sin(48.981*i)**2,
     width:.7+2.1*sin(i*1.615)**4, tint:i%5
   }));
@@ -19,7 +19,7 @@ function createPassage(screen,sprites,sound) {
   function resize() {
     if(!journey) return;
     w=screen.clientWidth;h=screen.clientHeight;
-    const px=Math.min(1.65,2300/Math.max(w,h),window.devicePixelRatio || 1);
+    const px=Math.min(1.65,(tv?960:2300)/Math.max(w,h),window.devicePixelRatio || 1);
     screen.width=Math.ceil(w*px);
     screen.height=Math.ceil(h*px);
     scale=Math.min(w,h)/800;
@@ -30,6 +30,23 @@ function createPassage(screen,sprites,sound) {
     background.addColorStop(.23,'#130e43');
     background.addColorStop(.7,'#070824');
     background.addColorStop(1,'#030418');
+    if(tv) {
+      // Bake the static glow and the shadowed lettering once per journey.
+      // Keep the hoops, star trails and tumbling jewels in motion.
+      const layer=document.createElement('canvas');
+      layer.width=screen.width;layer.height=screen.height;
+      const c=layer.getContext('2d');
+      c.setTransform(ctx.getTransform());
+      c.fillStyle=background;
+      c.fillRect(-w*.5,-h*.5,w,h);
+      c.globalCompositeOperation='lighter';
+      if(!journey.quiet) glow(c,0,0,697,palettes[journey.scene][0],.54);
+      journey.sky=layer;
+      journey.title=Light.texture(730,pen=>{
+        pen.translate(365,365);
+        plaque(pen,0);
+      });
+    }
   }
   function fly(t,travel,hues) {
     const c=ctx;
@@ -38,11 +55,12 @@ function createPassage(screen,sprites,sound) {
     const winding=t*1.46;
     const radius=Math.hypot(w,h)*.53;
     const opening=(1-unit((t-.32)/.29))*104;
-    glow(c,0,0,697,hues[0],.54);
+    if(!tv) glow(c,0,0,697,hues[0],.54);
     glow(c,0,0,312+opening,hues[1],.55);
     glow(c,0,0,130+opening,hues[2],.38);
-    for(let i=0;i<32;i++) {
-      const z=1-((i/32+travel*.204)%1);
+    const hoops=tv?12:32,lights=tv?6:10;
+    for(let i=0;i<hoops;i++) {
+      const z=1-((i/hoops+travel*.204)%1);
       const r=58/(z+.013);
       const alpha=unit((r-54)/239)*unit((radius-r+80)/320);
       if(alpha<.015) continue;
@@ -53,8 +71,8 @@ function createPassage(screen,sprites,sound) {
       ring(c,dx,dy,r,hue,r*.105,.087);
       ring(c,dx,dy,r,hue,1.08,.39);
       if(i%3===0) {
-        for(let j=0;j<10;j++){
-          const a=phi+j*tau/10;
+        for(let j=0;j<lights;j++){
+          const a=phi+j*tau/lights;
           ring(c,dx,dy,r*.972,hue,2.4,.71,a,.46);
           spark(c,dx+r*cos(a),dy+r*sin(a),2+r*.019,hue,a);
         }
@@ -74,9 +92,10 @@ function createPassage(screen,sprites,sound) {
       const x0=trail*cos(a+.044),y0=trail*sin(a+.044);
       const thickness=p.width*unit(d/410+.12),hue=hues[p.tint];
       c.globalAlpha=strength;
-      streak(c,x0,y0,x,y,5*thickness,hue,.119);
+      if(!tv) streak(c,x0,y0,x,y,5*thickness,hue,.119);
       streak(c,x0,y0,x,y,thickness,hue,.91);
-      if(j%3===0) sparkleHead(c,x,y,thickness,hue,a);
+      if(tv) spark(c,x,y,thickness*2.3,hue,a);
+      else if(j%3===0) sparkleHead(c,x,y,thickness,hue,a);
       else star(c,x,y,thickness*1.1,'#fffdec',a);
     }
     c.restore();
@@ -100,11 +119,7 @@ function createPassage(screen,sprites,sound) {
     glow(c,x,y,size*8,hue,.55);
     star(c,x,y,size*3.3,'#fbfeff',a);
   }
-  function plaque(t,s,alpha) {
-    const c=ctx;
-    c.save();
-    c.globalAlpha=alpha;
-    c.scale(s,s);
+  function plaque(c,t) {
     const base=c.createRadialGradient(0,0,0,0,0,356);
     base.addColorStop(0,'#090825fa');base.addColorStop(.53,'#100931f2');base.addColorStop(1,'#09072200');
     c.fillStyle=base;c.fillRect(-365,-365,730,730);
@@ -135,7 +150,6 @@ function createPassage(screen,sprites,sound) {
     c.fillStyle=gold;c.fillText(text,0,5,394);
     c.font='italic 33px Georgia, serif';c.fillStyle='#fff3dc';
     c.fillText(names[journey.scene],0,115,313);
-    c.restore();
   }
   function reveal(){
     if(!journey.arrived){
@@ -160,8 +174,11 @@ function createPassage(screen,sprites,sound) {
     const opacity=ease(t/.161)*ease((1-t)/.216);
     ctx.save();
     ctx.globalAlpha=opacity;
-    ctx.fillStyle=background;
-    ctx.fillRect(-w*.5,-h*.5,w,h);
+    if(tv) ctx.drawImage(j.sky,-w*.5,-h*.5,w,h);
+    else {
+      ctx.fillStyle=background;
+      ctx.fillRect(-w*.5,-h*.5,w,h);
+    }
     if(!quiet) {
       const progress=1.89*ease(t/.62)+t*.42;
       fly(t,progress,palettes[j.scene]);
@@ -170,7 +187,12 @@ function createPassage(screen,sprites,sound) {
     }
     const show=quiet?1:ease((t-.373)/.145);
     const s=quiet?1:.31+out(show)*.69+sin(show*Math.PI)*.075;
-    if(show>0)plaque(quiet?0:t,s,show*opacity);
+    if(show>0) {
+      ctx.globalAlpha=show*opacity;
+      ctx.scale(s,s);
+      if(tv) ctx.drawImage(j.title,-365,-365);
+      else plaque(ctx,quiet?0:t);
+    }
     ctx.restore();
     screen.style.opacity=String(quiet?.81:unit(opacity*2));
   }
