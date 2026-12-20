@@ -1,0 +1,104 @@
+// Serve only the runtime files in the new archive, on loopback, in a new
+// browser profile. No packaging secrets or filesystem paths are served.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const http=require('node:http');
+const {extname}=require('node:path');
+const {once}=require('node:events');
+const {execFileSync}=require('node:child_process');
+const {chromium}=require('playwright');
+const archive='besniffajewled-site.tar';
+function get(file) {
+  const data=execFileSync('tar',['-xOf',archive,'dist/'+file],{maxBuffer:25*1024*1024,windowsHide:true});
+  assert.ok(data.equals(fs.readFileSync('site-publish/dist/'+file)),file+' differs from the website');
+  return data;
+}
+const mime={'.css':'text/css','.js':'application/javascript','.webp':'image/webp','.png':'image/png',
+  '.mp3':'audio/mpeg','.html':'text/html','.webmanifest':'application/manifest+json'};
+const html=get('index.html');
+const files=new Map([['/',html],['/index.html',html],['/worker.js',get('worker.js')]]);
+for(const [,asset] of html.toString().matchAll(/(?:src|href)="((?:src|assets)\/[^"]+)"/g)) {
+  const name=asset.split('?')[0];
+  assert.match(name,/^(assets|src)\/[\w-]+\.(mp3|webp|png|js|css)$/);
+  files.set('/'+asset,get(name));
+}
+const url=html.toString().match(/rel="manifest" href="([^"]+)"/)[1];
+const manifest=get('game.webmanifest');
+files.set('/'+url,manifest);
+const install=JSON.parse(manifest.toString());
+assert.equal(install.display,'standalone');
+for(const icon of install.icons) {
+  assert.match(icon.src,/^assets\/app-(192|512)\.png\?v=[\da-f]+$/);
+  files.set('/'+icon.src,get(icon.src.split('?')[0]));
+}
+let connected=true;
+const server=http.createServer((req,res)=>{
+  if(!connected) {req.socket.destroy();return;}
+  if(req.url==='/favicon.ico') return res.writeHead(204).end();
+  const body=files.get(req.url);
+  if (!body) return res.writeHead(404).end();
+  const ext=req.url==='/'?'.html':extname(req.url.split('?')[0]);
+  res.setHeader('Content-Type',mime[ext]);
+  res.setHeader('Accept-Ranges','bytes');
+  const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+  if (range) {
+    const a=Number(range[1]), b=range[2]?Number(range[2]):body.length-1;
+    res.setHeader('Content-Range','bytes '+a+'-'+b+'/'+body.length);
+    res.setHeader('Content-Length',b-a+1);
+    res.writeHead(206).end(body.subarray(a,b+1));
+  } else res.end(body);
+});
+async function test() {
+  const browser=await chromium.launch({channel:process.env.BROWSER || 'chrome'});
+  try {
+    server.listen(0,'127.0.0.1');
+    await once(server,'listening');
+    const base='http://127.0.0.1:'+server.address().port+'/';
+    const p=await browser.newPage({viewport:{width:853,height:393},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+    const issues=[];
+    p.on('pageerror',e=>issues.push(e.message));
+    p.on('response',r=>{if(!r.ok())issues.push(r.status()+' '+r.url());});
+    await p.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
+    await p.goto(base);
+    await p.waitForFunction(()=>navigator.serviceWorker.controller,{},{timeout:10000});
+    const backend=await p.locator('#jewels').isVisible();
+    assert.ok(await p.evaluate(()=>Array.from(document.images).every(i=>i.naturalWidth>0)));
+    await p.locator('#hint').tap();
+    await p.waitForFunction(()=>document.getElementById('ambience').currentTime>.1);
+    assert.ok(await p.evaluate(()=>document.getElementById('ambience').duration>470));
+    await p.locator('#settings').tap();
+    await p.locator('#piece').tap();
+    await p.waitForFunction(()=>document.getElementById('ambience').currentTime>235.75);
+    await p.locator('#return').tap();
+    const g=await p.locator('#grid').boundingBox();
+    for(const i of [20,28]) await p.touchscreen.tap(g.x+(i%8+.5)*g.width/8,g.y+(Math.floor(i/8)+.5)*g.height/8);
+    await p.waitForSelector('#hint:disabled');
+    await p.setViewportSize({width:393,height:853});
+    await p.waitForSelector('#hint:enabled',{timeout:25000});
+    const score=await p.innerText('#score');
+    assert.ok(Number(score.replaceAll(',',''))>=440);
+    connected=false;
+    await p.context().setOffline(true);
+    const page=await p.reload();
+    assert.ok(page.fromServiceWorker(),'Offline game shell did not come from the worker');
+    assert.equal(await p.innerText('#score'),score);
+    await p.waitForFunction(()=>document.getElementById('ambience').currentTime>235);
+    const from=await p.evaluate(()=>document.getElementById('ambience').currentTime);
+    await p.locator('#hint').tap();
+    await p.waitForFunction(t=>document.getElementById('ambience').currentTime>t+.12,from);
+    const range=await p.evaluate(async()=>{
+      const src=document.getElementById('ambience').src;
+      const r=await fetch(src,{headers:{Range:'bytes=1600-1711'}});
+      return [r.status,(await r.arrayBuffer()).byteLength];
+    });
+    assert.deepEqual(range,[206,112]);
+    assert.ok(await p.evaluate(()=>Array.from(document.images).every(i=>i.naturalWidth>0)));
+    assert.deepEqual(issues,[]);
+    console.log('Archive matches website. Verified',files.size,'resources, audio, touch, rotation, offline relaunch, seeking and saved progress on',
+      browser.version(),backend?'WebGL':'Canvas');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+test().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,11 +1,13 @@
 // Run against the actual gift, offline, with an isolated browser profile.
 const assert = require('node:assert/strict');
+const fs=require('node:fs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
 const J=require('../src/game.js');
 const url=pathToFileURL('beSinffaJewled.html').href;
 const issues=[];
 const record=process.argv.includes('--screens');
+if(record) fs.mkdirSync('work',{recursive:true});
 async function check(browser,phone) {
   const context=await browser.newContext({offline:true,hasTouch:phone,
     viewport:phone?{width:390,height:844}:{width:1366,height:768}});
@@ -15,6 +17,8 @@ async function check(browser,phone) {
   page.on('request',r=>{if(r.url()!==url && !r.url().startsWith('data:')) issues.push(r.url());});
   // Meter actual rendered sound without recording from the computer.
   await page.addInitScript(()=>{
+    let seed=1412;
+    Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
     const connect=AudioNode.prototype.connect;
     AudioNode.prototype.connect=function(dest,...args){
       if(dest instanceof AudioDestinationNode) {
@@ -31,7 +35,7 @@ async function check(browser,phone) {
   });
   await page.goto(url);
   const screenshot=async name=>{
-    if (record) await page.screenshot({path:'tests/'+(phone?'phone':'wide')+'-'+name+'.png'});
+    if (record) await page.screenshot({path:'work/'+(phone?'phone':'wide')+'-'+name+'.png'});
   };
   const board=async()=>page.evaluate(()=>JSON.parse(localStorage.getItem('beSinffaJewled.v1.board')));
   const grid=await page.locator('#grid').boundingBox();
@@ -71,7 +75,7 @@ async function check(browser,phone) {
   const first=await board();
   assert.ok(first.score>=90);
   assert.equal(J.runs(first.board).length,0);
-  const prism=first.board.findIndex(g=>g.power==='prism');
+  const prism=first.board.findIndex((g,i)=>g.power==='prism' && i%8<7);
   assert.ok(prism>=0);
   await screenshot('prism');
   await page.reload();
@@ -85,6 +89,12 @@ async function check(browser,phone) {
   assert.ok(second.score>first.score);
   await click('#settings');
   await screenshot('settings');
+  assert.equal(await page.innerText('#piece span'),'Still Water');
+  await click('#piece');
+  await page.waitForFunction(()=>document.getElementById('ambience').currentTime>235.7);
+  assert.match(await page.innerText('#piece span'),/Pippa/);
+  await page.waitForFunction(()=>window.peak()>.004);
+  await screenshot('music');
   await page.selectOption('#landscape','1');
   await click('#gentle');
   await click('#return');
@@ -93,7 +103,12 @@ async function check(browser,phone) {
   await page.reload();
   assert.equal(await page.locator('#landscape').inputValue(),'1');
   assert.ok(await page.locator('#gentle').isChecked());
+  await page.waitForFunction(()=>document.getElementById('ambience').currentTime>235);
+  assert.match(await page.textContent('#piece span'),/Pippa/);
   await click('#settings');
+  await click('#piece');
+  await page.waitForFunction(()=>document.getElementById('ambience').currentTime<4);
+  assert.equal(await page.innerText('#piece span'),'Still Water');
   await page.selectOption('#landscape','2');
   if (!phone) {
     await click('#fullscreen');
@@ -126,12 +141,14 @@ async function check(browser,phone) {
   const reset=await board();
   assert.equal(reset.level,1); assert.equal(reset.score,0);
   assert.ok(J.bestMove(reset.board));
+  const {a,b}=J.bestMove(reset.board);
+  assert.deepEqual([a,b],[20,28]);
   assert.equal(J.runs(reset.board).length,0);
   console.log(phone?'Phone':'Desktop',{first:first.score,second:second.score,prism});
   await context.close();
 }
 (async()=>{
-  const browser=await chromium.launch({channel:'chrome'});
+  const browser=await chromium.launch({channel:process.env.BROWSER || 'chrome'});
   try{
     await Promise.all([check(browser,false),check(browser,true)]);
     assert.deepEqual(issues,[]);

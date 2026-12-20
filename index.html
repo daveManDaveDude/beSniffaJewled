@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1438">
   <title>beSinffaJewled · For Pippa</title>
+  <link rel="icon" href="assets/app-192.png">
   <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
@@ -13,6 +14,7 @@
     <img class="scene" src="assets/rose.png" alt="" draggable="false">
     <img class="scene" src="assets/aurora.png" alt="" draggable="false">
   </div>
+  <canvas id="breeze" aria-hidden="true"></canvas>
   <div class="shade"></div>
   <canvas id="sky" aria-hidden="true"></canvas>
   <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -26,6 +28,12 @@
         <stop stop-color="#25285e" stop-opacity=".97"/><stop offset=".8" stop-color="#100e32" stop-opacity=".97"/>
         <stop offset="1" stop-color="#302251"/>
       </radialGradient>
+      <linearGradient id="rose" x2=".28" y2="1">
+        <stop stop-color="#fff7f2"/><stop offset=".28" stop-color="#ff91d0"/>
+        <stop offset=".47" stop-color="#ff206b"/><stop offset=".8" stop-color="#9e0044"/>
+        <stop offset="1" stop-color="#ff66a8"/>
+      </linearGradient>
+      <path id="littleHeart" d="M12 22C9 19 1 14 1 8C1 1 9 0 12 5C15 0 23 1 23 8C23 14 15 19 12 22Z"/>
       <path id="outline" d="M26 4H274Q276 23 296 25V213Q276 215 274 234H26Q24 215 4 213V25Q24 23 26 4Z"/>
       <g id="leaf" fill="url(#gold)">
         <path d="M2 30Q1 6 24 3C17 6 10 12 9 21Q9 11 26 8C14 12 11 26 2 30ZM3 32Q20 23 18 17C21 26 14 31 3 32Z"/>
@@ -64,11 +72,12 @@
         <div class="statContent">
           <h2>Score</h2>
           <output id="score">0</output>
-          <div class="divider"><i></i></div>
+          <div class="divider" id="hearts" role="meter" aria-label="Hearts for a special pair" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"></div>
           <div class="level" id="level">Level 1</div>
           <div id="track" role="progressbar" aria-label="Level progress"><div id="fill"></div></div>
           <div id="quest" hidden><canvas id="token" width="72" height="72"></canvas><span></span></div>
         </div>
+        <div id="previewTag" hidden>Preview<b></b></div>
       </section>
       <nav aria-label="Game controls">
         <button id="hint" class="jewelled major" title="Show a move (H)">
@@ -86,6 +95,7 @@
     <section class="board" aria-label="Jewel board">
       <div class="tiles"></div>
       <canvas id="grid" tabindex="0" role="application" aria-label="8 by 8 jewels. Choose two neighbours. Arrow keys move, Space selects, H gives a hint."></canvas>
+      <canvas id="jewels" aria-hidden="true"></canvas>
       <img id="frame" src="assets/frame.png" alt="" draggable="false">
       <canvas id="fx" aria-hidden="true"></canvas>
       <div id="toast" role="status"></div>
@@ -99,6 +109,11 @@
       <div class="divider"><i></i></div>
       <section id="options" hidden>
         <label>Music<input id="music" type="range" min="0" max="100"></label>
+        <button id="piece" type="button" title="Skip to Pippa’s Nocturne">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3 22 1v15a4 3 0 1 1-2-2.6V6L12 7.4V18a4 3 0 1 1-2-2.6Z"/></svg>
+          <span>Still Water</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4 17 12 5 20ZM17 4h2.5v16H17Z"/></svg>
+        </button>
         <label>Sound effects<input id="sounds" type="range" min="0" max="100"></label>
         <label>Landscape
           <select id="landscape">
@@ -109,20 +124,30 @@
           </select>
         </label>
         <label>Gentle motion<input type="checkbox" id="gentle"></label>
+        <label id="vibrationOption" hidden>Vibration<input type="checkbox" id="vibration"></label>
         <button id="fullscreen" class="textButton">Full screen</button>
         <div class="summary"></div>
         <button class="textButton" id="restart">New game</button>
       </section>
       <section id="guide" hidden>
-        <p>Drag a jewel one place, or tap two neighbours. Line up three or more of the same colour across or down.</p>
+        <p>Slide a jewel or tap two neighbours. Match three of the same colour across or down.</p>
         <ul>
-          <li><canvas width="120" height="120"></canvas><span><b>Four in a line</b> makes a comet. Match it to clear its row or column.</span></li>
-          <li><canvas width="120" height="120"></canvas><span><b>A T or L</b> makes a nova. Match it to burst the jewels around it.</span></li>
-          <li><canvas width="120" height="120"></canvas><span><b>Five in a line</b> makes a prism. Swap it with a jewel to clear that colour.</span></li>
+          <li><canvas width="160" height="160"></canvas><span><b>Comet</b> · Match four in a line. Clears a row or column.</span></li>
+          <li><canvas width="160" height="160"></canvas><span><b>Nova</b> · Match a T or L. Blasts a five-by-five patch.</span></li>
+          <li><canvas width="160" height="160"></canvas><span><b>Prism</b> · Match five in a line. Swap it to clear a whole colour.</span></li>
         </ul>
-        <p>Swap any two special jewels to fire both. Each cascade multiplies your points. Fill the meter to level up. From level 5, also collect the jewel shown.</p>
-        <p>Hints are free. There’s no clock, and stuck boards shuffle themselves.</p>
-        <p class="keys">Use arrows and Space to play, H for a hint and M for sound.</p>
+        <p><b>Swap a special with any neighbour to fire it.</b> Swap two for a bigger blast.</p>
+        <button class="textButton" id="pairs">Try the six special pairs</button>
+        <p>Each good move lights a heart. Clear pink for an extra one. <b>Light seven</b> to earn two specials.</p>
+        <p>Cascades multiply your score. A plain match at ×3 earns a comet.</p>
+        <p>Fill the meter to level up. From level 5, collect the jewel shown too. Hints are free.</p>
+        <p class="keys keyboard">Use arrows and Space to play, H for a hint and M for sound.</p>
+        <p class="keys" id="padKeys" hidden>Move with the D-pad or left stick. A selects, B cancels, X hints and Y toggles audio. Flick the right stick to swap.</p>
+      </section>
+      <section id="gallery" hidden>
+        <p id="instructions">Choose a pair to see it in action. Your board and score stay as they are.</p>
+        <div id="examples"></div>
+        <button id="instructionsBack" class="textButton">How to play</button>
       </section>
       <section id="note" hidden>
         <canvas id="heart" width="192" height="192"></canvas>
@@ -139,9 +164,18 @@
     </div>
   </dialog>
   <img hidden id="atlas" src="assets/gems.png" alt="">
+  <audio id="ambience" loop preload="auto" src="assets/still-water.mp3"></audio>
   <script src="src/game.js"></script>
+  <script src="src/motion.js"></script>
+  <script src="src/sounds.js"></script>
+  <script src="assets/crystals.js"></script>
   <script src="src/music.js"></script>
+  <script src="src/glass.js"></script>
+  <script src="src/light.js"></script>
+  <script src="src/landscape.js"></script>
+  <script src="src/bursts.js"></script>
   <script src="src/draw.js"></script>
+  <script src="src/controller.js"></script>
   <script src="src/play.js"></script>
 </body>
 </html>

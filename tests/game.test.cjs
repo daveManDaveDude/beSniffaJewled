@@ -17,12 +17,16 @@ test('only orthogonal neighbours and legal swaps count',()=>{
 });
 test('a dead board shuffles to a stable playable one',()=>{
   const b=pattern();
-  b[31].power='row';
   assert.equal(J.bestMove(b),null);
   const mixed=J.shuffle(b,random);
   assert.ok(J.bestMove(mixed));
   assert.ok(!J.runs(mixed).length);
   assert.deepEqual(new Set(mixed),new Set(b));
+  const fallback=J.shuffle(b,()=>.999);
+  assert.ok(J.bestMove(fallback) && !J.runs(fallback).length);
+  b[31].power='row';
+  assert.ok(J.bestMove(b));
+  assert.ok(J.wave(b,23,31).hit.size>=8);
 });
 test('lines, intersections, special swaps and chained effects',()=>{
   for (const [cells,power] of [

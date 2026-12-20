@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="night" cy=".44" r=".7">
+      <stop stop-color="#9b5ebe"/><stop offset=".5" stop-color="#372286"/>
+      <stop offset=".8" stop-color="#171440"/><stop offset="1" stop-color="#080724"/>
+    </radialGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff7c5"/><stop offset=".25" stop-color="#fbbb40"/>
+      <stop offset=".47" stop-color="#995319"/><stop offset=".68" stop-color="#ffdf81"/>
+      <stop offset="1" stop-color="#be6918"/>
+    </linearGradient>
+    <linearGradient id="table" x1=".05" y1="0" x2=".87" y2=".9">
+      <stop stop-color="#ff96de"/><stop offset=".28" stop-color="#f90c70"/>
+      <stop offset=".62" stop-color="#b80051"/><stop offset="1" stop-color="#fe296f"/>
+    </linearGradient>
+    <path id="shell" d="M256 395 98 254 88 207 104 164 142 135 195 126 233 143 256 166 279 143 317 126 370 135 408 164 424 207 414 254Z"/>
+    <path id="star" d="M0 -34 6 -7 32 0 6 6 0 34 -6 6 -32 0 -6 -6Z"/>
+    <g id="left">
+      <path fill="#ff459c" d="M256 395 98 254 88 207 104 164 142 135 195 126 233 143 256 166Z"/>
+      <path fill="#b30060" d="M256 166 233 143 216 187 256 225Z"/>
+      <path fill="#ffcee7" d="M233 143 195 126 142 135 156 153Z"/>
+      <path fill="#ff73bc" d="M233 143 216 187 156 153Z"/>
+      <path fill="#ffd6f4" d="M216 187 171 173 156 153 197 173Z"/>
+      <path fill="#ff2081" d="M142 135 104 164 156 153Z"/>
+      <path fill="#c10970" d="M104 164 88 207 126 192 156 153Z"/>
+      <path fill="#ff70c3" d="M88 207 98 254 131 237 126 192Z"/>
+      <path fill="#fee9ff" d="M104 164 126 192 171 173 156 153Z"/>
+      <path fill="#ff1386" d="M126 192 131 237 171 173Z"/>
+      <path fill="#fff0f1" d="M131 237 169 209 171 173Z"/>
+      <path fill="#ffb3d7" d="M171 173 216 187 169 209Z"/>
+      <path fill="#a90054" d="M98 254 131 237 181 305Z"/>
+      <path fill="#ff2697" d="M98 254 181 305 256 395Z"/>
+      <path fill="#650040" d="M131 237 169 209 181 305Z"/>
+      <path fill="#ed0071" d="M169 209 181 305 213 271Z"/>
+      <path fill="#ff94c6" d="M181 305 213 271 256 395Z"/>
+      <path fill="#fff3f6" d="M181 305 215 319 256 395Z"/>
+      <path fill="#bd005d" d="M213 271 256 307 256 395Z"/>
+      <path fill="#ff196f" d="M213 271 256 307 256 341Z"/>
+    </g>
+  </defs>
+  <path fill="url(#night)" d="M0 0H512V512H0Z"/>
+  <g fill="none" stroke="url(#gold)">
+    <circle cx="256" cy="256" r="205" stroke-width="6"/>
+    <circle cx="256" cy="256" r="196" stroke-width="2"/>
+  </g>
+  <use href="#shell" stroke="#1e0536" stroke-width="27" transform="translate(0 7)"/>
+  <use href="#shell" stroke="url(#gold)" stroke-width="19" stroke-linejoin="round"/>
+  <use href="#shell" stroke="#fff5cf" stroke-width="5"/>
+  <use href="#left"/>
+  <use href="#left" transform="translate(512 0) scale(-1 1)"/>
+  <path fill="url(#table)" d="M169 209 216 187 256 225 296 187 343 209 299 271 256 307 213 271Z"/>
+  <path fill="#ff96cb" d="M169 209 216 187 256 225 215 198Z"/>
+  <path fill="#ff83d8" d="M256 225 296 187 343 209 297 201Z"/>
+  <path fill="#850048" d="M343 209 299 271 256 307 290 241Z"/>
+  <use href="#star" fill="#fff4bd" transform="translate(256 87) scale(.77)"/>
+  <use href="#star" fill="#fff4bd" transform="translate(256 435) scale(.42)"/>
+  <use href="#star" fill="white" transform="translate(154 164) scale(1.32) rotate(12)"/>
+  <use href="#star" fill="#fffbea" transform="translate(393 242) scale(.66)"/>
+  <use href="#star" fill="#ffdf86" transform="translate(139 344) scale(.46)"/>
+  <use href="#star" fill="#ffdf86" transform="translate(373 344) scale(.46)"/>
+</svg>

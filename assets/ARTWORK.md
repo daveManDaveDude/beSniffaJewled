@@ -1,6 +1,6 @@
 # Artwork for beSinffaJewled
 
-The built-in image generation tool produced the six original PNGs in this directory using the following prompts. The standalone edition embeds WebP copies when the optional Sharp encoder is available. The game's canvas draws the light effects, animated jewels and particles.
+The built-in image generation tool produced the six original PNGs using the following prompts. Both builds use WebP copies when the optional Sharp encoder is available. The game maps the jewel artwork onto individual faceted WebGL meshes. The canvas layers draw light, travelling blasts and flying fragments. A 2D renderer handles devices without WebGL.
 
 ## [scene.png](scene.png)
 

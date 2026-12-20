@@ -12,22 +12,40 @@ window.addEventListener('load', () => {
     try { localStorage.setItem(key+name,JSON.stringify(value)); }
     catch { canSave=false; }
   }
-  const prefs={music:42,sounds:58,muted:false,landscape:'auto',gentle:matchMedia('(prefers-reduced-motion: reduce)').matches,
+  const prefs={music:35,sounds:76,muted:false,vibration:true,landscape:'auto',gentle:matchMedia('(prefers-reduced-motion: reduce)').matches,
     ...load('.sound')};
-  const fresh = board => ({board,level:1,progress:0,score:0,collected:0,bestChain:0});
+  const fresh = board => ({board,level:1,progress:0,score:0,collected:0,bestChain:0,hearts:0,gifts:0});
   // A first board with an optional five-heart match near the centre.
   const opening='41445510 11524454 34530523 54003004 21053553 03214120 00301053 42325214';
+  function newGame() {
+    const board=[...opening.replaceAll(' ','')].map(n=>({colour:Number(n),power:''}));
+    board[26].power='column';
+    board[42].power='nova';
+    return fresh(board);
+  }
   function restore() {
     const state=load('.board');
     if (state && ['level','progress','score','collected','bestChain'].every(k=>Number.isSafeInteger(state[k]) && state[k]>=0)
       && state.level>0 && Array.isArray(state.board) && state.board.length===64
       && state.board.every(g=>g && Number.isInteger(g.colour) && g.colour>=0 && g.colour<=8 &&
         (g.colour===8 ? g.power==='prism' : ['','row','column','nova'].includes(g.power)))
-      && !J.runs(state.board).length && J.bestMove(state.board)) return state;
-    return fresh([...opening.replaceAll(' ','')].map(n=>({colour:Number(n),power:''})));
+      && !J.runs(state.board).length && J.bestMove(state.board)) {
+      // Returning players get to see a pair on their next successful move
+      // without moving any of their gems or changing the current goal.
+      if (state.hearts===undefined) {
+        state.originalLevel=state.level;
+        state.hearts=6;
+      }
+      if(!Number.isInteger(state.hearts) || state.hearts<0 || state.hearts>7) state.hearts=0;
+      if(!Number.isSafeInteger(state.gifts) || state.gifts<0) state.gifts=0;
+      return state;
+    }
+    return newGame();
   }
   const game=restore();
-  const art=createArt(game,prefs), music=createMusic(prefs);
+  const music=createMusic(prefs,load('.musicPosition'),t=>save('.musicPosition',t));
+  let exampleBoard=null;
+  const art=createArt({get board(){return exampleBoard || game.board;}},prefs,music);
   let selected=-1, cursor=0, usingKeys=false, hint=null, busy=false, drag=null;
   let toastTimeout;
   function toast(text) {
@@ -45,10 +63,19 @@ window.addEventListener('load', () => {
       ', row '+(J.row(i)+1)+', column '+(J.col(i)+1);
   }
   function focus() {
+    if(exampleBoard) return;
     art.focus(selected,usingKeys?cursor:-1,hint);
     if (usingKeys) $('live').textContent=(selected===cursor?'Selected ':'')+describe(cursor);
   }
   const format=n=>n.toLocaleString('en-GB');
+  const hearts=$('hearts');
+  hearts.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#littleHeart"/></svg>'.repeat(7);
+  function displayHearts() {
+    const value=Math.min(7,game.hearts);
+    hearts.setAttribute('aria-valuenow',value);
+    hearts.title=value+' / 7 hearts. Fill the row for two neighbouring specials.';
+    Array.from(hearts.children).forEach((s,i)=>s.classList.toggle('lit',i<value));
+  }
   function scenery() {
     const scenes=document.querySelectorAll('.scene');
     const which=prefs.landscape==='auto'?Math.floor((game.level-1)/3)%scenes.length:Number(prefs.landscape);
@@ -56,11 +83,12 @@ window.addEventListener('load', () => {
   }
   function update() {
     scenery();
+    displayHearts();
     const score=format(game.score);
     $('score').textContent=score;
     $('score').style.setProperty('--score-size',Math.min(18,129/score.length)+'cqw');
     $('level').textContent='Level '+game.level;
-    const goal=J.goal(game.level), amount=Math.min(goal,game.progress);
+    const goal=J.goal(game.level,game.originalLevel), amount=Math.min(goal,game.progress);
     $('fill').style.width=(100*amount/goal)+'%';
     $('fill').classList.toggle('empty',amount===0);
     $('track').setAttribute('aria-valuemax',goal);
@@ -81,30 +109,47 @@ window.addEventListener('load', () => {
     $('restart').disabled=true;
     art.hover(-1);
     focus();
-    music.play('swap');
+    music.play('swap',a,b);
     const initial=game.level;
     await art.exchange(a,b);
     J.swap(game.board,a,b);
     let result=J.wave(game.board,a,b), chain=0;
     if (!result) {
-      music.play('back');
+      music.play('back',b,a);
       await art.exchange(a,b,true);
       J.swap(game.board,a,b);
       $('live').textContent='No match. Try another pair.';
     } else {
+      let pink=false;
+      game.hearts++;
       while (result) {
+        if(!pink && [...result.hit].some(i=>game.board[i].colour===0)) {
+          pink=true;
+          game.hearts++;
+        }
         const points=J.award(game,result,++chain);
-        update();
-        music.play('clear',chain);
-        if (result.effects.length || result.born.size) music.play('magic');
-        await art.shatter(result,points,chain);
+        await art.shatter(result,points,chain,()=>{
+          update();
+          if (!prefs.gentle) {
+            const score=$('score');
+            const size=1.08+Math.min(.17,.037*(chain-1)+result.effects.length*.068);
+            score.animate([{transform:'scale(1)'},{transform:'scale('+size+')',color:'#fffde3',
+              textShadow:'0 0 .28em #ffb438',offset:.3},{transform:'scale(1)'}],
+              {duration:420,easing:'ease-out'});
+          }
+        });
         const next=J.settle(game.board,result,game.level,Math.random,chain);
         game.board=next.board;
-        await art.drop(next.fall);
-        music.play('land');
+        await art.drop(next.fall,chain);
         result=J.wave(game.board);
       }
-      if (!J.bestMove(game.board)) {
+      const present=J.gift(game);
+      if (present) {
+        music.play('gift');
+        await art.present(present);
+        displayHearts();
+        if(usingKeys) cursor=present.link[0];
+      } else if (!J.bestMove(game.board)) {
         const shuffled=J.shuffle(game.board);
         toast('A fresh shuffle');
         music.play('shuffle');
@@ -112,22 +157,24 @@ window.addEventListener('load', () => {
         game.board=shuffled;
       }
       if (game.level>initial) {
-        toast('Level '+game.level);
+        art.celebrate();
         music.play('level');
       }
       save('.board',game);
-      $('live').textContent=chain+' matches. Score '+format(game.score)+'. Level '+game.level;
+      music.remember();
+      $('live').textContent=chain+' matches. Score '+format(game.score)+'. Level '+game.level+
+        (present?'. Pair ready. Swap '+describe(present.link[0])+' with '+describe(present.link[1]):'');
     }
     busy=false; $('hint').disabled=false; $('restart').disabled=false;
     focus();
   }
-  function pick(i) {
+  function pick(i,sounded=false) {
     if (busy) return;
     $('toast').classList.remove('show');
     if (J.adjacent(selected,i)) return move(selected,i);
     hint=null;
     selected=selected===i?-1:i;
-    music.play('select');
+    if(!sounded) music.play('pick',i,game.board[i].colour);
     focus();
   }
   function square(e) {
@@ -143,17 +190,24 @@ window.addEventListener('load', () => {
     $('toast').classList.remove('show');
     grid.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,i,x:e.clientX,y:e.clientY};
-    art.hover(i);
+    art.press(i);
+    music.play('pick',i,game.board[i].colour);
     focus();
   });
-  function swipe(e) {
+  function swipe(e,release=false) {
     if (!drag || drag.id!==e.pointerId) return;
     const {i,x,y}=drag;
     const dx=e.clientX-x, dy=e.clientY-y;
-    if (Math.max(Math.abs(dx),Math.abs(dy))<grid.clientWidth*.037) return;
-    const delta=Math.abs(dx)>Math.abs(dy)?Math.sign(dx):8*Math.sign(dy);
+    const horizontal=Math.abs(dx)>Math.abs(dy);
+    const delta=horizontal?Math.sign(dx):8*Math.sign(dy);
+    const length=Math.max(Math.abs(dx),Math.abs(dy))*800/grid.clientWidth;
+    const legal=J.adjacent(i,i+delta);
+    const pull=Math.sign(delta)*Math.min(43,length)*(legal?1:.16);
+    art.press(i,horizontal?pull:0,horizontal?0:pull,legal?i+delta:-1);
+    if (length<(release?23:43)) return;
     drag=null;
-    if (J.adjacent(i,i+delta)) move(i,i+delta);
+    if (legal) move(i,i+delta);
+    else art.press(-1);
   }
   grid.addEventListener('pointermove',e=>{
     if (busy) return;
@@ -162,12 +216,17 @@ window.addEventListener('load', () => {
   });
   grid.addEventListener('pointerup',e=>{
     if (!drag || drag.id!==e.pointerId) return;
-    swipe(e);
-    if (drag) {const i=drag.i; drag=null; pick(i);}
+    swipe(e,true);
+    if (drag) {const i=drag.i; drag=null; art.press(-1); pick(i,true);}
     art.hover(-1);
   });
   grid.addEventListener('pointerleave',()=>art.hover(-1));
-  grid.addEventListener('lostpointercapture',e=>{if (drag?.id===e.pointerId) drag=null;});
+  function cancelDrag() {
+    if (drag) {drag=null; art.press(-1); art.hover(-1);}
+  }
+  grid.addEventListener('lostpointercapture',e=>{if (drag?.id===e.pointerId) cancelDrag();});
+  grid.addEventListener('pointercancel',cancelDrag);
+  window.addEventListener('blur',cancelDrag);
   grid.addEventListener('blur',()=>{usingKeys=false; focus();});
   grid.addEventListener('focus',()=>{usingKeys=grid.matches(':focus-visible'); focus();});
   $('hint').onclick=()=>{
@@ -185,11 +244,11 @@ window.addEventListener('load', () => {
     if (dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
     if(e.key.toLowerCase()==='m') {$('sound').click(); return;}
     if(e.key.toLowerCase()==='h') {$('hint').click(); return;}
-    if(busy) return;
+    if(busy || drag) return;
     const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key];
     if (delta) {
       e.preventDefault(); grid.focus({preventScroll:true}); usingKeys=true;
-      if (J.adjacent(cursor,cursor+delta)) cursor+=delta;
+      if (J.adjacent(cursor,cursor+delta)) {cursor+=delta;music.play('step',cursor);}
       focus();
     } else if ((e.key===' ' || e.key==='Enter') && (document.activeElement===grid || document.activeElement===document.body)) {
       e.preventDefault(); grid.focus({preventScroll:true}); usingKeys=true;
@@ -210,14 +269,18 @@ window.addEventListener('load', () => {
     $('landscape').value=prefs.landscape;
     scenery();
     $('gentle').checked=prefs.gentle;
+    $('vibration').checked=prefs.vibration && !prefs.gentle;
+    $('vibration').disabled=prefs.gentle;
     music.volume(); art.redraw();
     save('.sound',prefs);
   }
   document.addEventListener('pointerdown',music.start,{capture:true});
+  // Some touch browsers grant audio activation only on release.
+  document.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse') music.start();},{capture:true});
   document.addEventListener('keydown',music.start,{capture:true});
   $('sound').onclick=()=>{
     if (!(prefs.music || prefs.sounds)) {
-      prefs.music=42; prefs.sounds=58; prefs.muted=false;
+      prefs.music=35; prefs.sounds=76; prefs.muted=false;
     } else prefs.muted=!prefs.muted;
     applyPreferences();
     music.play('select');
@@ -232,7 +295,10 @@ window.addEventListener('load', () => {
   $('sounds').onchange=()=>music.play('hint');
   $('landscape').onchange=e=>{prefs.landscape=e.target.value; applyPreferences();};
   $('gentle').onchange=e=>{prefs.gentle=e.target.checked; applyPreferences();};
+  $('vibration').onchange=e=>{prefs.vibration=e.target.checked;applyPreferences();};
   function panel(name,title) {
+    if(exampleBoard) return;
+    cancelDrag();
     for (const section of dialog.querySelectorAll('section')) section.hidden=section.id!==name;
     $('heading').textContent=title;
     $('return').textContent=name==='confirm'?'Keep playing':'Back to game';
@@ -257,10 +323,97 @@ window.addEventListener('load', () => {
   $('title').onclick=()=>panel('note','For Pippa');
   $('settings').onclick=()=>panel('options','Settings');
   $('help').onclick=()=>panel('guide','How to play');
+  // The examples use the normal swap, collision, sound and gravity code.
+  // Only the renderer can see this temporary board. The player's board
+  // never participates and no example can score or write a save.
+  const examples=[
+    ['crossfire','row','column','Twin crosses of light.'],
+    ['starfall','column','nova','Three rows and columns.'],
+    ['supernova','nova','nova','Two giant shockwaves.'],
+    ['meteor','prism','row','One colour fires comets.'],
+    ['constellation','prism','nova','One colour fires novas.'],
+    ['aurora','prism','prism','Clears the whole board.']
+  ];
+  const exampleGem=(power,i)=>({power,colour:power==='prism'?8:i+1});
+  function gallery() {
+    $('instructions').textContent=busy?'Let the cascade finish before trying a pair.':
+      'Choose a pair to see it in action. Your board and score stay as they are.';
+    for (const button of $('examples').children) button.disabled=busy;
+    panel('gallery','Special pairs');
+  }
+  async function preview(button,id,powers) {
+    if(busy || exampleBoard) return;
+    busy=true;
+    exampleBoard=newGame().board;
+    for(const g of exampleBoard) g.power='';
+    const a=27,b=28;
+    exampleBoard[a]=exampleGem(powers[0],0);
+    exampleBoard[b]=exampleGem(powers[1],1);
+    const blocked=[$('help'),$('settings'),$('hint'),$('title'),$('restart')];
+    for(const item of blocked) item.disabled=true;
+    $('previewTag').querySelector('b').textContent=Motion.names[id];
+    $('previewTag').hidden=false;
+    $('toast').classList.remove('show');
+    $('live').textContent=Motion.names[id]+' preview';
+    document.body.classList.add('previewing');
+    dialog.close();
+    try {
+      art.reset();art.hover(-1);
+      art.focus(-1,-1,{a,b});
+      music.play('pick',a,exampleBoard[a].colour);
+      await art.hold(530);
+      art.focus(-1,-1,null);
+      music.play('swap',a,b);
+      await art.exchange(a,b);
+      J.swap(exampleBoard,a,b);
+      const result=J.wave(exampleBoard,a,b);
+      await art.shatter(result,null,1);
+      const refill=J.settle(exampleBoard,result,1);
+      exampleBoard=refill.board;
+      await art.drop(refill.fall,1);
+      await art.hold(456);
+    } finally {
+      exampleBoard=null;busy=false;
+      for(const item of blocked) item.disabled=false;
+      document.body.classList.remove('previewing');
+      $('previewTag').hidden=true;
+      art.reset();focus();art.refresh();
+      gallery();
+      button.focus();
+    }
+  }
+  for(const [id,left,right,detail] of examples) {
+    const button=document.createElement('button');
+    button.dataset.example=id;
+    const powers=[left,right];
+    const pair=document.createElement('div');
+    pair.className='pair';
+    for(const [i,power] of powers.entries()) {
+      const c=document.createElement('canvas');
+      c.width=c.height=128;
+      art.sample(c,exampleGem(power,i).colour,power);
+      c.setAttribute('aria-label',Motion.names[power]);
+      pair.append(c);
+    }
+    button.append(pair);
+    const copy=document.createElement('span');
+    const heading=document.createElement('b');
+    heading.textContent=Motion.names[id];
+    copy.append(heading,detail);button.append(copy);
+    const description=powers.map(p=>Motion.names[p]).join(' + ');
+    button.title=description;
+    button.setAttribute('aria-label','Preview '+Motion.names[id]+'. '+description+'. '+detail);
+    button.onclick=()=>preview(button,id,powers);
+    $('examples').append(button);
+  }
+  $('pairs').onclick=gallery;
+  $('instructionsBack').onclick=$('help').onclick;
   $('restart').onclick=()=>panel('confirm','New game');
   $('new').onclick=()=>{
     if (busy) return;
-    Object.assign(game,fresh(J.fresh()));
+    Object.assign(game,newGame());
+    delete game.originalLevel;
+    art.reset();
     save('.board',game);
     selected=-1; cursor=0; hint=null;
     $('toast').classList.remove('show');
@@ -268,6 +421,22 @@ window.addEventListener('load', () => {
   };
   $('close').onclick=$('return').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{if(e.target===dialog) dialog.close();});
+  $('vibrationOption').hidden=!(navigator.vibrate && navigator.maxTouchPoints);
   applyPreferences(); update(); focus();
+  attachController(music,(action,delta)=>{
+    if (['settings','help','sound','hint'].includes(action)) {$(action).click();return;}
+    if (busy || drag) return;
+    grid.focus({preventScroll:true});
+    usingKeys=true;
+    if(action==='accept') pick(cursor);
+    else if(action==='back') {selected=-1;hint=null;}
+    else if(J.adjacent(cursor,cursor+delta)) {
+      const old=cursor;
+      cursor+=delta;
+      if(action==='swap') move(old,cursor);
+      else music.play('step',cursor);
+    }
+    focus();
+  });
   requestAnimationFrame(()=>document.body.classList.add('ready'));
 });
