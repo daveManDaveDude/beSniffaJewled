@@ -2,15 +2,16 @@
 // Run after building. Optional screenshots are confined to the work directory.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 const {pathToFileURL}=require('node:url');
 const J=require('../src/game');
-const url=pathToFileURL('beSinffaJewled.html').href;
+const port=Number(process.env.PREVIEW_PORT);
+const url=port?'http://127.0.0.1:'+port+'/':pathToFileURL('beSinffaJewled.html').href;
 const key='beSinffaJewled.v1.board';
 const issues=[];
 const shots=process.argv.includes('--screens');
 async function pageFor(browser,options={}) {
-  const p=await browser.newPage({offline:true,viewport:{width:1280,height:720},...options});
+  const p=await browser.newPage({offline:!port,viewport:{width:1280,height:720},...options});
   p.on('pageerror',err=>issues.push(err.message));
   p.setDefaultTimeout(10000);
   return p;
@@ -80,6 +81,44 @@ async function controller(browser) {
   await p.waitForFunction(()=>document.getElementById('padKeys').hidden);
   await p.close();
   console.log('Standard controller routing, controller menus, right stick, dual-rumble and disconnect passed');
+}
+async function levelNine(browser) {
+  const p=await pageFor(browser,{viewport:{width:392,height:697},hasTouch:true,isMobile:true,deviceScaleFactor:3});
+  await p.goto(url);
+  // Reproduce the Level 9 report on a phone. Invalid taps must leave the
+  // entire turn untouched, including the heart meter and colour quest.
+  const layout='07334037 32711300 21120642 45065315 61636746 12740411 20255374 56130436';
+  const report={...state(),level:9,progress:3390,collected:13,score:26680,hearts:0,gifts:4,
+    board:[...layout.replaceAll(' ','')].map(n=>({colour:+n,power:''}))};
+  report.board[1].power='row';
+  report.board[42].power=report.board[43].power='nova';
+  await restore(p,report);
+  if(shots) await p.waitForTimeout(850);
+  await shot(p,'level-nine-'+browser.browserType().name());
+  const r=await p.locator('#grid').boundingBox();
+  assert.ok(r.width>360 && Math.abs(r.width-r.height)<1);
+  const tap=i=>p.touchscreen.tap(r.x+(J.col(i)+.5)*r.width/8,r.y+(J.row(i)+.5)*r.height/8);
+  for(const i of [0,2,9]) {
+    await tap(1);await tap(i);await settle(p);
+    assert.match(await p.textContent('#live'),/No match/);
+    assert.deepEqual(await read(p),report);
+    assert.equal(await p.textContent('#score'),'26,680');
+    assert.equal(await p.getAttribute('#hearts','aria-valuenow'),'0');
+    assert.equal(await p.textContent('#quest span'),'13 / 14');
+  }
+  await p.locator('#hint').tap();
+  assert.match(await p.textContent('#live'),/Nova, row 6, column 3.*Nova, row 6, column 4/);
+  await tap(42);await tap(43);await settle(p);
+  assert.ok((await read(p)).score>=report.score+630);
+  console.log('Level 9 Comet bounced back in all directions. The two Novas combined.');
+  const stuck={...report,board:Array.from({length:64},(_,i)=>({colour:(J.row(i)+J.col(i))%6,power:''}))};
+  stuck.board[1].power='row';
+  await restore(p,stuck);
+  const replay=await read(p);
+  assert.ok(J.bestMove(replay.board));
+  assert.equal(replay.score,report.score);
+  assert.ok(replay.board.some(g=>g.power==='row'));
+  await p.close();
 }
 async function touch(browser) {
   const p=await pageFor(browser,{viewport:{width:393,height:852},hasTouch:true,isMobile:true,deviceScaleFactor:2});
@@ -204,11 +243,15 @@ async function contexts(browser) {
   await p.close();
 }
 (async()=>{
-  const browser=await chromium.launch({channel:process.env.BROWSER || 'chrome'});
+  const apple=process.argv.includes('--webkit');
+  const browser=apple?await webkit.launch():await chromium.launch({channel:process.env.BROWSER || 'chrome'});
   try{
-    await controller(browser);
-    await touch(browser);
-    await fallback(browser);
+    await levelNine(browser);
+    if(!apple) {
+      await controller(browser);
+      await touch(browser);
+      await fallback(browser);
+    }
     await contexts(browser);
     assert.deepEqual(issues,[]);
   } finally {await browser.close();}

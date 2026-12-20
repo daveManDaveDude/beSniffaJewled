@@ -62,9 +62,25 @@ const Jewels = (() => {
 
   const isComet = power => power === 'row' || power === 'column';
   const explosive = p => p==='nova' || p==='flame';
-  const powers=['','flame','star','supernova','row','column','nova'];
-  // Save files use "prism" for the colour-clearing jewel. Keeping that key
-  // lets a prism earned in an older game open as a new Hypercube.
+  const powers=['','flame','star','supernova','row','column','nova','prism'];
+  // Old rainbow cubes have no underlying colour. Give each a playable cut
+  // without introducing a match or changing any of its neighbours.
+  function tintCubes(board,level) {
+    for (const g of board) {
+      if (g.colour!==prism) continue;
+      for (let c=0;c<colours(level);c++) {
+        g.colour=c;
+        if (!runs(board).length) break;
+      }
+    }
+  }
+  function combination(left,right) {
+    if (!left || !right) return '';
+    if (left==='prism' && right==='prism') return 'aurora';
+    const novas=Number(explosive(left))+Number(explosive(right));
+    if (left==='prism' || right==='prism') return novas?'constellation':'meteor';
+    return novas===2?'supernova':novas?'starfall':'crossfire';
+  }
   function reward(length,cross) {
     if(length>=6) return 'supernova';
     if(length===5) return 'prism';
@@ -76,10 +92,16 @@ const Jewels = (() => {
   // a travelling blast reaches it. Preserve that graph for animation/audio.
   function wave(board, a = -1, b = -1) {
     const swapped = adjacent(a,b);
+    if (!swapped && (a!==-1 || b!==-1)) return null;
+    const combo=swapped ? combination(board[a].power,board[b].power) : '';
+    if (swapped && !combo && board[a].colour===board[b].colour) return null;
     const roots = new Set(), born = new Map(), effects = [];
-    const direct = swapped ? [a,b].filter(i => board[i].power) : [];
-    if (direct.length) { roots.add(a); roots.add(b); }
-    for (const {cells, longest, cross} of groups(runs(board))) {
+    // Only a direct special pair bypasses matching. A lone special can
+    // move out of the way of a match and must then survive the swap.
+    const direct = combo ? [a,b] : [];
+    for (const i of direct) roots.add(i);
+    const lines=runs(board).filter(line=>!swapped || line.cells.includes(a) || line.cells.includes(b));
+    for (const {cells, longest, cross} of groups(lines)) {
       for (const cell of cells) roots.add(cell);
       if (cells.size < 4) continue;
       const power = reward(longest.cells.length,cross);
@@ -87,46 +109,41 @@ const Jewels = (() => {
       const location = [cross, b, a, center, ...cells].find(i => cells.has(i) && !board[i].power)
         ?? center;
       if (location !== undefined) {
-        born.set(location, gem(power === 'prism' ? prism : board[location].colour, power));
+        born.set(location, gem(board[location].colour, power));
       }
     }
     if (!roots.size) return null;
     const hit = new Set(roots);
     const transformed = new Map();
-    let combo = '';
-    if (direct.length===2) {
-      const powers = direct.map(i=>board[i].power);
-      const prisms = powers.filter(p=>p==='prism').length;
-      const novas = powers.filter(explosive).length;
-      if (prisms===2) combo='aurora';
-      else if (prisms===1) {
-        combo = novas ? 'constellation' : 'meteor';
-        const partner = direct.find(i=>board[i].power!=='prism');
-        // The prism paints the partner's colour with copies of its power.
-        // Already powered gems keep their own effect and fire only once.
-        let n=0;
-        for (let i=0;i<count;i++) {
-          if (board[i].colour===board[partner].colour && !board[i].power && !born.has(i)) {
-            const p=board[partner].power;
-            transformed.set(i,isComet(p)?(n++%2?'column':'row'):p);
-          }
+    const bothStars=combo==='crossfire' && direct.every(i=>board[i].power==='star');
+    const solarPair=(combo==='crossfire' || combo==='starfall') &&
+      direct.some(i=>board[i].power==='supernova');
+    if (combo==='meteor' || combo==='constellation') {
+      const partner = direct.find(i=>board[i].power!=='prism');
+      // Existing powers keep their effect, even on the copied colour.
+      let n=0;
+      for (let i=0;i<count;i++) {
+        if (board[i].colour===board[partner].colour && !board[i].power && !born.has(i)) {
+          const p=board[partner].power;
+          transformed.set(i,isComet(p)?(n++%2?'column':'row'):p);
         }
-      } else combo = novas===2 ? 'supernova' : novas ? 'starfall' : 'crossfire';
+      }
     }
 
     // Set iteration visits newly reached powers as well, exactly once.
     for (const source of hit) {
       const power = transformed.get(source) || board[source].power;
       if (!power) continue;
-      const paired = direct.includes(source) && !!combo;
+      const paired = direct.includes(source);
       if (paired && combo==='aurora' && source===a) continue;
       const lines = [];
       let radius = 0;
       if (power==='star' || power==='supernova' ||
           (isComet(power) && paired && ['crossfire','starfall'].includes(combo))) {
-        const reach=power==='supernova' || (paired && combo==='starfall') ? 1 : 0;
-        // At the edge, move the two outer lanes inwards so the largest
-        // reward always covers three complete rows and columns.
+        // Two Stars widen both crosses. A paired Supernova reaches five
+        // lanes. Shift outer lanes inwards at the edge of the board.
+        const reach=paired && solarPair && power==='supernova' ? 2 :
+          power==='supernova' || (paired && (combo==='starfall' || bothStars)) ? 1 : 0;
         const centre=n=>Math.max(reach,Math.min(size-1-reach,n));
         for (let k=-reach; k<=reach; k++) {
           lines.push({axis:'row',index:centre(row(source))+k});
@@ -139,7 +156,8 @@ const Jewels = (() => {
       }
       let colour;
       if (power === 'prism') {
-        if (source === a || source === b) colour = board[source === a ? b : a].colour;
+        if (paired) colour = combo==='aurora' ? prism : board[source === a ? b : a].colour;
+        else if (roots.has(source)) colour=board[source].colour;
         else {
           const totals = Array(8).fill(0);
           for (const g of board) if (g.colour !== prism) totals[g.colour]++;
@@ -166,7 +184,7 @@ const Jewels = (() => {
     for (let a = 0; a < count; a++) {
       for (const b of [a + 1, a + size]) {
         if (!adjacent(a, b)) continue;
-        if (board[a].colour===board[b].colour && !board[a].power && !board[b].power) continue;
+        if (board[a].colour===board[b].colour && !(board[a].power && board[b].power)) continue;
         swap(board, a, b);
         const result = wave(board, a, b);
         if (result) {
@@ -201,11 +219,11 @@ const Jewels = (() => {
       for (let i = count - 1; i > 0; i--) swap(copy, i, Math.floor(random() * (i + 1)));
       if (!runs(copy).length && bestMove(copy)) return copy;
     }
-    // No dead board can have a power, since swapping it always works.
-    // A constructive fallback also terminates for a constant random source.
-    if (board.some(g=>g.power)) return board.slice();
-    for (let i = 0; i < count; i++) copy[i] = gem((row(i)+col(i))%6);
-    copy[2]=gem(0); copy[3]=gem(0);
+    // Even a board containing powers can now be stuck. Keep the earned
+    // powers and guarantee a legal swap at 0/1 for a constant random source.
+    for (let i = 0; i < count; i++) {
+      copy[i]=gem(i===2 || i===3 ? 0 : (row(i)+col(i))%6,board[i].power);
+    }
     return copy;
   }
 
@@ -306,7 +324,7 @@ const Jewels = (() => {
     const before=link.map(i=>state.board[i]);
     link.forEach((i,k)=>{
       const power=powers[k];
-      state.board[i]=gem(power==='prism'?prism:before[k].colour,power);
+      state.board[i]=gem(before[k].colour,power);
     });
     state.hearts-=7;
     state.gifts++;
@@ -323,6 +341,6 @@ const Jewels = (() => {
     return chain>=2 || born.length || count>=5 ? 0 : -1;
   }
   return { size, count, row, col, adjacent, swap, colours, goal, quest,
-    runs, bestMove, fresh, shuffle, wave, settle, award, gift, powers, praise };
+    runs, bestMove, fresh, shuffle, wave, settle, award, gift, powers, praise, tintCubes, combination };
 })();
 if (typeof module !== 'undefined') module.exports = Jewels;

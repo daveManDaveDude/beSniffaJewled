@@ -72,10 +72,10 @@ const Precious=(()=>{
       ring(c,0,0,42,'#ffc135',2.4,1,a+.2,1.43);
     }
     for(let i=-4;i<5;i++){
-      const X=i*9,Y=-Math.sqrt(42*42-X*X)+14;
-      const a=t*.011+i*1.681,h=12+10*(.5+.5*sin(a))+(i%2?1:7);
+      const X=i*9,Y=-Math.sqrt(42*42-X*X)+8;
+      const a=t*.011+i*1.681,h=8+8*(.5+.5*sin(a))+(i%2?1:5);
       const sway=6*cos(i*2.14+t*.009);
-      glow(c,X,Y,17,'#ff5e02',.67,25);
+      glow(c,X,Y,15,'#ff5e02',.5,19);
       c.beginPath();c.moveTo(X-8,Y+3);
       c.quadraticCurveTo(X-2,Y-h*.84,X+sway,Y-h);
       c.bezierCurveTo(X+1,Y-h*.47,X+15,Y-6,X+4,Y+5);
@@ -91,7 +91,7 @@ const Precious=(()=>{
     }
     c.restore();
     // Small hot core. Leave the colour of the stone visible around it.
-    c.translate(0,6);
+    c.translate(0,4);c.scale(.94,.94);
     c.beginPath();c.moveTo(0,21);
     c.bezierCurveTo(-23,14,-14,0,-11,-9);
     c.lineTo(-7,0);c.quadraticCurveTo(2,-16,-4,-25);
@@ -113,7 +113,7 @@ const Precious=(()=>{
       spark(c,44,0,6+2*sin(a+k),'#78fff9',0);
     }
     glow(c,0,0,34,'#30c6ff',.87);
-    const size=27+1.75*cos(a);
+    const size=24+1.5*cos(a);
     star(c,0,0,size+3,'#18267e',-Math.PI/2,5,.48);
     star(c,0,0,size,'#fffefb',-Math.PI/2,5,.48);
     for(let i=0;i<5;i++) {
@@ -133,15 +133,15 @@ const Precious=(()=>{
       spark(c,cos(p*2)*46,sin(p*2)*46,11,hue,p);
       c.restore();
     }
-    glow(c,0,0,37,'#ff5712',.96);
+    glow(c,0,0,32,'#ff5712',.84);
     ring(c,0,0,29,'#fff8d6',2.5,.96,p,4.7);
     for(const side of [-1,1]) {
       const a=p+side*Math.PI*.5;
       spark(c,cos(a)*29,sin(a)*29,9,'#ff7fd4',a);
     }
-    star(c,0,0,31,'#8a0e51',p*.5,8,.48);
-    star(c,0,0,29,'#ffbf52',p*.5,8,.46);
-    star(c,0,0,24,'#fffffa',p*.5,8,.45);
+    star(c,0,0,26,'#8a0e51',p*.5,8,.48);
+    star(c,0,0,24,'#ffbf52',p*.5,8,.46);
+    star(c,0,0,19,'#fffffa',p*.5,8,.45);
     glow(c,0,0,20,'#ffffff',.93);
   }
   return {cube,flame,storm,solar};

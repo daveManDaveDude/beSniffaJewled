@@ -25,8 +25,11 @@ test('a dead board shuffles to a stable playable one',()=>{
   const fallback=J.shuffle(b,()=>.999);
   assert.ok(J.bestMove(fallback) && !J.runs(fallback).length);
   b[31].power='row';
-  assert.ok(J.bestMove(b));
-  assert.ok(J.wave(b,23,31).hit.size>=8);
+  assert.equal(J.bestMove(b),null);
+  assert.equal(J.wave(b,23,31),null);
+  const powered=J.shuffle(b,()=>.999);
+  assert.ok(J.bestMove(powered) && !J.runs(powered).length);
+  assert.deepEqual(powered.filter(g=>g.power).map(g=>g.power),['row']);
 });
 test('lines, intersections, special swaps and chained effects',()=>{
   for (const [cells,power] of [
@@ -46,12 +49,52 @@ test('lines, intersections, special swaps and chained effects',()=>{
   const burst=J.wave(board,11,12);
   assert.equal(burst.effects.length,3);
   for (const i of [8,14,4,43,46,60]) assert.ok(burst.hit.has(i));
-  board[11]=gem(8,'prism');
+  board[11]=gem(6,'prism');
   board[12]=gem(4);
-  const hit=J.wave(board,11,12).hit;
-  board.forEach((g,i)=>{if(g.colour===4) assert.ok(hit.has(i));});
-  board[12]=gem(8,'prism');
+  assert.equal(J.wave(board,11,12),null);
+  board[12]=gem(4,'prism');
   assert.equal(J.wave(board,11,12).hit.size,64);
+});
+test('the Level 9 Comet cannot be fired by sliding it onto a plain neighbour',()=>{
+  const layout='07334037 32711300 21120642 45065315 61636746 12740411 20255374 56130436';
+  const b=[...layout.replaceAll(' ','')].map(c=>gem(+c));
+  b[1].power='row';b[42].power=b[43].power='nova';
+  assert.equal(J.runs(b).length,0);
+  for(const n of [0,2,9]) {
+    J.swap(b,1,n);
+    assert.equal(J.wave(b,1,n),null);
+    assert.equal(J.wave(b,n,1),null);
+    J.swap(b,1,n);
+  }
+  const {a,b:other}=J.bestMove(b,4);
+  assert.deepEqual([a,other],[42,43]);
+  J.swap(b,42,43);
+  const blast=J.wave(b,42,43);
+  assert.equal(blast.combo,'supernova');
+  assert.equal(blast.hit.size,53);
+  assert.deepEqual(blast.effects.map(e=>e.source),[42,43]);
+});
+test('a special outside the line survives a match by its plain neighbour',()=>{
+  for(const power of J.powers.filter(Boolean)) {
+    const b=pattern();
+    b[27]=gem(7,power);
+    for (const i of [19,26,28]) b[i]=gem(6);
+    J.swap(b,19,27);
+    const w=J.wave(b,19,27);
+    assert.deepEqual(w.hit,new Set([26,27,28]));
+    assert.deepEqual(w.effects,[]);
+    assert.equal(J.settle(b,w,1,random).board[27],b[19]);
+    assert.equal(J.wave(b,19,20),null,'an unrelated match cannot validate a swap');
+  }
+});
+test('older rainbow cubes gain a colour without completing a line',()=>{
+  const b=pattern();
+  b[25]=b[26]=gem(0);
+  b[27]=gem(8,'prism');
+  J.tintCubes(b,1);
+  assert.ok(b[27].colour>0 && b[27].colour<6);
+  assert.equal(b[27].power,'prism');
+  assert.equal(J.runs(b).length,0);
 });
 test('gravity keeps pieces ordered and places the new special at its final row',()=>{
   const b=pattern();

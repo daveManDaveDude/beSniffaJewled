@@ -95,13 +95,13 @@ nav {display:flex; flex-wrap:wrap; width:74%; justify-content:center; gap:2.9em;
 .muted {--cross:inline; --waves:none}
 
 .board {position:absolute; font-size:var(--unit); width:100em; height:100em; top:50%; left:var(--left); transform:translateY(-50%); isolation:isolate}
-.tiles,#grid,#jewels {position:absolute; inset:6.55%; height:86.9%; width:86.9%}
+.tiles,#grid,#jewels {position:absolute; inset:4.25%; height:91.5%; width:91.5%}
 .tiles {
-  background:repeating-conic-gradient(#a594ff1b 0 25%,#07052a17 0 50%) top left / 25% 25%,
-    radial-gradient(ellipse at 47% 38%, #292054fb,#101842fc 63%,#0b0d2cfa);
-  box-shadow:0 0 0 2em #13092b,0 2em 5em 3em #01021ac4,inset 0 0 2em 1em #05082991;
+  background:repeating-conic-gradient(#98afff18 0 25%,#06052422 0 50%) top left / 25% 25%,
+    radial-gradient(ellipse at 47% 38%, #211c4d,#101537 63%,#090b27);
+  box-shadow:0 0 0 1.3em #13092b,0 1.2em 4em 1.5em #01021ac4,inset 0 0 1.8em .65em #050829c2;
 }
-.tiles::after {content:""; position:absolute; inset:0; background:linear-gradient(90deg,#b5bdff29 1px,transparent 1px),linear-gradient(#b5bdff29 1px,transparent 1px); background-size:12.5% 12.5%}
+.tiles::after {content:""; position:absolute; inset:0; background:linear-gradient(90deg,#b5bdff20 1px,transparent 1px),linear-gradient(#b5bdff20 1px,transparent 1px); background-size:12.5% 12.5%}
 #grid {cursor:grab; touch-action:none; outline:0}
 #grid:active {cursor:grabbing}
 #jewels {pointer-events:none}
@@ -156,7 +156,11 @@ dialog:has(:is(#gallery,#guide):not([hidden])) {width:min(94vw,460px)}
 .demos canvas {width:clamp(32px,10.3vw,45px)}
 #examples canvas+canvas {margin-left:-4px}
 .demos button:focus-visible, .pad .demos button:focus {outline-offset:1px}
-#gallery p {margin:8px auto 12px; line-height:1.3}
+#gallery p {margin:6px auto; line-height:1.25}
+#gallery .pairChoice {padding:3px 5px 9px; color:#ffe2a1}
+#partner {width:57%; padding:6px 28px 6px 12px; border-radius:12px; appearance:none;
+  background:linear-gradient(45deg,transparent 49%,#ffdb94 51%) right 16px center/6px 6px no-repeat,
+    linear-gradient(135deg,#ffdb94 49%,transparent 51%) right 10px center/6px 6px no-repeat,#191435}
 #instructionsBack {margin:10px auto 0}
 :is(#gallery,#guide):not([hidden]) ~ #return {margin-top:12px}
 label {display:flex; gap:12px; align-items:center; justify-content:space-between; padding:12px 0; text-align:left}
@@ -207,10 +211,10 @@ input[type=checkbox] {width:22px; height:22px}
   #help {font-size:6.87em}
 }
 @media (max-aspect-ratio: 13/20) {
-  #game {height:min(170em,95dvh)}
+  #game {height:min(174em,96dvh); top:calc(50% + clamp(0px, 12dvh - 18.8em, 3.7em))}
   .scene:first-child {object-position:7% center}
   .scene:nth-child(2) {object-position:94% center}
-  .board {top:51%; transform:translate(-50%,-50%)}
+  .board {top:51%; width:100.8em; height:100.8em; transform:translate(-50%,-50%)}
   .title {width:48em; left:calc(50% - 49em); bottom:calc(49% + 51em)}
   .stats {top:auto; bottom:calc(49% + 52.5em); height:30em; width:46em; left:calc(50% + 2em)}
   .statContent {display:flex; inset:5% 4%}
@@ -220,8 +224,9 @@ input[type=checkbox] {width:22px; height:22px}
   #score {min-height:15cqw; font-size:min(13cqw,var(--score-size,16cqw))}
   #hearts {margin:0 0 1cqw}
   #track {width:72%; margin-top:2cqw}
-  #quest {top:94%}
-  nav {top:calc(51% + 54em); gap:4.4em}
+  #quest {top:94%;font-size:7.2cqw}
+  #quest canvas {width:9.6cqw}
+  nav {top:calc(51% + clamp(52em, 12dvh + 33em, 58em)); gap:4.4em}
   #hint {font-size:6.7em; width:5.25em}
   .round {width:13.45em; height:13.45em}
   #help {font-size:8.4em}

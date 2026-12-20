@@ -112,7 +112,7 @@ async function test() {
     assert.equal(opening.board[42].power,'flame');
     assert.equal(await p.innerText('#toast'),'Welcome, Pipsniff!');
     await p.locator('#settings').tap();
-    assert.match(await p.innerText('.summary'),/Version 5/);
+    assert.match(await p.innerText('.summary'),/Version 6/);
     assert.equal(await p.locator('#gentle').isChecked(),false);
     await p.locator('#gentle').tap();
     await p.locator('#return').tap();

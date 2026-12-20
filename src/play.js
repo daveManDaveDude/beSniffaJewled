@@ -36,7 +36,14 @@ window.addEventListener('load', () => {
       && state.level>0 && Array.isArray(state.board) && state.board.length===64
       && state.board.every(g=>g && Number.isInteger(g.colour) && g.colour>=0 && g.colour<=8 &&
         (g.colour===8 ? g.power==='prism' : J.powers.includes(g.power)))
-      && !J.runs(state.board).length && J.bestMove(state.board)) {
+      && !J.runs(state.board).length) {
+      J.tintCubes(state.board,state.level);
+      // A lone power may have been the only way out under the old rules.
+      // Keep the whole save and deal the jewels back into a playable layout.
+      if (!J.bestMove(state.board)) {
+        state.board=J.shuffle(state.board);
+        save(boardKey,state);
+      }
       // Returning players get to see a pair on their next successful move
       // without moving any of their gems or changing the current goal.
       if (state.hearts===undefined) {
@@ -66,7 +73,7 @@ window.addEventListener('load', () => {
   }
   function describe(i) {
     const g=game.board[i];
-    return names[g.colour]+(g.power && g.power!=='prism'?' '+Motion.title(g.power):'')+
+    return names[g.colour]+(g.power?' '+Motion.title(g.power):'')+
       ', row '+(J.row(i)+1)+', column '+(J.col(i)+1);
   }
   function focus() {
@@ -127,7 +134,7 @@ window.addEventListener('load', () => {
       music.play('back',b,a);
       await art.exchange(a,b,true);
       J.swap(game.board,a,b);
-      $('live').textContent='No match. Try another pair.';
+      $('live').textContent='No match. Line up three of one colour or swap two specials.';
     } else {
       let pink=false;
       const turn={combo:result.combo,count:0,fired:0,best:0,born:[]};
@@ -332,7 +339,7 @@ window.addEventListener('load', () => {
     for (const section of dialog.querySelectorAll('section')) section.hidden=section.id!==name;
     $('heading').textContent=title;
     $('return').textContent=name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 5'];
+    const details=[$('track').title,'Version 6'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');
@@ -361,29 +368,39 @@ window.addEventListener('load', () => {
   // Only the renderer can see this temporary board. The player's board
   // never participates and no example can score or write a save.
   const examples=[
-    ['crossfire','row','column','Twin crosses of light.'],
-    ['starfall','column','nova','Three rows and columns.'],
-    ['supernova','nova','nova','Two giant shockwaves.'],
-    ['meteor','prism','row','One colour fires comets.'],
-    ['constellation','prism','nova','One colour fires novas.'],
-    ['aurora','prism','prism','Clears the whole board.']
+    ['row','column'],['column','nova'],['nova','nova'],
+    ['prism','row'],['prism','nova'],['prism','prism']
   ];
-  const exampleGem=(power,i)=>({power,colour:power==='prism'?8:i+1});
+  const choices=['flame','star','row','nova','supernova','prism'];
+  const exampleGem=(power,i)=>({power,colour:i+1});
+  function pairDetail(id,left,right) {
+    if(id==='aurora') return 'Clears the whole board.';
+    if(id==='meteor' || id==='constellation') {
+      const other=left==='prism'?right:left;
+      return 'One colour fires '+Motion.title(other).toLowerCase()+'s.';
+    }
+    if(id==='supernova') return 'Two giant shockwaves.';
+    if(left==='supernova' || right==='supernova') return 'Five rows and columns.';
+    if(id==='starfall') return 'Triple cross and a blast.';
+    if(left==='star' && right==='star') return 'Twin triple crosses.';
+    return 'Twin crosses of light.';
+  }
   // Fixed refills keep each demonstration repeatable. The final one uses
   // two simultaneous vertical matches to drop six gold stones into line.
   const lessons={
     flame:{colour:3,seed:2080309612,make:[20,28],fire:[28,20],tier:0,
       layout:'05512423 00334403 35043154 24331342 33515003 00545224 15103531 45354332'},
-    star:{colour:5,seed:2131645571,make:[20,28],fire:[45,46],tier:1,
+    star:{colour:5,seed:2131645571,make:[20,28],fire:[36,37],tier:1,
       layout:'13021121 33425012 40145142 05153535 31225504 01055352 20112042 14454543'},
-    prism:{colour:8,seed:715063972,make:[20,28],fire:[28,29],tier:2,
+    prism:{colour:0,seed:715063972,make:[20,28],fire:[26,34],tier:2,
       layout:'31402253 31542543 15400405 31004002 22015221 40501430 41551233 00215340'},
-    supernova:{colour:2,seed:228910269,make:[27,28],fire:[36,28],tier:4,
+    supernova:{colour:2,seed:228910269,make:[27,28],fire:[20,28],tier:4,
       layout:'04051211 00122514 23034520 02143144 32234220 33552300 50530142 00221150'}
   };
   function gallery() {
     $('instructions').textContent=busy?'Let the cascade finish before trying a pair.':
-      'Choose a pair to see it in action. Your board and score stay as they are.';
+      'Tap a pair to try it on a practice board.';
+    $('partner').disabled=busy;
     for (const button of $('examples').children) button.disabled=busy;
     panel('gallery','Special pairs');
   }
@@ -457,7 +474,8 @@ window.addEventListener('load', () => {
     button.onclick=()=>preview(button,id);
   }
   $('tour').onclick=()=>preview($('tour'),'tour');
-  for(const [id,left,right,detail] of examples) {
+  function pairButton([left,right]) {
+    const id=J.combination(left,right), detail=pairDetail(id,left,right);
     const button=document.createElement('button');
     button.dataset.example=id;
     const powers=[left,right];
@@ -467,20 +485,28 @@ window.addEventListener('load', () => {
       const c=document.createElement('canvas');
       c.width=c.height=128;
       art.sample(c,exampleGem(power,i).colour,power);
-      c.setAttribute('aria-label',Motion.names[power]);
+      c.setAttribute('aria-label',Motion.title(power));
       pair.append(c);
     }
     button.append(pair);
     const copy=document.createElement('span');
     const heading=document.createElement('b');
-    heading.textContent=Motion.names[id];
+    heading.textContent=$('partner').value?'With '+Motion.title(right):Motion.names[id];
     copy.append(heading,detail);button.append(copy);
-    const description=powers.map(p=>Motion.names[p]).join(' + ');
+    const description=powers.map(Motion.title).join(' + ');
     button.title=description;
     button.setAttribute('aria-label','Preview '+Motion.names[id]+'. '+description+'. '+detail);
     button.onclick=()=>preview(button,id,powers);
-    $('examples').append(button);
+    return button;
   }
+  for (const power of choices) $('partner').add(new Option(Motion.title(power),power));
+  function showPairs() {
+    const first=$('partner').value;
+    const pairs=first?choices.map(second=>[first,second]):examples;
+    $('examples').replaceChildren(...pairs.map(pairButton));
+  }
+  $('partner').onchange=showPairs;
+  showPairs();
   $('pairs').onclick=gallery;
   $('instructionsBack').onclick=$('help').onclick;
   $('restart').onclick=()=>panel('confirm','New game');

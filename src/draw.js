@@ -10,6 +10,21 @@ function createArt(game,prefs,sound) {
   let reward=null;
   const wisps=[];
   const glass=createGlass(jewels,atlas,()=>{dirty=true;});
+  // Only the straight rails stretch. Scale the corners and central stones
+  // uniformly so a thinner frame can surround a larger touch surface.
+  function frameArt() {
+    const source=el('filigree'),frame=el('frame'),c=frame.getContext('2d');
+    const n=frame.width=frame.height=source.naturalWidth;
+    const cuts=[0,.17,.34,.66,.83,1].map(f=>Math.round(f*n));
+    const dest=[0,.111,.396,.604,.889,1].map(f=>Math.round(f*n));
+    c.imageSmoothingQuality='high';
+    for(let i=0;i<5;i++) for(let j=0;j<5;j++) {
+      if(i>0 && i<4 && j>0 && j<4) continue;
+      c.drawImage(source,cuts[i],cuts[j],cuts[i+1]-cuts[i],cuts[j+1]-cuts[j],
+        dest[i],dest[j],dest[i+1]-dest[i],dest[j+1]-dest[j]);
+    }
+  }
+  frameArt();
   const sprites=CUTS.map(([sx,sy,sw,sh,w,h])=>texture(260,c=>{
     c.scale(2.6,2.6); c.imageSmoothingQuality='high';
     c.drawImage(atlas,sx,sy,sw,sh,(100-w)/2,(100-h)/2,w,h);
@@ -25,8 +40,8 @@ function createArt(game,prefs,sound) {
     const c=canvas.getContext('2d');
     c.clearRect(0,0,canvas.width,canvas.height); c.save();
     c.scale(canvas.width/100,canvas.height/100); c.translate(50,50);
-    if(power && power!=='prism') socket(c,palette[colour]);
-    if(power!=='prism') c.drawImage(sprites[colour],-50,-50,100,100);
+    if(power) socket(c,palette[colour]);
+    c.drawImage(sprites[colour],-50,-50,100,100);
     emblem(c,{colour,power},0,0,1,0);
     c.restore();
   }
@@ -204,9 +219,8 @@ function createArt(game,prefs,sound) {
     ctx.rotate(-spin);
     ctx.globalAlpha=1;
     if (g.power) {
-      if(g.power!=='prism') socket(ctx,palette[colour]);
+      socket(ctx,palette[colour]);
       marked.push({g,x:X,y:Y,k:size,rx,ry,spin,shine});
-      if(g.power==='prism') {ctx.restore();return;}
     }
     if (real) glass.gem(g,X,Y,size,rx,ry,spin,shine,i*1.49);
     else {

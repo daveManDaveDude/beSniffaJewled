@@ -1,8 +1,8 @@
 // Source window and projected width/height for each individual gemstone.
 const CUTS = [
-  [5,6,421,398,84,80], [437,14,382,384,74,74], [855,9,369,396,76,81],
-  [0,423,429,385,90,81], [451,408,339,419,70,86], [839,417,402,402,80,80],
-  [16,828,395,419,84,88], [416,846,411,379,86,80], [827,830,415,416,85,85]
+  [5,15,421,398,89,85], [437,14,382,384,82,82], [855,9,369,396,83,87],
+  [0,431,429,385,92,87], [451,408,339,419,75,89], [839,417,402,402,86,86],
+  [16,828,395,419,89,91], [416,846,411,379,90,86], [827,830,415,416,85,85]
 ];
 
 function createGlass(canvas, atlas, invalidate) {
@@ -20,6 +20,7 @@ function createGlass(canvas, atlas, invalidate) {
   out vec2 coord;
   out vec3 local;
   out vec2 world;
+  out float depthOfCut;
   mat2 turn(float a) { return mat2(cos(a),sin(a),-sin(a),cos(a)); }
   vec3 orient(vec3 p) {
     p.yz=turn(angles.x)*p.yz;
@@ -30,6 +31,7 @@ function createGlass(canvas, atlas, invalidate) {
   void main(){
     vec3 v = orient(point);
     local=v;
+    depthOfCut=point.z;
     world=pose.xy+v.xy*pose.z;
     gl_Position=vec4(world*vec2(.0025,-.0025)+vec2(-1.,1.),pose.w-v.z*.00028,1.);
     facet=orient(normal);
@@ -40,16 +42,17 @@ function createGlass(canvas, atlas, invalidate) {
   uniform sampler2D precious;
   uniform float time;
   uniform vec3 lamp;
-  uniform vec3 lustre;
+  uniform vec2 lustre;
   in vec3 facet;
   in vec2 coord;
   in vec3 local;
   in vec2 world;
+  in float depthOfCut;
   out vec4 colour;
   void main() {
-    // A slightly sharper mip level keeps narrow cut edges visible at
-    // puzzle scale without sampling all the way back to the full atlas.
-    vec4 image=texture(precious,coord,-.79);
+    // Bring back fine facet contrast lost to filtering at phone scale.
+    vec4 image=texture(precious,coord,-.48);
+    vec3 diffuse=texture(precious,coord,1.15).rgb;
     if(image.a<.08) discard;
     vec3 n=normalize(facet);
     vec3 view=normalize(vec3(-local.xy*.002,1.));
@@ -63,19 +66,22 @@ function createGlass(canvas, atlas, invalidate) {
     float blue=pow(max(0.,dot(refl,normalize(vec3(.78,.54,.38)))),28.);
     float bar=refl.x+.47*refl.y+local.x*.006+.39*sin(time*.95+phase);
     float sky=exp(-65.*bar*bar)*smoothstep(-.1,.92,refl.y);
-    float edge=1.-smoothstep(-2.,.65,local.z);
-    vec3 c=image.rgb*(.92+.135*facetLight-.25*edge);
-    c+=vec3(.53,.69,1.)*(blue*.26+sky*.10+rim*.18);
-    c+=vec3(1.,.96,.84)*white*(.47+.5*strength);
+    float edge=1.-smoothstep(-2.,.65,depthOfCut);
+    vec3 body=image.rgb+.28*(image.rgb-diffuse);
+    vec3 c=body*(.93+.145*facetLight-.3*edge);
+    // A fine reflected rim and a moving strip light along the crown.
+    // Anchor their falloff to the unrotated cut, even during a tumble.
+    float rimLine=1.-smoothstep(0.,1.65,abs(depthOfCut-.72));
+    float strip=refl.x+refl.y*.4+.48+.12*sin(.66*time+phase);
+    float box=exp(-95.*strip*strip)*smoothstep(.15,.85,-refl.y);
+    c+=vec3(.55,.76,1.)*(blue*.32+sky*.12+rim*.18);
+    c+=mix(body,vec3(1.),.58)*rimLine*(.13+.36*facetLight);
+    c+=vec3(1.,.975,.91)*(white*(.53+.5*strength)+box*.32);
     float sweep=(local.x+.5*local.y)/58.-sin(5.3*time+phase)*1.35;
     c+=strength*(.07+.48*exp(-19.*sweep*sweep));
     vec2 delta=lamp.xy-world;
     float light=lamp.z/(1.+dot(delta,delta)/21400.);
     c+=light*vec3(1.,.78,.55)*(.08+.55*max(0.,dot(n,normalize(vec3(delta,52.)))));
-    if (lustre.z>0.) {
-      float film=.021*local.x+atan(local.y,local.x)+.9*time;
-      c+=lustre.z*(.5+.5*cos(vec3(film,film+2.1,film+4.2)))*.22;
-    }
     colour=vec4(clamp(c,0.,1.)*image.a,image.a);
   }`;
   function shader(kind,code) {
@@ -191,7 +197,7 @@ function createGlass(canvas, atlas, invalidate) {
       const [start,n]=ranges[g.colour];
       gl.uniform4f(uniforms.pose,x,y,size,.85-.021*index++);
       gl.uniform3f(uniforms.angles,rx,ry,spin);
-      gl.uniform3f(uniforms.lustre,phase,shine,g.power==='prism'?1:0);
+      gl.uniform2f(uniforms.lustre,phase,shine);
       gl.drawArrays(gl.TRIANGLES,start,n);
     }
   };

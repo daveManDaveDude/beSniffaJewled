@@ -77,9 +77,9 @@ const Light=(()=>{
   }
 
   function socket(c,colour) {
-    glow(c,0,0,73,colour,.95);
-    ring(c,0,0,43,colour,10,.58);
-    ring(c,0,0,45,'#fff5c8',1.3,.92);
+    glow(c,0,0,70,colour,.78);
+    ring(c,0,0,44,colour,7,.6);
+    ring(c,0,0,46,'#fff5c8',1.75,.98);
     for (let i=0;i<8;i++) {
       c.rotate(Math.PI/4);
       star(c,0,43,4.6,'#fff1c6',0,4,.45);
@@ -94,7 +94,13 @@ const Light=(()=>{
     c.translate(x,y);
     c.scale(k,k);
     const angle=t*.0029;
-    if (power==='prism') Precious.cube(c,t,rx,ry,spin,shine);
+    if (power==='prism') {
+      for(let i=0;i<rainbow.length;i++)
+        ring(c,0,0,44,rainbow[i],3.6,.98,angle*.38+i*tau/7,tau/7);
+      // Keep the host stone's colour and silhouette visible around the cube.
+      c.scale(.57,.57);
+      Precious.cube(c,t,rx,ry,spin,shine);
+    }
     else if (power==='flame') Precious.flame(c,t);
     else if (power==='star') Precious.storm(c,t);
     else if (power==='supernova') Precious.solar(c,t);

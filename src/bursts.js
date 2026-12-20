@@ -27,7 +27,7 @@ function createBursts(c,prefs) {
       const chip=i%3===0, range=(chip?62:95)+Math.random()*(chip?104:142);
       parts.push({
         dx:cos(a)*range,dy:sin(a)*range-(chip?85:19),life:chip?410+Math.random()*350:240+Math.random()*330,
-        colour:cell.colour===8?i%7:cell.colour,
+        colour:cell.power==='prism'?i%7:cell.colour,
         spin:(Math.random()-.5)*14, a, size:chip?10+Math.random()*14:1+Math.random()*3.2,
         chip, star:i%4===1
       });
@@ -320,7 +320,7 @@ function createBursts(c,prefs) {
         const z=1-t/479;
         for(let i=0;i<7;i++){
           const a=t*.003+i*tau/7;
-          ring(c,X,Y,45+77*out(t/479),colour===8?rainbow[i]:light,4*z,z,a,.9);
+          ring(c,X,Y,45+77*out(t/479),source.born.power==='prism'?rainbow[i]:light,4*z,z,a,.9);
         }
         flare(c,X,Y,155*z,'#ffe59a',z**3);
       }

@@ -81,7 +81,16 @@ async function check(browser,phone) {
   await page.reload();
   assert.equal(await page.innerText('#score'),first.score.toLocaleString('en-GB'));
   assert.deepEqual(await board(),first);
+  // A cube and its ordinary neighbour must form a line like any other
+  // swap. An arbitrary tap beside the cube used to clear that colour.
+  const check=first.board.slice();
+  J.swap(check,prism,prism+1);
+  assert.equal(J.wave(check,prism,prism+1),null);
   await tap(prism); await tap(prism+1);
+  await settled();
+  assert.deepEqual(await board(),first);
+  const next=J.bestMove(first.board);
+  await tap(next.a);await tap(next.b);
   await page.waitForTimeout(385);
   await screenshot('prismatic');
   await settled();

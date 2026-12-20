@@ -12,7 +12,8 @@ async function build() {
   try {codec=require('sharp');} catch {/* PNGs work too. */}
   const images=new Map();
   for(const [,file] of source.matchAll(/src="(assets\/[^"]+\.png)"/g)) {
-    const data=codec?await codec(file).webp({quality:94,alphaQuality:100}).toBuffer():fs.readFileSync(file);
+    const options=file==='assets/gems.png'?{lossless:true}:{quality:94,alphaQuality:100};
+    const data=codec?await codec(file).webp(options).toBuffer():fs.readFileSync(file);
     const ext=codec?'webp':'png';
     images.set(file,{data,ext,name:file.replace(/png$/,ext)});
   }

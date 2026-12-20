@@ -6,7 +6,7 @@ function plain(){
   return Array.from({length:64},(_,i)=>({colour:(J.row(i)+J.col(i))%6,power:''}));
 }
 function put(b,i,power) {
-  b[i]={power,colour:power==='prism'?8:b[i].colour};
+  b[i]={power,colour:b[i].colour};
 }
 function timeline(b,w) {
   for (const gentle of [false,true]) {
@@ -48,10 +48,25 @@ test('all six pair reactions work in both orders',()=>{
     }
   }
 });
+test('same-colour pairs can combine and wider lightning stays on the board',()=>{
+  for(const [left,right,lanes] of [['star','star',3],['supernova','flame',5],['supernova','star',5]]) {
+    const b=plain();
+    b[0]={power:left,colour:7};b[1]={power:right,colour:7};
+    assert.equal(J.wave(b),null,'adjacency alone does not fire a pair');
+    const wave=J.wave(b,0,1);
+    assert.equal(wave.combo,right==='flame'?'starfall':'crossfire');
+    for(const axis of ['row','column']) {
+      assert.deepEqual(wave.effects[0].lines.filter(l=>l.axis===axis).map(l=>l.index),
+        Array.from({length:lanes},(_,i)=>i));
+    }
+    timeline(b,wave);
+  }
+});
 test('a travelling comet primes a nova, then another comet',()=>{
   const b=plain();
   put(b,10,'column');put(b,42,'nova');put(b,44,'row');
-  const w=J.wave(b,10,11);
+  for (const i of [9,10,11]) b[i].colour=6;
+  const w=J.wave(b,10,2);
   const p=M.clear(w,b,1,false);
   assert.deepEqual(p.blasts.map(e=>e.source),[10,42,44]);
   for(const [a,b] of [[0,1],[1,2]]) {
@@ -66,12 +81,16 @@ test('edge powers never wrap or duplicate breaks',()=>{
     for(const power of ['row','column','prism','nova']) {
       const g=plain();
       put(g,a,power);
-      const w=J.wave(g,a,b);
+      assert.equal(J.wave(g,a,b),null);
+      const step=J.col(a)>5?-1:1;
+      const dir=power==='column'?(a<16?8:-8):step;
+      for(const i of [a,a+dir,a+dir*2]) g[i].colour=6;
+      const w=J.wave(g);
       timeline(g,w);
       for (const i of w.hit) {
         assert.ok(i>=0 && i<64);
-        if(power==='row' && i!==b) assert.equal(J.row(i),J.row(a));
-        if(power==='column' && i!==b) assert.equal(J.col(i),J.col(a));
+        if(power==='row') assert.equal(J.row(i),J.row(a));
+        if(power==='column') assert.equal(J.col(i),J.col(a));
       }
     }
   }

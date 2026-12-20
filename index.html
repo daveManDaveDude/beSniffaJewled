@@ -96,7 +96,8 @@
       <div class="tiles"></div>
       <canvas id="grid" tabindex="0" role="application" aria-label="8 by 8 jewels. Choose two neighbours. Arrow keys move, Space selects, H gives a hint."></canvas>
       <canvas id="jewels" aria-hidden="true"></canvas>
-      <img id="frame" src="assets/frame.png" alt="" draggable="false">
+      <img hidden id="filigree" src="assets/frame.png" alt="">
+      <canvas id="frame" aria-hidden="true"></canvas>
       <canvas id="fx" aria-hidden="true"></canvas>
       <div id="toast" role="status"></div>
     </section>
@@ -132,14 +133,14 @@
         <button class="textButton" id="restart">New game</button>
       </section>
       <section id="guide" hidden>
-        <p>Slide a jewel or tap two neighbours. Match three of one colour across or down. <b>Tap a special to preview it.</b></p>
+        <p>Slide or tap two neighbours. Match at least three of one colour across or down, including specials.</p>
         <div id="jewelDemos" class="demos">
           <button data-jewel="flame"><canvas width="160" height="160"></canvas><span><b>Flame · 4 in a line</b>Burns nearby jewels.</span></button>
           <button data-jewel="star"><canvas width="160" height="160"></canvas><span><b>Star · T or L</b>Zaps its row and column.</span></button>
-          <button data-jewel="prism"><canvas width="160" height="160"></canvas><span><b>Hypercube · 5 in a line</b>Clears the colour you pick.</span></button>
+          <button data-jewel="prism"><canvas width="160" height="160"></canvas><span><b>Hypercube · 5 in a line</b>Clears its own colour.</span></button>
           <button data-jewel="supernova"><canvas width="160" height="160"></canvas><span><b>Supernova · 6+ in a line</b>Clears 3 rows and 3 columns.</span></button>
         </div>
-        <p>Match or swap a special to fire it. Swap two specials for a bigger blast.</p>
+        <p>Only <b>two specials</b> can swap without a match. Any colours combine. Tap a jewel above to try it.</p>
         <div class="tours"><button class="textButton" id="pairs">Special pairs</button><button class="textButton" id="tour">Level tunnel</button></div>
         <p>Each good move lights a heart. Pink adds one. Seven hearts earn a pair. A plain match at ×3 earns a Comet.</p>
         <p>Fill the bar to level up. From level 5, collect the jewel shown too.</p>
@@ -147,7 +148,8 @@
         <p class="keys" id="padKeys" hidden>Move with the D-pad or left stick. A selects, B cancels, X hints and Y toggles audio. Flick the right stick to swap.</p>
       </section>
       <section id="gallery" hidden>
-        <p id="instructions">Choose a pair to see it in action. Your board and score stay as they are.</p>
+        <p id="instructions"></p>
+        <label class="pairChoice">First special<select id="partner"><option value="">Examples</option></select></label>
         <div id="examples" class="demos"></div>
         <button id="instructionsBack" class="textButton">How to play</button>
       </section>

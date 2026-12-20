@@ -1,4 +1,4 @@
-// Exercise all six playable demonstrations through their actual buttons.
+// Exercise the six examples and the picker through their actual controls.
 // Check the save and the board the next real swap will see afterwards.
 const {chromium}=require('playwright');
 const {pathToFileURL}=require('node:url');
@@ -63,6 +63,21 @@ async function test() {
       assert.ok(peak>.1 && peak<1,id+' peak '+peak);
       console.log(id,peak.toFixed(3),'save preserved');
     }
+    const choices=['flame','star','row','nova','supernova','prism'];
+    for(const left of choices){
+      await page.selectOption('#partner',left);
+      const combos=await buttons.evaluateAll(list=>list.map(b=>b.dataset.example));
+      assert.deepEqual(combos,choices.map(right=>J.combination(left,right)));
+      assert.equal(await buttons.count(),6);
+    }
+    await page.selectOption('#partner','supernova');
+    const power=buttons.nth(1);
+    assert.equal(await power.getAttribute('title'),'Supernova + Star');
+    await power.tap();
+    await page.waitForSelector('body.previewing');
+    await page.waitForSelector('#gallery:visible',{timeout:9000});
+    assert.equal(await page.inputValue('#partner'),'supernova');
+    assert.deepEqual(await read(),state);
     await page.locator('#instructionsBack').tap();
     await page.locator('#close').tap();
     const g=await page.locator('#grid').boundingBox();
