@@ -18,7 +18,7 @@ window.addEventListener('load', () => {
   const firstVisit=personal && load('.profile')!=='pipsniff';
   if(firstVisit) save('.profile','pipsniff');
   const boardKey=personal || load('.profile')==='pipsniff'?'.pipsniff.board':'.board';
-  const prefs={music:35,sounds:76,voice:78,muted:false,vibration:true,landscape:'auto',gentle:false,
+  const prefs={music:35,sounds:76,voice:78,cast:'crew',muted:false,vibration:true,landscape:'auto',gentle:false,
     ...load('.sound')};
   const fresh = board => ({board,level:1,progress:0,score:0,collected:0,bestChain:0,hearts:0,gifts:0});
   // A first board with an optional five-heart match near the centre.
@@ -137,7 +137,7 @@ window.addEventListener('load', () => {
       $('live').textContent='No match. Line up three of one colour or swap two specials.';
     } else {
       let pink=false;
-      const turn={combo:result.combo,count:0,fired:0,best:0,born:[]};
+      const turn={combo:result.combo,count:0,fired:0,best:0,born:[],power:''};
       game.hearts++;
       while (result) {
         if(!pink && [...result.hit].some(i=>game.board[i].colour===0)) {
@@ -148,6 +148,7 @@ window.addEventListener('load', () => {
         turn.count+=result.hit.size;
         turn.best=Math.max(turn.best,result.hit.size);
         turn.fired+=result.effects.length;
+        if(result.effects.length) turn.power=result.effects[0].power;
         for (const g of result.born.values()) turn.born.push(g.power);
         await art.shatter(result,points,chain,()=>{
           update();
@@ -162,7 +163,10 @@ window.addEventListener('load', () => {
         const next=J.settle(game.board,result,game.level,Math.random,chain);
         game.board=next.board;
         result=J.wave(game.board);
-        if(!result) music.praise(J.praise({...turn,chain}));
+        if(!result) {
+          const occasion=turn.combo==='aurora'?'aurora':chain>=4?'cascade':turn.fired===1?turn.power:'';
+          music.praise(J.praise({...turn,chain}),false,occasion);
+        }
         await art.drop(next.fall,chain);
       }
       const present=J.gift(game);
@@ -296,6 +300,8 @@ window.addEventListener('load', () => {
     $('sound').title=label+' (M)';
     $('music').value=prefs.music; $('sounds').value=prefs.sounds;
     $('voice').value=prefs.voice;
+    $('cast').value=prefs.cast;
+    $('audition').disabled=muted || !prefs.voice;
     $('landscape').value=prefs.landscape;
     scenery();
     $('gentle').checked=prefs.gentle;
@@ -324,11 +330,22 @@ window.addEventListener('load', () => {
   }
   $('sounds').onchange=()=>music.play('hint');
   let audition=0, auditionTimer;
+  function hearNext() {
+    clearTimeout(auditionTimer);
+    if(!prefs.voice || prefs.muted || !dialog.open || $('options').hidden) return;
+    music.praise(audition%6,true,'',audition);
+    audition++;
+  }
+  $('audition').onclick=hearNext;
+  $('cast').onchange=e=>{
+    prefs.cast=e.target.value;
+    audition=0;
+    applyPreferences();
+    hearNext();
+  };
   $('voice').onchange=()=>{
     clearTimeout(auditionTimer);
-    auditionTimer=setTimeout(()=>{
-      if(prefs.voice && dialog.open && !$('options').hidden) music.praise(audition++%6,true);
-    },180);
+    auditionTimer=setTimeout(hearNext,180);
   };
   $('landscape').onchange=e=>{prefs.landscape=e.target.value; applyPreferences();};
   $('gentle').onchange=e=>{prefs.gentle=e.target.checked; applyPreferences();};
@@ -339,7 +356,7 @@ window.addEventListener('load', () => {
     for (const section of dialog.querySelectorAll('section')) section.hidden=section.id!==name;
     $('heading').textContent=title;
     $('return').textContent=name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 6'];
+    const details=[$('track').title,'Version 7'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');
@@ -404,7 +421,7 @@ window.addEventListener('load', () => {
     for (const button of $('examples').children) button.disabled=busy;
     panel('gallery','Special pairs');
   }
-  async function demonstrate([a,b],random,tier=-1) {
+  async function demonstrate([a,b],random,tier=-1,occasion='') {
     art.focus(-1,-1,{a,b});
     music.play('pick',a,exampleBoard[a].colour);
     await art.hold(640);
@@ -418,7 +435,7 @@ window.addEventListener('load', () => {
       const refill=J.settle(exampleBoard,result,1,random,7);
       exampleBoard=refill.board;
       result=tier<0?J.wave(exampleBoard):null;
-      if(!result && tier>=0) music.praise(tier,true);
+      if(!result && tier>=0) music.praise(tier,true,occasion);
       await art.drop(refill.fall,chain);
       if(result) await art.hold(280);
     } while(result);
@@ -450,10 +467,10 @@ window.addEventListener('load', () => {
         let seed=lesson.seed;
         const random=()=>(seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296;
         await demonstrate(lesson.make,random);
-        await demonstrate(lesson.fire,random,lesson.tier);
+        await demonstrate(lesson.fire,random,lesson.tier,id);
       } else if(powers) {
         const tier={crossfire:2,starfall:3,supernova:4,meteor:3,constellation:4,aurora:5};
-        await demonstrate([27,28],Math.random,tier[id]);
+        await demonstrate([27,28],Math.random,tier[id],id==='aurora'?id:'');
       } else {
         await art.crossing(game.level+1,sceneIndex(game.level+1),()=>{});
       }

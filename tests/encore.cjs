@@ -37,6 +37,10 @@ async function test() {
       AudioBufferSourceNode.prototype.start=function(time,offset,length){
         const cue=Object.entries(ENCORE_CUES).find(([,v])=>v[0]===offset && v[1]===length);
         if(cue) played.push(cue[0]);
+        for(const [group,lines] of Object.entries(QUIPS)) {
+          const index=lines.findIndex(([s,d])=>s===offset && d===length);
+          if(index!==-1) played.push('crew-'+group+'-'+index);
+        }
         return start.apply(this,arguments);
       };
     });
@@ -67,12 +71,13 @@ async function test() {
       };
     });
     assert.equal((await read('sound')).voice,78);
+    assert.equal((await read('sound')).cast,'crew');
     assert.equal(await p.textContent('#level'),'Level 3');
     await tap('#help');
     await shot('guide');
     assert.ok(await p.locator('dialog').evaluate(d=>d.scrollHeight<=d.clientHeight+1),'Guide should fit a small phone');
     assert.equal(await p.locator('#jewelDemos button').count(),4);
-    for(const [id,voice,size] of [['flame',0,10],['star',1,15],['prism',2,12],['supernova',4,39]]){
+    for(const [id,size] of [['flame',10],['star',15],['prism',12],['supernova',39]]){
       await p.evaluate(()=>{demos.length=0; played.length=0; peak=0;});
       await tap('[data-jewel="'+id+'"]');
       await p.waitForSelector('body.previewing');
@@ -86,7 +91,7 @@ async function test() {
       assert.deepEqual(info.demos.flatMap(w=>w.born),[id]);
       assert.deepEqual(info.demos.flatMap(w=>w.fired),[id]);
       assert.equal(info.demos.at(-1).count,size);
-      assert.deepEqual(info.played,['praise'+voice]);
+      assert.deepEqual(info.played,['crew-'+id+'-0']);
       assert.ok(info.peak>.09 && info.peak<1,'isolated voice '+info.peak);
       console.log(id,info.demos.length,'waves, voice only',info.peak.toFixed(3));
     }
@@ -98,10 +103,21 @@ async function test() {
     assert.deepEqual(await read('board'),state);
     await tap('#close');
     await tap('#settings');
+    await shot('voices');
+    await p.evaluate(()=>{played.length=0;});
+    for(let i=0;i<3;i++) await tap('#audition');
+    assert.deepEqual(await p.evaluate(()=>played),['crew-1-0','crew-4-0','crew-3-0']);
+    await p.selectOption('#cast','classic');
+    assert.equal(await p.evaluate(()=>played.at(-1)),'praise0');
+    assert.equal((await read('sound')).cast,'classic');
+    await p.selectOption('#cast','crew');
+    assert.equal(await p.evaluate(()=>played.at(-1)),'crew-1-0');
+    assert.deepEqual(await read('board'),state);
     const set=async (id,v)=>p.locator('#'+id).evaluate((el,v)=>{
       el.value=v;el.dispatchEvent(new Event('input'));el.dispatchEvent(new Event('change'));
     },v);
     await set('voice',0);await set('sounds',77);
+    assert.ok(await p.locator('#audition').isDisabled());
     await tap('#return');
     await p.evaluate(()=>{played.length=0; peak=0;});
     const grid=await p.locator('#grid').boundingBox();
@@ -114,11 +130,12 @@ async function test() {
     await p.waitForSelector('#hint:enabled');
     const played=await p.evaluate(()=>played.slice());
     for(const name of ['fire','electric','passage','arrival']) assert.ok(played.includes(name),name);
-    assert.equal(played.some(c=>c.startsWith('praise')),false);
+    assert.equal(played.some(c=>c.startsWith('praise') || c.startsWith('crew-')),false);
     assert.deepEqual(await read('board'),saved);
     await p.reload();
     assert.equal(await p.textContent('#level'),'Level '+saved.level);
     assert.equal((await read('sound')).voice,0);
+    assert.equal((await read('sound')).cast,'crew');
     assert.deepEqual(await read('board'),saved);
     await tap('#settings');await tap('#gentle');await tap('#return');
     await tap('#help');await tap('#tour');

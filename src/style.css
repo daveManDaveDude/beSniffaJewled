@@ -158,7 +158,7 @@ dialog:has(:is(#gallery,#guide):not([hidden])) {width:min(94vw,460px)}
 .demos button:focus-visible, .pad .demos button:focus {outline-offset:1px}
 #gallery p {margin:6px auto; line-height:1.25}
 #gallery .pairChoice {padding:3px 5px 9px; color:#ffe2a1}
-#partner {width:57%; padding:6px 28px 6px 12px; border-radius:12px; appearance:none;
+#partner,#cast {width:57%; padding:6px 28px 6px 12px; border-radius:12px; appearance:none;
   background:linear-gradient(45deg,transparent 49%,#ffdb94 51%) right 16px center/6px 6px no-repeat,
     linear-gradient(135deg,#ffdb94 49%,transparent 51%) right 10px center/6px 6px no-repeat,#191435}
 #instructionsBack {margin:10px auto 0}
@@ -172,6 +172,11 @@ input[type=checkbox] {width:22px; height:22px}
   border-radius:28px; background:linear-gradient(#130d2a88,#6156a926); box-shadow:inset 0 0 8px #0b042964}
 #piece svg {width:18px; height:18px; fill:currentColor; flex:none}
 #piece span {font-style:italic; font-size:1.06em}
+.voiceRow {display:flex; gap:10px; margin:0 0 5px}
+#cast {flex:1; min-width:0; min-height:40px; color:#ffedc5}
+#audition {display:flex; gap:6px; align-items:center; justify-content:center; width:40%; border:1px solid #cd9b60;
+  color:#ffe4a3; border-radius:24px; background:linear-gradient(#604293,#321953)}
+#audition svg {width:15px; height:15px; fill:currentColor}
 .summary,.keys {color:#d7caf1; font-size:.92em}
 .summary {border-top:1px solid #ffce733f; margin-top:20px; padding-top:16px}
 @media (max-aspect-ratio: 17/10) {
@@ -255,6 +260,10 @@ input[type=checkbox] {width:22px; height:22px}
   #guide .keyboard {display:none}
 }
 @media (max-height:820px) {
+  #options label {padding:7px 0}
+  #options .textButton {margin-top:8px}
+  #options:not([hidden]) ~ #return {margin-top:10px}
+  .summary {margin-top:10px; padding-top:9px}
   .inside:has(#guide:not([hidden])) {padding:15px 16px; font-size:16px}
   #guide p {font-size:.91em; margin:6px auto}
   #jewelDemos {gap:5px}
@@ -263,9 +272,10 @@ input[type=checkbox] {width:22px; height:22px}
   #guide:not([hidden]) ~ #return {margin-top:5px}
 }
 @media (max-height:740px) {
-  #options label {padding:8px 0}
-  #options .textButton {margin-top:10px}
-  .summary {margin-top:12px; padding-top:11px}
+  dialog:has(#options:not([hidden])) {max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .inside:has(#options:not([hidden])) {padding:15px 19px; font-size:16px}
+  .inside:has(#options:not([hidden])) .divider {margin-bottom:6px}
+  #options label {padding:6px 0}
   .inside:has(#gallery:not([hidden])) {padding:15px 16px}
   #examples {gap:5px}
   #examples button {padding:4px 7px; gap:7px}

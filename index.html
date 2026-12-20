@@ -118,6 +118,15 @@
         </button>
         <label>Sound effects<input id="sounds" type="range" min="0" max="100"></label>
         <label>Announcer<input id="voice" type="range" min="0" max="100"></label>
+        <div class="voiceRow">
+          <select id="cast" aria-label="Announcer style">
+            <option value="crew">Cheeky crew</option>
+            <option value="classic">Classic</option>
+          </select>
+          <button type="button" id="audition" aria-label="Preview next announcer line">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2 18 10 4 18Z"/></svg>Preview
+          </button>
+        </div>
         <label>Landscape
           <select id="landscape">
             <option value="auto">Every 3 levels</option>
@@ -174,6 +183,7 @@
   <script src="src/sounds.js"></script>
   <script src="assets/crystals.js"></script>
   <script src="assets/encore.js"></script>
+  <script src="assets/banter.js"></script>
   <script src="src/music.js"></script>
   <script src="src/glass.js"></script>
   <script src="src/light.js"></script>

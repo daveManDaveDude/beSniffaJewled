@@ -17,8 +17,14 @@ function createMusic(prefs,lastPosition,storePosition) {
     crossfire:[0,7,12],starfall:[19,16,12,7,4],supernova:[-12,0,7,12,19],
     meteor:[12,19,16,14,9,7],constellation:[4,7,12,16,19,21],aurora:[0,7,12,14,16,19,21,24]
   };
-  let context,master,bed,music,fx,backing,speech,buffer,extra,pending,shard=0,streamed=false,started=false;
-  let lastLine=-10,lastTier=-1,playingLine;
+  let context,master,bed,music,fx,backing,speech,buffer,extra,crew,pending,shard=0,streamed=false,started=false;
+  let lastLine=-10,lastTier=-1,playingLine,lineEnd=0;
+  const nextLine=new Map(),recent=[];
+  // Sample the different voices and rewards early in Settings. Keep its
+  // playback order independent of the player's next earned reaction.
+  const auditions=Object.values(QUIPS).flat();
+  const sampler=[QUIPS[1][0],QUIPS[4][0],QUIPS[3][0],QUIPS.cascade[0],QUIPS[5][0]];
+  const previewLines=[...sampler,...auditions.filter(line=>!sampler.includes(line))];
   let lastPower=-1,lastWarm=-1,lastHaptic=-1,lastLanding=-1,lastCrack=-1,active=0,landing=0;
   function updateTitle() {
     const n=Number(track.currentTime>=second-.025);
@@ -66,8 +72,9 @@ function createMusic(prefs,lastPosition,storePosition) {
   function decode(dc) {
     return Promise.allSettled([
       decodeClip(dc,CRYSTALS).then(b=>{buffer=b;}),
-      decodeClip(dc,ENCORE).then(b=>{extra=b;})
-    ]).then(()=>{if(!buffer || !extra) pending=null;});
+      decodeClip(dc,ENCORE).then(b=>{extra=b;}),
+      decodeClip(dc,BANTER).then(b=>{crew=b;})
+    ]).then(()=>{pending=null;});
   }
   // Decoding doesn't need an output device or permission to start playback.
   if (Offline) {
@@ -82,6 +89,7 @@ function createMusic(prefs,lastPosition,storePosition) {
       master.gain.setTargetAtTime(prefs.muted?0:.94,now,.022);
       fx.gain.setTargetAtTime(1.14*(prefs.sounds/100)**.84,now,.017);
       speech.gain.setTargetAtTime(.88*prefs.voice/100,now,.025);
+      if ((prefs.muted || !prefs.voice) && playingLine) stopLine(now);
       music.gain.setTargetAtTime(musicLevel,now,.08);
     }
     if (!streamed) {
@@ -126,7 +134,7 @@ function createMusic(prefs,lastPosition,storePosition) {
       music.gain.value=0;
       master.gain.value=prefs.muted?0:.94;
       fx.gain.value=1.14*(prefs.sounds/100)**.84;
-      if (!pending) pending=decode(c);
+      if (!pending && (!buffer || !extra || !crew)) pending=decode(c);
       started=true;
       volume();
     }
@@ -143,8 +151,7 @@ function createMusic(prefs,lastPosition,storePosition) {
   }
 
   function sample(name,amp=1,rate=1,position=0,delay=0) {
-    const spoken=name.startsWith('praise');
-    if (!context || prefs.muted || (spoken?!prefs.voice:!prefs.sounds || active>=58)) return;
+    if (!context || prefs.muted || !prefs.sounds || active>=58) return;
     const clip=ENCORE_CUES[name]?extra:buffer;
     if (!clip) {
       const t=context.currentTime;
@@ -153,7 +160,20 @@ function createMusic(prefs,lastPosition,storePosition) {
       });
       return;
     }
-    const [offset,len]=ENCORE_CUES[name] || SOUNDS[name];
+    trigger(clip,ENCORE_CUES[name] || SOUNDS[name],false,amp,rate,position,delay);
+  }
+
+  function stopLine(now) {
+    if (!playingLine) return;
+    playingLine.gain.gain.setTargetAtTime(0,now,.009);
+    playingLine.source.stop(now+.042);
+    playingLine=null;
+    backing.gain.cancelScheduledValues(now);
+    backing.gain.setTargetAtTime(1,now,.08);
+    lineEnd=now;
+  }
+
+  function trigger(clip,[offset,len],spoken,amp,rate,position,delay) {
     const source=context.createBufferSource();
     source.buffer=clip;
     source.playbackRate.value=rate;
@@ -161,9 +181,6 @@ function createMusic(prefs,lastPosition,storePosition) {
     gain.gain.value=amp;
     source.connect(gain);
     if (spoken) {
-      if(playingLine) {
-        playingLine.gain.gain.setTargetAtTime(0,context.currentTime,.014);
-      }
       playingLine={source,gain};
       gain.connect(speech);
     } else if (context.createStereoPanner && position) {
@@ -176,20 +193,49 @@ function createMusic(prefs,lastPosition,storePosition) {
     source.start(context.currentTime+delay,offset,len);
   }
 
-  function praise(tier,preview=false) {
+  // Cycle each tier independently. A move-specific reply gets first dibs,
+  // then sits out the next six reactions. Voice choices never consume the
+  // random numbers used for refills and drops.
+  function quip(tier,occasion) {
+    if (occasion==='row' || occasion==='column') occasion='comet';
+    const specific=QUIPS[occasion]?.[0];
+    let line=specific;
+    if(!specific || recent.includes(specific)) {
+      const choices=QUIPS[tier],i=nextLine.get(tier) || 0;
+      line=choices[i];
+      nextLine.set(tier,(i+1)%choices.length);
+    }
+    recent.push(line);
+    if(recent.length>6) recent.shift();
+    return line;
+  }
+
+  function praise(tier,preview=false,occasion='',audition=-1) {
     if(tier<0 || !context || !prefs.voice || prefs.muted || document.hidden) return false;
     const now=context.currentTime;
-    // Leave the quiet turns quiet. A higher tier can follow a lesser one
-    // after the word has finished, without waiting for the reverb tail.
+    // Let both voices finish a joke before the next cascade can interrupt.
     const gap=tier>lastTier?1.68:tier>=3?3.2:tier===lastTier?8.8:4.8;
-    if(!preview && now-lastLine<gap) return false;
-    lastLine=now; lastTier=tier;
-    const voice='praise'+tier;
+    if(!preview && (now<lineEnd+.15 || now-lastLine<gap)) return false;
+    if(pending && !(prefs.cast==='classic'?extra:crew)) {
+      const cast=prefs.cast;
+      pending.then(()=>{
+        if(prefs.cast===cast && context.currentTime-now<.75) praise(tier,preview,occasion,audition);
+      });
+      return false;
+    }
+    const comic=prefs.cast!=='classic' && !!crew;
+    const clip=comic?crew:extra;
+    if(!clip) return false;
+    const line=comic ? (audition>=0 ? previewLines[audition%previewLines.length] : quip(tier,occasion)) :
+      ENCORE_CUES['praise'+tier];
+    if(!preview) {lastLine=now; lastTier=tier;}
+    stopLine(now);
+    lineEnd=now+.054+line[1];
     const gain=backing.gain;
     gain.cancelScheduledValues(now);
     gain.setTargetAtTime(.69,now,.035);
-    gain.setTargetAtTime(1,now+ENCORE_CUES[voice][1]-1.36,.29);
-    sample(voice,1,1,0,.054);
+    gain.setTargetAtTime(1,lineEnd-(comic?.29:1.36),.29);
+    trigger(clip,line,true,1,1,0,.054);
     return true;
   }
 
