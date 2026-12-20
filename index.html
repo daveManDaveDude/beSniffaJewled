@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1438">
+  <title>beSinffaJewled · For Pippa</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <div id="scenery" aria-hidden="true">
+    <img class="scene visible" src="assets/scene.png" alt="" draggable="false">
+    <img class="scene" src="assets/rose.png" alt="" draggable="false">
+    <img class="scene" src="assets/aurora.png" alt="" draggable="false">
+  </div>
+  <div class="shade"></div>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="gold" x2="0" y2="1">
+        <stop stop-color="#fffbcb"/><stop offset=".27" stop-color="#fcd07b"/>
+        <stop offset=".53" stop-color="#c68536"/><stop offset=".75" stop-color="#ffde89"/>
+        <stop offset="1" stop-color="#925121"/>
+      </linearGradient>
+      <radialGradient id="velvet" cx=".5" cy=".45" r=".72">
+        <stop stop-color="#25285e" stop-opacity=".97"/><stop offset=".8" stop-color="#100e32" stop-opacity=".97"/>
+        <stop offset="1" stop-color="#302251"/>
+      </radialGradient>
+      <path id="outline" d="M26 4H274Q276 23 296 25V213Q276 215 274 234H26Q24 215 4 213V25Q24 23 26 4Z"/>
+      <g id="leaf" fill="url(#gold)">
+        <path d="M2 30Q1 6 24 3C17 6 10 12 9 21Q9 11 26 8C14 12 11 26 2 30ZM3 32Q20 23 18 17C21 26 14 31 3 32Z"/>
+        <path d="M3 30Q1 49 5 61Q5 37 11 31ZM22 4Q51 1 78 5Q42 5 20 10Z"/>
+        <path d="M6 4L11 10L6 16L1 10Z" transform="translate(2 -1)" stroke="#764417" stroke-width="1"/>
+      </g>
+      <symbol id="bulb" viewBox="0 0 40 40">
+        <path d="M16 29c-.8-6.6-5.4-6-5.4-13.5a9.4 9.4 0 1 1 18.8 0C29.4 23 24.8 22.4 24 29ZM16.5 32.5h7M18.5 36h3" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M20 27V19l-3-3m3 3 3-3M5.5 10.5 3 9m4 11-3 1M10 4 8 1.5M34.5 10.5 37 9m-4 11 3 1M30 4l2-2.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="speaker" viewBox="0 0 32 32">
+        <path fill="currentColor" d="M3 11h6l8-7v24l-8-7H3Q1 16 3 11Z"/>
+        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.6">
+          <path class="waves" d="M21 10q5 6 0 12M25 6q9 10 0 20"/>
+          <path class="cross" d="m21 12 8 8m0-8-8 8"/>
+        </g>
+      </symbol>
+      <symbol id="gear" viewBox="0 0 32 32">
+        <path fill="currentColor" fill-rule="evenodd" d="M13 1h6l1 4 3 1 4-2 3 5-3 3 .7 3 4 2-1 5-4 .5-2 2 .5 4-5 2-3-3h-3l-3 3-5-2 .5-4-2-2-4-.5-1-5 4-2 .7-3-3-3 3-5 4 2 3-1ZM16 10a6 6 0 1 0 0 12 6 6 0 1 0 0-12Z"/>
+      </symbol>
+    </defs>
+  </svg>
+  <main id="game" aria-label="beSinffaJewled">
+    <aside id="hud">
+      <button class="title" id="title" aria-label="A note for Pippa" title="A note for Pippa">
+        <img src="assets/besinffajewled.png" alt="beSinffaJewled" draggable="false">
+      </button>
+      <section class="stats" aria-label="Progress">
+        <svg class="plaque" viewBox="0 0 300 238" preserveAspectRatio="none" aria-hidden="true">
+          <use href="#outline" fill="url(#velvet)" stroke="#462031" stroke-width="6"/>
+          <use href="#outline" fill="none" stroke="url(#gold)" stroke-width="3.6"/>
+          <use href="#outline" transform="translate(7 7) scale(.953 .941)" stroke="#fac968" stroke-width="1" opacity=".56" fill="none"/>
+          <use href="#leaf"/><use href="#leaf" transform="translate(300 0) scale(-1 1)"/>
+          <use href="#leaf" transform="translate(0 238) scale(1 -1)"/><use href="#leaf" transform="translate(300 238) scale(-1 -1)"/>
+        </svg>
+        <div class="statContent">
+          <h2>Score</h2>
+          <output id="score">0</output>
+          <div class="divider"><i></i></div>
+          <div class="level" id="level">Level 1</div>
+          <div id="track" role="progressbar" aria-label="Level progress"><div id="fill"></div></div>
+          <div id="quest" hidden><canvas id="token" width="72" height="72"></canvas><span></span></div>
+        </div>
+      </section>
+      <nav aria-label="Game controls">
+        <button id="hint" class="jewelled major" title="Show a move (H)">
+          <svg aria-hidden="true"><use href="#bulb"/></svg>Hint
+        </button>
+        <button id="sound" class="jewelled round" aria-label="Mute audio" title="Mute audio (M)">
+          <svg aria-hidden="true" viewBox="0 0 32 32"><use href="#speaker"/></svg>
+        </button>
+        <button id="help" class="jewelled round" aria-label="How to play" title="How to play">?</button>
+        <button id="settings" class="jewelled round" aria-label="Settings" title="Settings">
+          <svg aria-hidden="true"><use href="#gear"/></svg>
+        </button>
+      </nav>
+    </aside>
+    <section class="board" aria-label="Jewel board">
+      <div class="tiles"></div>
+      <canvas id="grid" tabindex="0" role="application" aria-label="8 by 8 jewels. Choose two neighbours. Arrow keys move, Space selects, H gives a hint."></canvas>
+      <img id="frame" src="assets/frame.png" alt="" draggable="false">
+      <canvas id="fx" aria-hidden="true"></canvas>
+      <div id="toast" role="status"></div>
+    </section>
+    <div id="live" class="sr" aria-live="polite"></div>
+  </main>
+  <dialog id="dialog" aria-labelledby="heading">
+    <div class="inside">
+      <button id="close" aria-label="Close" class="jewelled round">×</button>
+      <h1 id="heading"></h1>
+      <div class="divider"><i></i></div>
+      <section id="options" hidden>
+        <label>Music<input id="music" type="range" min="0" max="100"></label>
+        <label>Sound effects<input id="sounds" type="range" min="0" max="100"></label>
+        <label>Landscape
+          <select id="landscape">
+            <option value="auto">Every 3 levels</option>
+            <option value="0">Moonlit lake</option>
+            <option value="1">Rose garden</option>
+            <option value="2">Northern lights</option>
+          </select>
+        </label>
+        <label>Gentle motion<input type="checkbox" id="gentle"></label>
+        <button id="fullscreen" class="textButton">Full screen</button>
+        <div class="summary"></div>
+        <button class="textButton" id="restart">New game</button>
+      </section>
+      <section id="guide" hidden>
+        <p>Drag a jewel one place, or tap two neighbours. Line up three or more of the same colour across or down.</p>
+        <ul>
+          <li><canvas width="120" height="120"></canvas><span><b>Four in a line</b> makes a comet. Match it to clear its row or column.</span></li>
+          <li><canvas width="120" height="120"></canvas><span><b>A T or L</b> makes a nova. Match it to burst the jewels around it.</span></li>
+          <li><canvas width="120" height="120"></canvas><span><b>Five in a line</b> makes a prism. Swap it with a jewel to clear that colour.</span></li>
+        </ul>
+        <p>Swap any two special jewels to fire both. Each cascade multiplies your points. Fill the meter to level up. From level 5, also collect the jewel shown.</p>
+        <p>Hints are free. There’s no clock, and stuck boards shuffle themselves.</p>
+        <p class="keys">Use arrows and Space to play, H for a hint and M for sound.</p>
+      </section>
+      <section id="note" hidden>
+        <canvas id="heart" width="192" height="192"></canvas>
+        <p>My lovely Pipsniff,</p>
+        <p>Here’s a little corner of the world where you can take as long as you like.</p>
+        <p>No adverts. No ticking clock. Just you, the music and one more lovely cascade.</p>
+        <p>With all my love ♡</p>
+      </section>
+      <section id="confirm" hidden>
+        <p>Start again at level 1? This will replace your saved board and score.</p>
+        <button class="textButton" id="new">Start over</button>
+      </section>
+      <button id="return" class="jewelled major">Back to game</button>
+    </div>
+  </dialog>
+  <img hidden id="atlas" src="assets/gems.png" alt="">
+  <script src="src/game.js"></script>
+  <script src="src/music.js"></script>
+  <script src="src/draw.js"></script>
+  <script src="src/play.js"></script>
+</body>
+</html>
