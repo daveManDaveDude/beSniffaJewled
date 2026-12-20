@@ -20,6 +20,8 @@ window.addEventListener('load', () => {
   const boardKey=personal || load('.profile')==='pipsniff'?'.pipsniff.board':'.board';
   const prefs={music:35,sounds:76,voice:78,cast:'crew',muted:false,vibration:true,landscape:'auto',gentle:false,
     ...load('.sound')};
+  const tv=document.documentElement.hasAttribute('data-tv');
+  if (tv) prefs.vibration=false;
   const fresh = board => ({board,level:1,progress:0,score:0,collected:0,bestChain:0,hearts:0,gifts:0});
   // A first board with an optional five-heart match near the centre.
   const opening='41445510 11524454 34530523 54003004 21053553 03214120 00301053 42325214';
@@ -417,7 +419,7 @@ window.addEventListener('load', () => {
   };
   function gallery() {
     $('instructions').textContent=busy?'Let the cascade finish before trying a pair.':
-      'Tap a pair to try it on a practice board.';
+      (tv?'Choose':'Tap')+' a pair to try it on a practice board.';
     $('partner').disabled=busy;
     for (const button of $('examples').children) button.disabled=busy;
     panel('gallery','Special pairs');
@@ -541,13 +543,13 @@ window.addEventListener('load', () => {
   };
   $('close').onclick=$('return').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{if(e.target===dialog) dialog.close();});
-  $('vibrationOption').hidden=!(navigator.vibrate && navigator.maxTouchPoints);
+  $('vibrationOption').hidden=tv || !(navigator.vibrate && navigator.maxTouchPoints);
   applyPreferences(); update(); focus();
   if(firstVisit) {
     save(boardKey,game);
     toast('Welcome, Pipsniff!');
   }
-  attachController(music,(action,delta)=>{
+  function control(action,delta) {
     if(art.inPassage() && action!=='sound') {
       if(action==='accept' || action==='back') art.skip();
       return;
@@ -565,6 +567,12 @@ window.addEventListener('load', () => {
       else music.play('step',cursor);
     }
     focus();
-  });
+  }
+  const menu=attachController(music,control);
+  if (tv) {
+    installTV(music,control,menu,()=>({
+      cursor, selected, hint, busy, passage:art.inPassage()
+    }));
+  }
   requestAnimationFrame(()=>document.body.classList.add('ready'));
 });

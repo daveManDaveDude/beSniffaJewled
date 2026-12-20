@@ -1,0 +1,65 @@
+# Only the dedicated local AVD is eligible. Never target a physical TV.
+[CmdletBinding()]
+param([switch]$Start,[switch]$Stop)
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\env.ps1"
+$serial = 'emulator-5584'
+$app = 'uk.co.davemandave.besinffajewled.tv'
+$build = Join-Path $PSScriptRoot 'build'
+if ($Start) {
+    if (!(Test-Path -LiteralPath "$env:USERPROFILE\.android\avd\PippaTV12.ini")) {
+        'no' | avdmanager.bat create avd -n PippaTV12 -k 'system-images;android-31;android-tv;x86' -d tv_1080p
+        if ($LASTEXITCODE -ne 0) { throw 'AVD creation failed' }
+    }
+    $options = '-avd PippaTV12 -port 5584 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-metrics'
+    $emulator = Start-Process -FilePath "$env:ANDROID_HOME\emulator\emulator.exe" -ArgumentList $options -WindowStyle Hidden -PassThru -RedirectStandardOutput "$build\emulator.log" -RedirectStandardError "$build\emulator-errors.log"
+    for ($i=0; $i -lt 75; $i++) {
+        Start-Sleep -Seconds 2
+        if ($emulator.HasExited) { throw 'Emulator failed to start. Check build/emulator.log.' }
+        if ((adb.exe -s $serial shell getprop sys.boot_completed 2>$null) -eq '1') { break }
+    }
+}
+if ((adb.exe -s $serial emu avd name | Select-Object -First 1).Trim() -ne 'PippaTV12') { throw 'Expected the PippaTV12 emulator on port 5584' }
+if ($Stop) { adb.exe -s $serial emu kill; exit $LASTEXITCODE }
+function Save-EmulatorScreen([string]$Name) {
+    adb.exe -s $serial shell screencap -p /data/local/tmp/pippa.png
+    adb.exe -s $serial pull /data/local/tmp/pippa.png "$build\emulator-$Name.png"
+    if ($LASTEXITCODE -ne 0) { throw 'Screenshot failed' }
+}
+function Open-TestGame {
+    adb.exe -s $serial shell am start -W -n "$app/.GameActivity"
+    if ($LASTEXITCODE -ne 0) { throw 'Launch failed' }
+    Start-Sleep -Seconds 10
+}
+function Test-GameLog {
+    $gamePid = adb.exe -s $serial shell pidof $app
+    if (!$gamePid) { throw 'Game process stopped unexpectedly' }
+    $errors = adb.exe -s $serial logcat -d "--pid=$gamePid" -s PippaTV:E AndroidRuntime:E
+    if ($errors) { throw ($errors | Select-Object -Last 6 | Out-String) }
+}
+adb.exe -s $serial shell dumpsys webviewupdate | Select-String 'Current WebView package'
+adb.exe -s $serial install -r "$build\beSinffaJewled-TV.apk"
+if ($LASTEXITCODE -ne 0) { throw 'APK install failed' }
+Open-TestGame
+Save-EmulatorScreen start
+Test-GameLog
+# From the top left, enter the controls and open Settings.
+adb.exe -s $serial shell input keyevent 21 20 20 20 23
+Start-Sleep -Seconds 2
+Save-EmulatorScreen settings
+# Return to the board, re-enter Settings and deal a fresh test board in the AVD.
+adb.exe -s $serial shell input keyevent 4 21 20 20 20 23 19 19 23 19 23
+Start-Sleep -Seconds 1
+# Right x4, Down x2, OK, Down, OK.
+adb.exe -s $serial shell input keyevent 22 22 22 22 20 20 23 20
+Start-Sleep -Seconds 2
+Save-EmulatorScreen select
+adb.exe -s $serial shell input keyevent 23
+Start-Sleep -Seconds 18
+Save-EmulatorScreen played
+Test-GameLog
+adb.exe -s $serial shell am force-stop $app
+Open-TestGame
+Save-EmulatorScreen resume
+Test-GameLog
+Write-Host 'Check the emulator-*.png screens in android/build for focus, the score and the restored board.'

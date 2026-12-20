@@ -165,7 +165,9 @@ function createArt(game,prefs,sound) {
   function highlight(i,colour,width,fill) {
     ctx.save();
     const X=x(i),Y=y(i);
-    ctx.beginPath();ctx.roundRect(X-46,Y-46,92,92,14);
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(X-46,Y-46,92,92,14);
+    else ctx.rect(X-46,Y-46,92,92); // Android TV 12's original WebView
     ctx.fillStyle=fill;ctx.fill();
     ctx.strokeStyle=colour;ctx.lineWidth=width;
     ctx.shadowColor=colour;ctx.shadowBlur=9;ctx.stroke();
@@ -263,11 +265,12 @@ function createArt(game,prefs,sound) {
     stone(game.board[i],i,x(i)+dx,y(i)+dy-(prefs.gentle?0:4),scale,
       prefs.gentle?0:dy*.006+.13,prefs.gentle?0:-dx*.006+.08,0,.75,.91);
   }
+  const tv=document.documentElement.hasAttribute('data-tv');
   function drawIdle(t) {
     const pulse=prefs.gentle?0:sin(t*.006);
     if(hover>=0 && !held) highlight(hover,'#ffefb785',2,'#ffeedd15');
-    if(cursor>=0) highlight(cursor,'#fff2bf',2.4,'#fff2');
-    if(selection>=0) highlight(selection,'#ffe288',4,'#ffd27c3b');
+    if(cursor>=0) highlight(cursor,tv?'#a4fbff':'#fff2bf',tv?6:2.4,'#fff2');
+    if(selection>=0) highlight(selection,'#ffe288',tv?7:4,'#ffd27c3b');
     if(hint) for(const i of [hint.a,hint.b]) highlight(i,'#ffdf71',4+pulse,'#ffda504d');
     for(let i=0;i<64;i++) {
       if (held?.i===i || held?.to===i) continue;

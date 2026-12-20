@@ -111,9 +111,10 @@ const Motion = (() => {
       pieces.push({i,d,delay,contact});
     }
     pieces.sort((a,b)=>a.contact-b.contact);
+    const last=pieces[pieces.length-1];
     let group;
     if (!gentle && pieces.some(p=>p.d>1)) {
-      events.push({kind:'fall',time:0,cells:pieces,until:pieces.at(-1).contact,chain});
+      events.push({kind:'fall',time:0,cells:pieces,until:last.contact,chain});
     }
     for (const p of pieces) {
       if (!group || p.contact-group.time>31) {
@@ -122,7 +123,7 @@ const Motion = (() => {
       }
       group.cells.push(p);
     }
-    const duration=(pieces.at(-1)?.contact||0)+(gentle?26:99*rate);
+    const duration=(last?.contact||0)+(gentle?26:99*rate);
     return {pieces,events,duration,rate};
   }
   return {clear,gravity,names,title};

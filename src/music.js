@@ -24,7 +24,7 @@ function createBanter(history,remember) {
       // Once everyone has been heard, shuffle among the least recent quarter.
       choices=recent.filter(line=>pool.includes(line)).slice(0,Math.ceil(pool.length/4));
     }
-    const otherVoices=choices.filter(line=>line[3]!==recent.at(-1)?.[3]);
+    const otherVoices=choices.filter(line=>line[3]!==recent[recent.length-1]?.[3]);
     if(otherVoices.length) choices=otherVoices;
     const roll=window.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Date.now();
     const line=choices[roll%choices.length];

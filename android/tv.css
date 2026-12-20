@@ -1,0 +1,49 @@
+/* Leave room for overscan and keep focus obvious across the room. */
+:root {
+  --unit: min(.89vh,.53vw);
+  --left: calc(55vw - 49 * var(--unit));
+  --side: min(calc(var(--unit) * 46),calc(var(--left) * .87));
+}
+#hud {gap:2.6em}
+/* Android TV 12 can ship with WebView 91, before container units. */
+@supports not (width:1cqw) {
+  nav {display:grid; grid-template-columns:repeat(3,max-content); justify-items:center}
+  #hint {grid-column:1/-1; margin:0}
+  h2 {font-size:2vh}
+  #score {font-size:5.1vh; min-height:7vh}
+  #hearts {gap:.5vh; height:2vh; margin:.3vh 0 .65vh}
+  #hearts svg {width:2.1vh; height:2.1vh}
+  .level {font-size:2.95vh}
+  #track {height:1.9vh; border-radius:2vh; margin-top:1.2vh}
+  #track::before {border-radius:2vh}
+  #quest {gap:.5vh; font-size:1.9vh; padding:.15vh 1.6vh; border-radius:2vh}
+  #quest canvas {width:2.75vh}
+  #previewTag {font-size:2vh; gap:1vh}
+  #previewTag b {font-size:2.9vh}
+}
+#tvTips {
+  color:#fff2cc;
+  text-align:center;
+  font: 600 2.55em/1.25 Georgia,serif;
+  white-space:pre;
+  text-shadow:0 2px 3px #090723,0 0 .4em #08072a;
+}
+.previewing #tvTips {visibility:hidden}
+#hud button:focus,dialog :is(input,button,select):focus {
+  outline:4px solid #a4fbff;
+  outline-offset:4px;
+  box-shadow:0 0 16px #43e4ff;
+}
+dialog .demos button:focus {outline-offset:0}
+#guide .keyboard {display:block}
+dialog {max-height:88vh}
+@media (max-height:600px) {
+  #options label {padding:4px 0}
+  .inside {padding:14px 22px}
+  .inside h1 {font-size:1.55em}
+  .inside .divider {margin-bottom:5px}
+  .summary {padding-top:3px; margin-top:4px}
+  #options .textButton {margin:3px auto}
+}
+@media (min-height:950px) {dialog {zoom:1.25}}
+@media (min-height:1400px) {dialog {zoom:1.85}}
