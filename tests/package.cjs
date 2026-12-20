@@ -85,11 +85,15 @@ async function test() {
     await p.waitForSelector('#hint:enabled',{timeout:25000});
     const score=await p.innerText('#score');
     assert.ok(Number(score.replaceAll(',',''))>=440);
+    const heard=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('beSinffaJewled.v1.crew')));
+    const firstJoke=await heard();
+    assert.equal(firstJoke.length,1);
     connected=false;
     await p.context().setOffline(true);
     const page=await p.reload();
     assert.ok(page.fromServiceWorker(),'Offline game shell did not come from the worker');
     assert.equal(await p.innerText('#score'),score);
+    assert.deepEqual(await heard(),firstJoke);
     await p.waitForFunction(()=>document.getElementById('ambience').currentTime>235);
     const from=await p.evaluate(()=>document.getElementById('ambience').currentTime);
     await p.locator('#hint').tap();
@@ -112,7 +116,7 @@ async function test() {
     assert.equal(opening.board[42].power,'flame');
     assert.equal(await p.innerText('#toast'),'Welcome, Pipsniff!');
     await p.locator('#settings').tap();
-    assert.match(await p.innerText('.summary'),/Version 7/);
+    assert.match(await p.innerText('.summary'),/Version 8/);
     assert.equal(await p.locator('#gentle').isChecked(),false);
     await p.locator('#gentle').tap();
     await p.locator('#return').tap();
@@ -122,8 +126,13 @@ async function test() {
     await p.waitForSelector('#hint:enabled',{timeout:25000});
     const firstTurn=await state();
     assert.ok(firstTurn.score>=440);
+    const secondJoke=await heard();
+    assert.equal(secondJoke.length,2);
+    assert.equal(secondJoke[0],firstJoke[0]);
+    assert.notEqual(secondJoke[1],firstJoke[0]);
     await p.reload();
     assert.deepEqual(await state(),firstTurn);
+    assert.deepEqual(await heard(),secondJoke);
     assert.ok(await p.locator('#gentle').isChecked(),'An explicit Gentle motion choice survives reload');
     await p.locator('#settings').tap();
     await p.locator('#gentle').tap();

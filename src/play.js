@@ -57,7 +57,8 @@ window.addEventListener('load', () => {
     return newGame();
   }
   const game=restore();
-  const music=createMusic(prefs,load('.musicPosition'),t=>save('.musicPosition',t));
+  const music=createMusic(prefs,load('.musicPosition'),t=>save('.musicPosition',t),
+    load('.crew'),history=>save('.crew',history));
   let exampleBoard=null;
   const art=createArt({get board(){return exampleBoard || game.board;}},prefs,music);
   let selected=-1, cursor=0, usingKeys=false, hint=null, busy=false, drag=null;
@@ -356,7 +357,7 @@ window.addEventListener('load', () => {
     for (const section of dialog.querySelectorAll('section')) section.hidden=section.id!==name;
     $('heading').textContent=title;
     $('return').textContent=name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 7'];
+    const details=[$('track').title,'Version 8'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');

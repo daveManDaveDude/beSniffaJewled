@@ -63,9 +63,11 @@ async function run(){
     assert.equal(await page.locator('#jewelDemos button').count(),4);
     await page.locator('#return').tap();
     await page.locator('#settings').tap();
-    assert.match(await page.innerText('.summary'),/Version 7/);
+    assert.match(await page.innerText('.summary'),/Version 8/);
+    assert.equal(await page.inputValue('#cast'),'crew');
+    assert.equal(await page.evaluate(()=>Object.values(QUIPS).flat().length),96);
     assert.ok(await page.locator('#voice').isVisible());
-    console.log('Updated with old tab open, fresh board and Version 7 controls visible');
+    console.log('Updated with old tab open, fresh board and Version 8 voices available');
     release=2;
     await page.evaluate(()=>window.dispatchEvent(new Event('online')));
     await page.waitForFunction(async()=>(await caches.keys()).some(key=>key.endsWith(':next-build')) &&

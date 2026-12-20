@@ -1,6 +1,44 @@
+// Voice choices use their own history and never draw from the random
+// sequence used to refill the board. Only actual play updates the save.
+function createBanter(history,remember) {
+  const all=Object.values(QUIPS).flat();
+  const recent=Array.isArray(history)?[...new Set(history.map(i=>all[i]).filter(Array.isArray))]:[];
+  const demos=new Map();
+  const opening=[QUIPS.quick[1],QUIPS.big[0],QUIPS.quick[2],QUIPS.big[1],QUIPS.quick[5],QUIPS.big[4]];
+  const reel=[...opening,...all.filter(line=>!opening.includes(line))];
+  return (tier,preview,occasion,audition)=>{
+    if(audition>=0) return reel[audition%reel.length];
+    if(occasion==='row' || occasion==='column') occasion='comet';
+    const special=QUIPS[occasion];
+    const general=tier>=3?QUIPS.big:QUIPS.quick;
+    if(preview) {
+      const pool=special || general;
+      const i=demos.get(pool) || 0;
+      demos.set(pool,(i+1)%pool.length);
+      return pool[i];
+    }
+    // A run of the same special gets unrelated asides between its sketches.
+    const pool=special && !recent.slice(-3).some(line=>special.includes(line))?special:general;
+    let choices=pool.filter(line=>!recent.includes(line));
+    if(!choices.length) {
+      // Once everyone has been heard, shuffle among the least recent quarter.
+      choices=recent.filter(line=>pool.includes(line)).slice(0,Math.ceil(pool.length/4));
+    }
+    const otherVoices=choices.filter(line=>line[3]!==recent.at(-1)?.[3]);
+    if(otherVoices.length) choices=otherVoices;
+    const roll=window.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Date.now();
+    const line=choices[roll%choices.length];
+    const previous=recent.indexOf(line);
+    if(previous!==-1) recent.splice(previous,1);
+    recent.push(line);
+    remember(recent.map(q=>all.indexOf(q)));
+    return line;
+  };
+}
+
 // A short bank of pre-rendered instrument strikes keeps the first few
 // milliseconds of each sound intact even when a big wave fills the screen.
-function createMusic(prefs,lastPosition,storePosition) {
+function createMusic(prefs,lastPosition,storePosition,history,rememberLines=()=>{}) {
   const Audio=window.AudioContext || window.webkitAudioContext;
   const Offline=window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const track=document.getElementById('ambience');
@@ -18,13 +56,8 @@ function createMusic(prefs,lastPosition,storePosition) {
     meteor:[12,19,16,14,9,7],constellation:[4,7,12,16,19,21],aurora:[0,7,12,14,16,19,21,24]
   };
   let context,master,bed,music,fx,backing,speech,buffer,extra,crew,pending,shard=0,streamed=false,started=false;
-  let lastLine=-10,lastTier=-1,playingLine,lineEnd=0;
-  const nextLine=new Map(),recent=[];
-  // Sample the different voices and rewards early in Settings. Keep its
-  // playback order independent of the player's next earned reaction.
-  const auditions=Object.values(QUIPS).flat();
-  const sampler=[QUIPS[1][0],QUIPS[4][0],QUIPS[3][0],QUIPS.cascade[0],QUIPS[5][0]];
-  const previewLines=[...sampler,...auditions.filter(line=>!sampler.includes(line))];
+  let lastLine=-10,lastTier=-1,playingLine,lineEnd=-10;
+  const quip=createBanter(history,rememberLines);
   let lastPower=-1,lastWarm=-1,lastHaptic=-1,lastLanding=-1,lastCrack=-1,active=0,landing=0;
   function updateTitle() {
     const n=Number(track.currentTime>=second-.025);
@@ -70,10 +103,16 @@ function createMusic(prefs,lastPosition,storePosition) {
     return dc.decodeAudioData(bytes.buffer);
   }
   function decode(dc) {
+    // The speech track is nearly four minutes long. Keep its native rate in
+    // memory and let Web Audio resample only the few seconds being played.
+    let speechDecoder=dc;
+    if(Offline) {
+      try {speechDecoder=new Offline(1,1,24000);} catch { /* use the main decoder */ }
+    }
     return Promise.allSettled([
       decodeClip(dc,CRYSTALS).then(b=>{buffer=b;}),
       decodeClip(dc,ENCORE).then(b=>{extra=b;}),
-      decodeClip(dc,BANTER).then(b=>{crew=b;})
+      decodeClip(speechDecoder,BANTER).then(b=>{crew=b;})
     ]).then(()=>{pending=null;});
   }
   // Decoding doesn't need an output device or permission to start playback.
@@ -193,23 +232,6 @@ function createMusic(prefs,lastPosition,storePosition) {
     source.start(context.currentTime+delay,offset,len);
   }
 
-  // Cycle each tier independently. A move-specific reply gets first dibs,
-  // then sits out the next six reactions. Voice choices never consume the
-  // random numbers used for refills and drops.
-  function quip(tier,occasion) {
-    if (occasion==='row' || occasion==='column') occasion='comet';
-    const specific=QUIPS[occasion]?.[0];
-    let line=specific;
-    if(!specific || recent.includes(specific)) {
-      const choices=QUIPS[tier],i=nextLine.get(tier) || 0;
-      line=choices[i];
-      nextLine.set(tier,(i+1)%choices.length);
-    }
-    recent.push(line);
-    if(recent.length>6) recent.shift();
-    return line;
-  }
-
   function praise(tier,preview=false,occasion='',audition=-1) {
     if(tier<0 || !context || !prefs.voice || prefs.muted || document.hidden) return false;
     const now=context.currentTime;
@@ -226,8 +248,7 @@ function createMusic(prefs,lastPosition,storePosition) {
     const comic=prefs.cast!=='classic' && !!crew;
     const clip=comic?crew:extra;
     if(!clip) return false;
-    const line=comic ? (audition>=0 ? previewLines[audition%previewLines.length] : quip(tier,occasion)) :
-      ENCORE_CUES['praise'+tier];
+    const line=comic ? quip(tier,preview,occasion,audition) : ENCORE_CUES['praise'+tier];
     if(!preview) {lastLine=now; lastTier=tier;}
     stopLine(now);
     lineEnd=now+.054+line[1];
