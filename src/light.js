@@ -86,7 +86,7 @@ const Light=(()=>{
     }
   }
 
-  function emblem(c,g,x,y,k,t) {
+  function emblem(c,g,x,y,k,t,rx=0,ry=0,spin=0,shine=0) {
     const {power,colour}=g;
     if (!power || k<.1) return;
     const light=palette[colour];
@@ -94,7 +94,11 @@ const Light=(()=>{
     c.translate(x,y);
     c.scale(k,k);
     const angle=t*.0029;
-    if (power==='row' || power==='column') {
+    if (power==='prism') Precious.cube(c,t,rx,ry,spin,shine);
+    else if (power==='flame') Precious.flame(c,t);
+    else if (power==='star') Precious.storm(c,t);
+    else if (power==='supernova') Precious.solar(c,t);
+    else if (power==='row' || power==='column') {
       if (power==='column') c.rotate(Math.PI/2);
       glow(c,0,0,57,'#ffffff',.73,10);
       c.lineJoin='round';
@@ -130,19 +134,6 @@ const Light=(()=>{
         ring(c,0,0,43,'#ffce5d',2.8,.9,a-1.18,1.2);
         spark(c,cos(a)*43,sin(a)*43,7,'#ffb640',a);
       }
-    } else {
-      c.globalCompositeOperation='lighter';
-      for(let i=0;i<7;i++) {
-        const a=angle+i*tau/7;
-        ring(c,0,0,42.5,rainbow[i],4,.89,a,.91);
-        glow(c,cos(a)*42.5,sin(a)*42.5,16,rainbow[i],.84);
-      }
-      ring(c,0,0,39,'#fffde3',1.6,.75);
-      for (let i=0;i<3;i++) {
-        const a=i*tau/3-angle;
-        spark(c,cos(a)*42,sin(a)*42,7+1.5*sin(angle*2),'#ebfaff',a);
-      }
-      flare(c,-10,-10,19,'#fefcff',.84);
     }
     c.restore();
   }

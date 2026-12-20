@@ -22,6 +22,7 @@ button:disabled {opacity:.65; cursor:default}
 }
 img,#fx,#sky,#breeze {pointer-events:none}
 #sky {z-index:3}
+#passage {position:fixed; inset:0; z-index:6; width:100%; height:100%; cursor:pointer; touch-action:none; outline:none}
 .scene,.shade,#sky,#game,#breeze {position:absolute; inset:0; width:100%; height:100%}
 .scene {width:103%; object-fit:cover; object-position:93% center; opacity:0}
 .scene.visible {opacity:1}
@@ -133,32 +134,31 @@ dialog::backdrop {background:#03031d94; backdrop-filter:blur(5px)}
 h1 {color:#ffe4a4; font-size:1.78em; margin:0 14px 6px}
 dialog .divider {height:14px; margin:0 auto 16px}
 dialog .major {margin:21px auto 0; font-size:19px; min-width:9.3em; height:2.4em}
-dialog ul {list-style:none; padding:0}
-dialog li {display:flex; align-items:center; text-align:left; gap:13px; margin-bottom:14px}
-dialog li canvas {width:54px; flex:none}
 dialog p {margin:12px 0}
 #heart {width:84px}
 #note {font-size:1.15em; font-style:italic}
 .textButton {display:block; margin:16px auto 0; padding:5px; color:#ffe09f; text-decoration:underline; text-underline-offset:4px}
-#pairs {margin:-7px auto 7px}
-dialog:has(#gallery:not([hidden])) {width:min(94vw,460px)}
-.inside:has(#gallery:not([hidden])) {padding:19px 22px}
-.inside:has(#gallery:not([hidden])) .divider {margin-bottom:8px}
-#examples {display:grid; gap:6px}
-#examples button {display:grid; align-items:center; grid-template-columns:auto 1fr auto;
+.tours {display:flex; justify-content:space-evenly}
+.tours button {margin:0; min-height:37px}
+#guide p {line-height:1.26; margin:8px auto}
+dialog:has(:is(#gallery,#guide):not([hidden])) {width:min(94vw,460px)}
+.inside:has(:is(#gallery,#guide):not([hidden])) {padding:19px 22px}
+.inside:has(:is(#gallery,#guide):not([hidden])) .divider {margin-bottom:8px}
+.demos {display:grid; gap:6px}
+.demos button {display:grid; align-items:center; grid-template-columns:auto 1fr auto;
   text-align:left; line-height:1.25; padding:6px 9px; gap:10px; color:#f2eaff;
   border-radius:14px; background:linear-gradient(112deg,#16143198,#7060b033); border:1px solid #b498e45e}
-#examples button::after {content:""; width:0; height:0; border:6px solid transparent;
+.demos button::after {content:""; width:0; height:0; border:6px solid transparent;
   border-left:9px solid #fcd88e; border-right:0}
-#examples button b {color:#ffe2a1; display:block; margin-bottom:1px; font-size:1.08em}
-#examples button span {font-size:.91em}
+.demos button b {color:#ffe2a1; display:block; margin-bottom:1px; font-size:1.08em}
+.demos button span {font-size:.91em}
 #examples .pair {display:flex}
-#examples canvas {width:clamp(32px,10.3vw,45px)}
+.demos canvas {width:clamp(32px,10.3vw,45px)}
 #examples canvas+canvas {margin-left:-4px}
-#examples button:focus-visible, .pad #examples button:focus {outline-offset:1px}
+.demos button:focus-visible, .pad .demos button:focus {outline-offset:1px}
 #gallery p {margin:8px auto 12px; line-height:1.3}
 #instructionsBack {margin:10px auto 0}
-#gallery:not([hidden]) ~ #return {margin-top:12px}
+:is(#gallery,#guide):not([hidden]) ~ #return {margin-top:12px}
 label {display:flex; gap:12px; align-items:center; justify-content:space-between; padding:12px 0; text-align:left}
 input {accent-color:#ce8cff; width:48%}
 select {cursor:pointer; width:48%; padding:5px; border:1px solid #bb9158; color:#ffe4a4; background:#191435; font:inherit; border-radius:6px}
@@ -245,12 +245,17 @@ input[type=checkbox] {width:22px; height:22px}
 @media (max-width:470px), (max-height:680px) {
   .inside {padding:20px 23px}
   dialog {font-size:16px}
-  #guide {line-height:1.32}
-  #guide li {gap:9px; margin-bottom:10px}
-  #guide li canvas {width:46px}
 }
 @media (hover:none) and (pointer:coarse) {
   #guide .keyboard {display:none}
+}
+@media (max-height:820px) {
+  .inside:has(#guide:not([hidden])) {padding:15px 16px; font-size:16px}
+  #guide p {font-size:.91em; margin:6px auto}
+  #jewelDemos {gap:5px}
+  #jewelDemos button {padding:4px 7px; gap:7px}
+  #jewelDemos canvas {width:clamp(32px,10vw,40px)}
+  #guide:not([hidden]) ~ #return {margin-top:5px}
 }
 @media (max-height:740px) {
   #options label {padding:8px 0}
@@ -262,6 +267,23 @@ input[type=checkbox] {width:22px; height:22px}
   #examples canvas {width:clamp(32px,10vw,40px)}
   #instructionsBack {margin-top:5px}
   #gallery:not([hidden]) ~ #return {margin-top:5px}
+}
+@media (max-height:700px) {
+  dialog:has(#guide:not([hidden])) {max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .inside:has(#guide:not([hidden])) {padding:13px 14px}
+  .inside:has(#guide:not([hidden])) .divider {height:8px; margin-bottom:6px}
+  #guide p {margin:4px auto}
+}
+@media (max-width:340px) {
+  .inside:has(#guide:not([hidden])) {font-size:15px}
+  #jewelDemos button {gap:5px; padding:4px 6px}
+}
+@media (max-height:610px) and (max-width:340px) {
+  .inside:has(#guide:not([hidden])) .divider {display:none}
+  #jewelDemos button {padding-block:2px}
+  #guide p {line-height:1.19}
+  #guide .tours button {min-height:33px}
+  #guide:not([hidden]) ~ #return {font-size:17px}
 }
 .gentle *, .gentle #toast, .gentle .title::after, .gentle #hearts svg.lit {transition:none; animation:none}
 .gentle #toast {text-shadow:0 0 .15em #130628,0 0 .3em #421147}

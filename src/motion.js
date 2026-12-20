@@ -6,15 +6,20 @@ const Motion = (() => {
   const speed = chain => 1/(1+.07*Math.min(4,chain-1));
   const names = {
     aurora:'Aurora', constellation:'Constellation', meteor:'Meteor shower',
-    supernova:'Supernova', starfall:'Starfall', crossfire:'Crossfire',
-    row:'Comet', column:'Comet', nova:'Nova', prism:'Prism'
+    supernova:'Binary nova', starfall:'Starfall', crossfire:'Crossfire',
+    row:'Comet', column:'Comet', nova:'Nova', prism:'Hypercube',
+    flame:'Flame',star:'Star',solar:'Supernova'
   };
+  const title=power=>power==='supernova'?names.solar:names[power];
   function transit(e,i) {
     if (e.source===i) return 0;
     const d = distance(i,e.source);
     if (e.aurora) return d*51;
     if (e.power==='prism') return 55 + 31*d + ((i*23)%71);
     if (e.power==='nova') return d*61;
+    if (e.power==='flame') return d*88;
+    if (e.power==='star') return d*46;
+    if (e.power==='supernova') return d*52;
     return d*42;
   }
 
@@ -38,7 +43,8 @@ const Motion = (() => {
     while (waiting.size) {
       let chosen, first=Infinity;
       for (const e of waiting) {
-        const charge=e.aurora?246:e.copied?97:e.power==='prism'?195:e.power==='nova'?136:102;
+        const charge=e.aurora?246:e.copied?97:
+          ({flame:117,star:157,supernova:226,prism:195,nova:136}[e.power] || 102);
         const time=start[e.source]+charge;
         if (time<first) { first=time; chosen=e; }
       }
@@ -57,7 +63,7 @@ const Motion = (() => {
       e.arrivals=e.targets.map(i=>e.time+transit(e,i)*scale);
     }
     blasts.sort((a,b)=>a.time-b.time);
-    const electric = new Set(blasts.filter(e=>e.power==='prism').flatMap(e=>e.targets));
+    const electric = new Set(blasts.filter(e=>e.power==='prism' || e.power==='star').flatMap(e=>e.targets));
     const breaks=[...hit].map(i=>({
       i, colour:board[i].colour, time:times[i]*scale,
       power:board[i].power, born:born.get(i), electric:electric.has(i)
@@ -87,7 +93,8 @@ const Motion = (() => {
       events.push({kind:'forge',time:birth,cell:i,power:g.power});
     }
     events.sort((a,b)=>a.time-b.time);
-    const label=names[combo] || (blasts.length>1?'Chain reaction':blasts.length?names[blasts[0].power]:'');
+    const created=born.size===1?title(born.values().next().value.power):'';
+    const label=names[combo] || (blasts.length>1?'Chain reaction':blasts.length?title(blasts[0].power):created);
     const duration=gentle ? end+88 : Math.max(end+123*rate,born.size?birth+170*rate:0,
       ...blasts.map(e=>e.time+Math.max(215*rate,...e.arrivals.map(t=>t-e.time+88*rate))));
     return {blasts,breaks,events,birth,duration,end,label,combo,chain,rate};
@@ -118,6 +125,6 @@ const Motion = (() => {
     const duration=(pieces.at(-1)?.contact||0)+(gentle?26:99*rate);
     return {pieces,events,duration,rate};
   }
-  return {clear,gravity,names};
+  return {clear,gravity,names,title};
 })();
 if (typeof module!=='undefined') module.exports=Motion;

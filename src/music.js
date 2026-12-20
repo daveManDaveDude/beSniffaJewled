@@ -17,7 +17,8 @@ function createMusic(prefs,lastPosition,storePosition) {
     crossfire:[0,7,12],starfall:[19,16,12,7,4],supernova:[-12,0,7,12,19],
     meteor:[12,19,16,14,9,7],constellation:[4,7,12,16,19,21],aurora:[0,7,12,14,16,19,21,24]
   };
-  let context,master,bed,music,fx,buffer,pending,shard=0,streamed=false,started=false;
+  let context,master,bed,music,fx,backing,speech,buffer,extra,pending,shard=0,streamed=false,started=false;
+  let lastLine=-10,lastTier=-1,playingLine;
   let lastPower=-1,lastWarm=-1,lastHaptic=-1,lastLanding=-1,lastCrack=-1,active=0,landing=0;
   function updateTitle() {
     const n=Number(track.currentTime>=second-.025);
@@ -56,11 +57,17 @@ function createMusic(prefs,lastPosition,storePosition) {
     },music?142:0);
   };
 
-  function decode(dc) {
-    const raw=atob(CRYSTALS);
+  function decodeClip(dc,data) {
+    const raw=atob(data);
     const bytes=new Uint8Array(raw.length);
     for (let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
-    return dc.decodeAudioData(bytes.buffer).then(b=>{ buffer=b; }).catch(()=>{ pending=null; });
+    return dc.decodeAudioData(bytes.buffer);
+  }
+  function decode(dc) {
+    return Promise.allSettled([
+      decodeClip(dc,CRYSTALS).then(b=>{buffer=b;}),
+      decodeClip(dc,ENCORE).then(b=>{extra=b;})
+    ]).then(()=>{if(!buffer || !extra) pending=null;});
   }
   // Decoding doesn't need an output device or permission to start playback.
   if (Offline) {
@@ -74,6 +81,7 @@ function createMusic(prefs,lastPosition,storePosition) {
       const now=context.currentTime;
       master.gain.setTargetAtTime(prefs.muted?0:.94,now,.022);
       fx.gain.setTargetAtTime(1.14*(prefs.sounds/100)**.84,now,.017);
+      speech.gain.setTargetAtTime(.88*prefs.voice/100,now,.025);
       music.gain.setTargetAtTime(musicLevel,now,.08);
     }
     if (!streamed) {
@@ -102,8 +110,12 @@ function createMusic(prefs,lastPosition,storePosition) {
       limiter.ratio.value=12;
       limiter.attack.value=.002;
       limiter.release.value=.14;
-      fx.connect(limiter);
-      music.connect(bed).connect(limiter);
+      speech=c.createGain();backing=c.createGain();
+      speech.gain.value=.88*prefs.voice/100;
+      speech.connect(limiter);
+      fx.connect(backing);
+      music.connect(bed).connect(backing);
+      backing.connect(limiter);
       limiter.connect(master).connect(c.destination);
       // A bare file:// project can have an opaque origin. Leave its
       // soundtrack on the HTML player. The gift embeds it as a data URL.
@@ -131,29 +143,54 @@ function createMusic(prefs,lastPosition,storePosition) {
   }
 
   function sample(name,amp=1,rate=1,position=0,delay=0) {
-    if (!context || prefs.muted || !prefs.sounds || active>=58) return;
-    if (!buffer) {
+    const spoken=name.startsWith('praise');
+    if (!context || prefs.muted || (spoken?!prefs.voice:!prefs.sounds || active>=58)) return;
+    const clip=ENCORE_CUES[name]?extra:buffer;
+    if (!clip) {
       const t=context.currentTime;
       if (pending) pending.then(()=>{
-        if (buffer && context.currentTime-t<.2) sample(name,amp,rate,position,delay);
+        if ((ENCORE_CUES[name]?extra:buffer) && context.currentTime-t<.25) sample(name,amp,rate,position,delay);
       });
       return;
     }
-    const [offset,len]=SOUNDS[name];
+    const [offset,len]=ENCORE_CUES[name] || SOUNDS[name];
     const source=context.createBufferSource();
-    source.buffer=buffer;
+    source.buffer=clip;
     source.playbackRate.value=rate;
     const gain=context.createGain();
     gain.gain.value=amp;
     source.connect(gain);
-    if (context.createStereoPanner && position) {
+    if (spoken) {
+      if(playingLine) {
+        playingLine.gain.gain.setTargetAtTime(0,context.currentTime,.014);
+      }
+      playingLine={source,gain};
+      gain.connect(speech);
+    } else if (context.createStereoPanner && position) {
       const p=context.createStereoPanner();
       p.pan.value=Math.max(-1,Math.min(1,position));
       gain.connect(p).connect(fx);
     } else gain.connect(fx);
-    source.onended=()=>{active--;};
+    source.onended=()=>{active--;if(playingLine?.source===source)playingLine=null;};
     active++;
     source.start(context.currentTime+delay,offset,len);
+  }
+
+  function praise(tier,preview=false) {
+    if(tier<0 || !context || !prefs.voice || prefs.muted || document.hidden) return false;
+    const now=context.currentTime;
+    // Leave the quiet turns quiet. A higher tier can follow a lesser one
+    // after the word has finished, without waiting for the reverb tail.
+    const gap=tier>lastTier?1.68:tier>=3?3.2:tier===lastTier?8.8:4.8;
+    if(!preview && now-lastLine<gap) return false;
+    lastLine=now; lastTier=tier;
+    const voice='praise'+tier;
+    const gain=backing.gain;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(.69,now,.035);
+    gain.setTargetAtTime(1,now+ENCORE_CUES[voice][1]-1.36,.29);
+    sample(voice,1,1,0,.054);
+    return true;
   }
 
   function notes(seq,volume,spacing=.085,position=0) {
@@ -204,6 +241,14 @@ function createMusic(prefs,lastPosition,storePosition) {
         notes([0,7,12,16,19,24],.245,.138,.3);
         sample('sweep',.13,1.1);
         break;
+      case 'tunnel':
+        sample('passage',.358);
+        pulse(16,.36);
+        break;
+      case 'arrival':
+        sample('arrival',.426);
+        pulse(26,.59);
+        break;
       case 'gift':
         sample('gather',.23,.72);
         notes([4,7,12,14,19],.22,.084);
@@ -239,8 +284,16 @@ function createMusic(prefs,lastPosition,storePosition) {
       lastPower=t;
       const power=blast.power;
       const intensity=(gap<125?.47:1)*(blast.copied?.49:1);
-      const deep=blast.aurora || blast.radius>3;
-      if (power==='prism') {
+      const deep=blast.aurora || blast.radius>3 || power==='supernova';
+      if (power==='flame') {
+        sample('fire',.85*intensity,deep?.80:r,p);
+      } else if (power==='star') {
+        sample('electric',.81*intensity,r,p);
+        sample('arc',.19*intensity,1.25,-p,.099);
+      } else if (power==='supernova') {
+        sample('fusion',.923*intensity,1,p);
+        sample('halo',.29*intensity,1,0,.183);
+      } else if (power==='prism') {
         sample('prism',.73*intensity,blast.aurora?.86:1,p);
         if (blast.aurora) sample('deep',.64,1,0,.012);
       } else if (power==='nova') {
@@ -249,7 +302,7 @@ function createMusic(prefs,lastPosition,storePosition) {
         sample('comet',.69*intensity,power==='column'?r*.9:r,p);
         if (blast.paired) sample('sweep',.19,r,0);
       }
-      pulse(deep?44:power==='nova'?32:21,deep?1:.74);
+      pulse(deep?44:blast.radius?32:power==='star'?28:21,deep?1:.74);
     } else if (kind==='match') {
       sample('crack',event.special?.23:.359,r*(1+Math.min(6,chain-1)*.047),p);
       const root=Math.min(8,chain-1);
@@ -269,7 +322,7 @@ function createMusic(prefs,lastPosition,storePosition) {
       if (cells.some(c=>c.electric)) sample('arc',.187,r,p);
     } else if (kind==='forge') {
       sample('gather',.12,1.14,p);
-      notes(event.power==='prism'?[4,7,12,16,19]:[7,12,16],.19,.064,p);
+      notes(({prism:[4,7,12,16,19],supernova:[0,4,7,12,16,19,24],star:[2,9,14,21]})[event.power] || [7,12,16],.19,.064,p);
       sample('pick',.265,1.28,p);
       pulse(18,.52);
     } else if (kind==='fall') {
@@ -295,5 +348,5 @@ function createMusic(prefs,lastPosition,storePosition) {
     if (document.hidden) {remember();track.pause();context?.suspend().catch(()=>{});}
     else start();
   });
-  return {start,volume,play,cue,remember,controller(callback) {padRumble=callback;}};
+  return {start,volume,play,cue,praise,remember,controller(callback) {padRumble=callback;}};
 }

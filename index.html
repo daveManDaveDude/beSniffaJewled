@@ -102,6 +102,7 @@
     </section>
     <div id="live" class="sr" aria-live="polite"></div>
   </main>
+  <canvas id="passage" hidden role="button" tabindex="0" aria-label="Continue to level"></canvas>
   <dialog id="dialog" aria-labelledby="heading">
     <div class="inside">
       <button id="close" aria-label="Close" class="jewelled round">×</button>
@@ -115,6 +116,7 @@
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4 17 12 5 20ZM17 4h2.5v16H17Z"/></svg>
         </button>
         <label>Sound effects<input id="sounds" type="range" min="0" max="100"></label>
+        <label>Announcer<input id="voice" type="range" min="0" max="100"></label>
         <label>Landscape
           <select id="landscape">
             <option value="auto">Every 3 levels</option>
@@ -130,23 +132,23 @@
         <button class="textButton" id="restart">New game</button>
       </section>
       <section id="guide" hidden>
-        <p>Slide a jewel or tap two neighbours. Match three of the same colour across or down.</p>
-        <ul>
-          <li><canvas width="160" height="160"></canvas><span><b>Comet</b> · Match four in a line. Clears a row or column.</span></li>
-          <li><canvas width="160" height="160"></canvas><span><b>Nova</b> · Match a T or L. Blasts a five-by-five patch.</span></li>
-          <li><canvas width="160" height="160"></canvas><span><b>Prism</b> · Match five in a line. Swap it to clear a whole colour.</span></li>
-        </ul>
-        <p><b>Swap a special with any neighbour to fire it.</b> Swap two for a bigger blast.</p>
-        <button class="textButton" id="pairs">Try the six special pairs</button>
-        <p>Each good move lights a heart. Clear pink for an extra one. <b>Light seven</b> to earn two specials.</p>
-        <p>Cascades multiply your score. A plain match at ×3 earns a comet.</p>
-        <p>Fill the meter to level up. From level 5, collect the jewel shown too. Hints are free.</p>
+        <p>Slide a jewel or tap two neighbours. Match three of one colour across or down. <b>Tap a special to preview it.</b></p>
+        <div id="jewelDemos" class="demos">
+          <button data-jewel="flame"><canvas width="160" height="160"></canvas><span><b>Flame · 4 in a line</b>Burns nearby jewels.</span></button>
+          <button data-jewel="star"><canvas width="160" height="160"></canvas><span><b>Star · T or L</b>Zaps its row and column.</span></button>
+          <button data-jewel="prism"><canvas width="160" height="160"></canvas><span><b>Hypercube · 5 in a line</b>Clears the colour you pick.</span></button>
+          <button data-jewel="supernova"><canvas width="160" height="160"></canvas><span><b>Supernova · 6+ in a line</b>Clears 3 rows and 3 columns.</span></button>
+        </div>
+        <p>Match or swap a special to fire it. Swap two specials for a bigger blast.</p>
+        <div class="tours"><button class="textButton" id="pairs">Special pairs</button><button class="textButton" id="tour">Level tunnel</button></div>
+        <p>Each good move lights a heart. Pink adds one. Seven hearts earn a pair. A plain match at ×3 earns a Comet.</p>
+        <p>Fill the bar to level up. From level 5, collect the jewel shown too.</p>
         <p class="keys keyboard">Use arrows and Space to play, H for a hint and M for sound.</p>
         <p class="keys" id="padKeys" hidden>Move with the D-pad or left stick. A selects, B cancels, X hints and Y toggles audio. Flick the right stick to swap.</p>
       </section>
       <section id="gallery" hidden>
         <p id="instructions">Choose a pair to see it in action. Your board and score stay as they are.</p>
-        <div id="examples"></div>
+        <div id="examples" class="demos"></div>
         <button id="instructionsBack" class="textButton">How to play</button>
       </section>
       <section id="note" hidden>
@@ -169,11 +171,15 @@
   <script src="src/motion.js"></script>
   <script src="src/sounds.js"></script>
   <script src="assets/crystals.js"></script>
+  <script src="assets/encore.js"></script>
   <script src="src/music.js"></script>
   <script src="src/glass.js"></script>
   <script src="src/light.js"></script>
+  <script src="src/precious.js"></script>
   <script src="src/landscape.js"></script>
+  <script src="src/pyro.js"></script>
   <script src="src/bursts.js"></script>
+  <script src="src/passage.js"></script>
   <script src="src/draw.js"></script>
   <script src="src/controller.js"></script>
   <script src="src/play.js"></script>

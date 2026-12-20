@@ -50,18 +50,16 @@ function attachController(sound,handle) {
     if (key==='back' || key==='settings' || key==='help') {dialog.close(); return;}
     if (key==='accept' && active.tagName==='BUTTON') {active.click();return;}
     if (dir===8 || dir===-8) {
-      if(!byId('guide').hidden && dialog.scrollHeight>dialog.clientHeight) {
-        const previous=dialog.scrollTop;
-        dialog.scrollTop+=Math.sign(dir)*Math.round(dialog.clientHeight*.61);
-        if(dialog.scrollTop!==previous) return;
-      }
-      options[(pos+Math.sign(dir)+options.length)%options.length]?.focus();
+      const next=options[(pos+Math.sign(dir)+options.length)%options.length];
+      next?.focus();
+      next?.scrollIntoView({block:'nearest'});
       return;
     }
     if (active.type==='checkbox' && (key==='accept' || dir)) active.click();
     else if (active.type==='range' && dir) {
       active.valueAsNumber+=Math.sign(dir)*5;
       active.dispatchEvent(new Event('input'));
+      if(active.id==='voice') active.dispatchEvent(new Event('change'));
     } else if (active.tagName==='SELECT' && (dir || key==='accept')) {
       const n=active.options.length;
       active.selectedIndex=(active.selectedIndex+(Math.sign(dir)||1)+n)%n;

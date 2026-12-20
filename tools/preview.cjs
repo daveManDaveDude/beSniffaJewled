@@ -9,14 +9,15 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const J=require('../src/game');
 const dry=process.argv.includes('--dry');
-const portrait=process.argv.includes('--pairs');
+const specials=process.argv.includes('--specials');
+const portrait=specials || process.argv.includes('--pairs');
 const fps=60, rate=48000;
 const ff=process.env.FFMPEG || 'ffmpeg';
 const seed=Number(process.env.SEED || 1412);
-const turns=Number(process.env.TURNS || 5);
+const turns=Number(process.env.TURNS || 7);
 const folder='work';
-const target=portrait?'previews/Special-pairs.mp4':'previews/beSinffaJewled.mp4';
-const base=folder+(portrait?'/pairs':'/film');
+const target=specials?'previews/Pippas-specials.mp4':portrait?'previews/Special-pairs.mp4':'previews/beSinffaJewled.mp4';
+const base=folder+(specials?'/specials':portrait?'/pairs':'/film');
 const raw=base+'.raw', video=base+'.mp4';
 
 function clockScript({seed,fps,rate,portrait}) {
@@ -138,18 +139,21 @@ async function film() {
       }
       await p.mouse.up();
     };
-    async function showPairs() {
-      // Use the same controls available to the player. No scripted gem
-      // placements, custom effects or demo commands are in the game.
+    async function showExamples() {
+      // Run the in-game examples from the help menu using touch.
       const tap=async selector=>{
         const r=await p.locator(selector).boundingBox();
         assert.ok(r);
         await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);
       };
-      await step(32);await tap('#help');await step(58);await tap('#pairs');await step(80);
-      for(const name of ['crossfire','starfall','supernova','meteor','constellation','aurora']) {
+      await step(32);await tap('#help');await step(58);
+      if(!specials) await tap('#pairs');
+      await step(80);
+      const examples=specials?['flame','star','prism','supernova','tour']:
+        ['crossfire','starfall','supernova','meteor','constellation','aurora'];
+      for(const name of examples) {
         console.log('At', (frame/fps).toFixed(2),'showing',name);
-        await tap('[data-example="'+name+'"]');
+        await tap(name==='tour'?'#tour':'[data-'+(specials?'jewel':'example')+'="'+name+'"]');
         await step(1);
         assert.ok(active);
         while(active) await step(1);
@@ -194,7 +198,7 @@ async function film() {
       await step(i===turns-1?143:w.combo?77:47);
     }
     }
-    if(portrait) await showPairs();
+    if(portrait) await showExamples();
     else await play();
     if(ffmpeg) {
       ffmpeg.stdin.end();

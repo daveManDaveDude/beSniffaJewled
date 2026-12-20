@@ -2,6 +2,7 @@
 function createBursts(c,prefs) {
   const {palette,rainbow,x,y,tau,unit,out,sin,cos,texture,glow,star,spark,flare,ring,streak}=Light;
   const waves=[];
+  const pyro=createPyro(c);
   const chips=palette.map(colour=>texture(80,k=>{
     // A translucent tetrahedron with three differently lit planes.
     const face=(points,fill)=>{
@@ -108,7 +109,7 @@ function createBursts(c,prefs) {
   function charge(e,ms) {
     const p=unit((ms-e.start)/(e.time-e.start));
     if(!p || p>=1) return;
-    const colour=e.power==='nova'?'#ff794f':e.power==='prism'?'#ca84ff':'#38caff';
+    const colour=({flame:'#ff5306',nova:'#ff794f',prism:'#ca84ff',supernova:'#ffad0f'})[e.power] || '#38caff';
     const r=36+(1-p)*(e.thin?51:106);
     glow(c,e.X,e.Y,83,colour,p);
     ring(c,e.X,e.Y,r,colour,5,p*.54);
@@ -363,6 +364,8 @@ function createBursts(c,prefs) {
         c.save();c.globalCompositeOperation='lighter'; c.lineCap='round';
         for (const e of wave.blasts) {
           if(ms<e.time) charge(e,ms);
+          else if(e.power==='flame') pyro.fire(e,(ms-e.time)/e.speed);
+          else if(e.power==='star' || e.power==='supernova') pyro.bolts(e,(ms-e.time)/e.speed);
           else if(e.radius || e.aurora) nova(e,(ms-e.time)/e.speed);
           else if (e.power==='prism') prism(e,ms);
           else comet(e,(ms-e.time)/e.speed);

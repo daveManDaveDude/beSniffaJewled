@@ -20,17 +20,17 @@ function createArt(game,prefs,sound) {
     c.shadowColor='#00011ffe';c.shadowBlur=13;c.shadowOffsetY=8;c.shadowOffsetX=180;
     c.drawImage(image,-180,0,160,160);
   }));
+  const passage=createPassage(el('passage'),sprites,sound);
   function sample(canvas,colour,power='') {
     const c=canvas.getContext('2d');
     c.clearRect(0,0,canvas.width,canvas.height); c.save();
     c.scale(canvas.width/100,canvas.height/100); c.translate(50,50);
-    if(power) socket(c,palette[colour]);
-    c.drawImage(sprites[colour],-50,-50,100,100);
+    if(power && power!=='prism') socket(c,palette[colour]);
+    if(power!=='prism') c.drawImage(sprites[colour],-50,-50,100,100);
     emblem(c,{colour,power},0,0,1,0);
     c.restore();
   }
   sample(el('heart'),0);
-  document.querySelectorAll('#guide canvas').forEach((c,i)=>sample(c,[5,0,8][i],['row','nova','prism'][i]));
 
   function resize() {
     scenery.resize();
@@ -162,7 +162,7 @@ function createArt(game,prefs,sound) {
     if(prefs.gentle) return;
     const e=event.blast;
     if (event.kind==='fire') {
-      const strength=e.aurora?1.1:e.thin||e.copied?.33:e.radius?.96:.67;
+      const strength=e.aurora || e.power==='supernova'?1.1:e.copied?.33:e.radius?.96:e.power==='star'?.82:.67;
       impulses.push({i:e.source,at:now,power:strength});
     }
     if (event.kind==='match') impulses.push({i:event.cell,at:now,power:event.special?.225:.26});
@@ -204,8 +204,9 @@ function createArt(game,prefs,sound) {
     ctx.rotate(-spin);
     ctx.globalAlpha=1;
     if (g.power) {
-      socket(ctx,palette[colour]);
-      marked.push({g,x:X,y:Y,k:size});
+      if(g.power!=='prism') socket(ctx,palette[colour]);
+      marked.push({g,x:X,y:Y,k:size,rx,ry,spin,shine});
+      if(g.power==='prism') {ctx.restore();return;}
     }
     if (real) glass.gem(g,X,Y,size,rx,ry,spin,shine,i*1.49);
     else {
@@ -445,7 +446,7 @@ function createArt(game,prefs,sound) {
     else drawIdle(t);
     if(marked.length) {
       light.save();light.beginPath();light.rect(0,0,800,800);light.clip();
-      for(const s of marked) emblem(light,s.g,s.x,s.y,s.k,t);
+      for(const s of marked) emblem(light,s.g,s.x,s.y,s.k,t,s.rx,s.ry,s.spin,s.shine);
       if (!animation && !held) {
         for (const a of marked) for(const b of marked) {
           if(!((b.x-a.x===100 && a.y===b.y) || (b.y-a.y===100 && a.x===b.x))) continue;
@@ -478,6 +479,10 @@ function createArt(game,prefs,sound) {
     requestAnimationFrame(frame);
     if(document.hidden || el('dialog').open) {prev=0;return;}
     now+=prev?Math.min(72,stamp-prev):16;prev=stamp;
+    if(passage.active()) {
+      passage.paint(now);
+      dirty=true;return;
+    }
     if(dirty || wisps.length || (!prefs.gentle && (now-lastSky>53 || now-celebration<1450))) {background(now);lastSky=now;}
     if (dirty || animation || bursts.active() || impulses.length ||
         (!prefs.gentle && (held || selection!==-1 || hint || now-lastDraw>=40))) {
@@ -491,6 +496,13 @@ function createArt(game,prefs,sound) {
   requestAnimationFrame(frame);
   return {
     sample,exchange,shatter,drop,present,shuffle,
+    crossing(level,scene,reveal) {
+      board.style.translate='';
+      wisps.length=0;impulses.length=0;bursts.clear();
+      background(now);render();
+      return passage.open(level,scene,now,prefs.gentle,reveal);
+    },
+    inPassage:passage.active,skip:passage.skip,
     hold(ms) {return animate(ms,[],(dt,t)=>drawIdle(t));},
     focus(sel,key,move) {selection=sel;cursor=key;hint=move;dirty=true;},
     hover(i) {if(hover!==i) {hover=i;dirty=true;}},

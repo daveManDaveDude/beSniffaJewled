@@ -61,6 +61,16 @@ const Jewels = (() => {
   }
 
   const isComet = power => power === 'row' || power === 'column';
+  const explosive = p => p==='nova' || p==='flame';
+  const powers=['','flame','star','supernova','row','column','nova'];
+  // Save files use "prism" for the colour-clearing jewel. Keeping that key
+  // lets a prism earned in an older game open as a new Hypercube.
+  function reward(length,cross) {
+    if(length>=6) return 'supernova';
+    if(length===5) return 'prism';
+    if(cross>=0) return 'star';
+    return 'flame';
+  }
 
   // Called AFTER a swap. A power can also fire in a gravity match, or when
   // a travelling blast reaches it. Preserve that graph for animation/audio.
@@ -72,9 +82,10 @@ const Jewels = (() => {
     for (const {cells, longest, cross} of groups(runs(board))) {
       for (const cell of cells) roots.add(cell);
       if (cells.size < 4) continue;
-      const power = longest.cells.length >= 5 ? 'prism' : cross >= 0 ? 'nova' : longest.power;
+      const power = reward(longest.cells.length,cross);
       const center = longest.cells[Math.floor(longest.cells.length / 2)];
-      const location = [cross, b, a, center, ...cells].find(i => cells.has(i) && !board[i].power);
+      const location = [cross, b, a, center, ...cells].find(i => cells.has(i) && !board[i].power)
+        ?? center;
       if (location !== undefined) {
         born.set(location, gem(power === 'prism' ? prism : board[location].colour, power));
       }
@@ -86,7 +97,7 @@ const Jewels = (() => {
     if (direct.length===2) {
       const powers = direct.map(i=>board[i].power);
       const prisms = powers.filter(p=>p==='prism').length;
-      const novas = powers.filter(p=>p==='nova').length;
+      const novas = powers.filter(explosive).length;
       if (prisms===2) combo='aurora';
       else if (prisms===1) {
         combo = novas ? 'constellation' : 'meteor';
@@ -96,7 +107,8 @@ const Jewels = (() => {
         let n=0;
         for (let i=0;i<count;i++) {
           if (board[i].colour===board[partner].colour && !board[i].power && !born.has(i)) {
-            transformed.set(i,novas?'nova':(n++%2?'column':'row'));
+            const p=board[partner].power;
+            transformed.set(i,isComet(p)?(n++%2?'column':'row'):p);
           }
         }
       } else combo = novas===2 ? 'supernova' : novas ? 'starfall' : 'crossfire';
@@ -110,16 +122,21 @@ const Jewels = (() => {
       if (paired && combo==='aurora' && source===a) continue;
       const lines = [];
       let radius = 0;
-      if (isComet(power)) {
-        if (paired && (combo==='crossfire' || combo==='starfall')) {
-          const reach = combo==='starfall' ? 1 : 0;
-          for (let k=-reach; k<=reach; k++) {
-            if (row(source)+k>=0 && row(source)+k<size) lines.push({axis:'row',index:row(source)+k});
-            if (col(source)+k>=0 && col(source)+k<size) lines.push({axis:'column',index:col(source)+k});
-          }
-        } else lines.push({axis:power,index:power==='row'?row(source):col(source)});
+      if (power==='star' || power==='supernova' ||
+          (isComet(power) && paired && ['crossfire','starfall'].includes(combo))) {
+        const reach=power==='supernova' || (paired && combo==='starfall') ? 1 : 0;
+        // At the edge, move the two outer lanes inwards so the largest
+        // reward always covers three complete rows and columns.
+        const centre=n=>Math.max(reach,Math.min(size-1-reach,n));
+        for (let k=-reach; k<=reach; k++) {
+          lines.push({axis:'row',index:centre(row(source))+k});
+          lines.push({axis:'column',index:centre(col(source))+k});
+        }
+      } else if (isComet(power)) lines.push({axis:power,index:power==='row'?row(source):col(source)});
+      if (explosive(power)) {
+        radius = paired && combo==='supernova' ? 4.6 :
+          power==='nova' || (paired && combo==='starfall') ? 2.85 : 1.42;
       }
-      if (power==='nova') radius = paired && combo==='supernova' ? 4.6 : 2.85;
       let colour;
       if (power === 'prism') {
         if (source === a || source === b) colour = board[source === a ? b : a].colour;
@@ -154,7 +171,9 @@ const Jewels = (() => {
         const result = wave(board, a, b);
         if (result) {
           let rank = result.hit.size + 3 * result.born.size + (result.combo ? 10 : 0);
-          for (const g of result.born.values()) if (g.power==='prism') rank+=8;
+          for (const g of result.born.values()) {
+            rank+=({flame:4,star:11,prism:17,supernova:45})[g.power] || 0;
+          }
           for (const cell of result.hit) if (board[cell].colour === wanted) rank += 2;
           if (!best || rank > best.rank) best = {a, b, rank};
         }
@@ -211,7 +230,7 @@ const Jewels = (() => {
     // keep their colours. Long chains revert to entirely random refills.
     const chance = (result.effects.length ? .72 : .37) * Math.max(0, (6-chain)/5);
     if (random() < chance && !runs(next).length) {
-      const choices = [];
+      const choices = [], sixes=[];
       for (const i of incoming) {
         const original = next[i];
         for (let c=0; c<colours(level); c++) {
@@ -219,6 +238,9 @@ const Jewels = (() => {
           next[i] = gem(c);
           const matches = runs(next);
           if (matches.length) {
+            // Six cannot be made with one swap on a settled board. Give
+            // a possible six priority when completing a cascade near-miss.
+            if(matches.some(line=>line.cells.length>=6)) sixes.push([i,next[i]]);
             const weight = matches.length>1 || matches[0].cells.length>3 ? 3 : 1;
             for (let k=0;k<weight;k++) choices.push([i,next[i]]);
           }
@@ -226,7 +248,8 @@ const Jewels = (() => {
         next[i] = original;
       }
       if (choices.length) {
-        const [i, piece] = choices[Math.floor(random()*choices.length)];
+        const pool=sixes.length?sixes:choices;
+        const [i, piece] = pool[Math.floor(random()*pool.length)];
         next[i] = piece;
       }
     }
@@ -263,8 +286,10 @@ const Jewels = (() => {
   // One charge per successful turn and one extra if it caught any pink
   // heart, regardless of the number of waves. Leftover charge carries over.
   const pairs = [
-    ['prism','row'],['nova','column'],['row','column'],
-    ['prism','nova'],['nova','nova'],['prism','prism']
+    ['prism','row'],['flame','star'],['star','supernova'],
+    ['prism','nova'],['nova','nova'],['prism','prism'],
+    ['nova','column'],['row','column'],['prism','flame'],
+    ['flame','flame'],['prism','star'],['prism','prism']
   ];
   function gift(state,random=Math.random) {
     if (state.hearts<7) return null;
@@ -287,7 +312,17 @@ const Jewels = (() => {
     state.gifts++;
     return {link,before};
   }
+  // Judge the complete move once, so each cascade has a single conclusion.
+  // A routine match of three is deliberately left to the instruments.
+  function praise({chain=1,count=0,fired=0,best=0,born=[],combo=''}) {
+    if(combo==='aurora' || best===64 || chain>=7 || count>=94) return 5;
+    if(born.includes('supernova') || best>=46 || fired>=6 || chain>=5 || count>=64) return 4;
+    if(best>=27 || fired>=3 || chain>=4 || count>=40) return 3;
+    if(best>=14 || born.includes('prism') || chain>=3 || fired>=2) return 2;
+    if(fired || born.includes('star') || count>=8) return 1;
+    return chain>=2 || born.length || count>=5 ? 0 : -1;
+  }
   return { size, count, row, col, adjacent, swap, colours, goal, quest,
-    runs, bestMove, fresh, shuffle, wave, settle, award, gift };
+    runs, bestMove, fresh, shuffle, wave, settle, award, gift, powers, praise };
 })();
 if (typeof module !== 'undefined') module.exports = Jewels;

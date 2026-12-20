@@ -30,8 +30,9 @@ test('a dead board shuffles to a stable playable one',()=>{
 });
 test('lines, intersections, special swaps and chained effects',()=>{
   for (const [cells,power] of [
-    [[27,28,29,30],'row'],[[13,21,29,37],'column'],
-    [[9,10,11,18,26],'nova'], [[14,22,30,29,28],'nova'], [[19,20,21,22,23],'prism']
+    [[27,28,29,30],'flame'],[[13,21,29,37],'flame'],
+    [[9,10,11,18,26],'star'], [[14,22,30,29,28],'star'], [[19,20,21,22,23],'prism'],
+    [[11,19,27,35,43,51],'supernova'],[[8,9,10,11,12,13,14,15],'supernova']
   ]) {
     const board=pattern();
     cells.forEach(i=>board[i]=gem(6));

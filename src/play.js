@@ -2,7 +2,7 @@ window.addEventListener('load', () => {
   const $ = id => document.getElementById(id);
   const J=Jewels, grid=$('grid'), dialog=$('dialog');
   const key='beSinffaJewled.v1';
-  const names=['pink heart','green emerald','yellow hexagon','red ruby','purple drop','blue sapphire','turquoise diamond','orange triangle','rainbow prism'];
+  const names=['pink heart','green emerald','yellow hexagon','red ruby','purple drop','blue sapphire','turquoise diamond','orange triangle','rainbow Hypercube'];
   let canSave=true;
   function load(name) {
     try { return JSON.parse(localStorage.getItem(key+name)); }
@@ -12,15 +12,16 @@ window.addEventListener('load', () => {
     try { localStorage.setItem(key+name,JSON.stringify(value)); }
     catch { canSave=false; }
   }
-  const prefs={music:35,sounds:76,muted:false,vibration:true,landscape:'auto',gentle:matchMedia('(prefers-reduced-motion: reduce)').matches,
+  const prefs={music:35,sounds:76,voice:78,muted:false,vibration:true,landscape:'auto',gentle:matchMedia('(prefers-reduced-motion: reduce)').matches,
     ...load('.sound')};
   const fresh = board => ({board,level:1,progress:0,score:0,collected:0,bestChain:0,hearts:0,gifts:0});
   // A first board with an optional five-heart match near the centre.
   const opening='41445510 11524454 34530523 54003004 21053553 03214120 00301053 42325214';
   function newGame() {
     const board=[...opening.replaceAll(' ','')].map(n=>({colour:Number(n),power:''}));
-    board[26].power='column';
-    board[42].power='nova';
+    board[26].power='star';
+    board[42].power='flame';
+    board[51].power='nova';
     return fresh(board);
   }
   function restore() {
@@ -28,7 +29,7 @@ window.addEventListener('load', () => {
     if (state && ['level','progress','score','collected','bestChain'].every(k=>Number.isSafeInteger(state[k]) && state[k]>=0)
       && state.level>0 && Array.isArray(state.board) && state.board.length===64
       && state.board.every(g=>g && Number.isInteger(g.colour) && g.colour>=0 && g.colour<=8 &&
-        (g.colour===8 ? g.power==='prism' : ['','row','column','nova'].includes(g.power)))
+        (g.colour===8 ? g.power==='prism' : J.powers.includes(g.power)))
       && !J.runs(state.board).length && J.bestMove(state.board)) {
       // Returning players get to see a pair on their next successful move
       // without moving any of their gems or changing the current goal.
@@ -59,7 +60,7 @@ window.addEventListener('load', () => {
   }
   function describe(i) {
     const g=game.board[i];
-    return names[g.colour]+(g.power && g.power!=='prism'?' '+g.power:'')+
+    return names[g.colour]+(g.power && g.power!=='prism'?' '+Motion.title(g.power):'')+
       ', row '+(J.row(i)+1)+', column '+(J.col(i)+1);
   }
   function focus() {
@@ -76,9 +77,11 @@ window.addEventListener('load', () => {
     hearts.title=value+' / 7 hearts. Fill the row for two neighbouring specials.';
     Array.from(hearts.children).forEach((s,i)=>s.classList.toggle('lit',i<value));
   }
+  let sceneLevel=game.level;
+  const sceneIndex=level=>prefs.landscape==='auto'?Math.floor((level-1)/3)%3:Number(prefs.landscape);
   function scenery() {
     const scenes=document.querySelectorAll('.scene');
-    const which=prefs.landscape==='auto'?Math.floor((game.level-1)/3)%scenes.length:Number(prefs.landscape);
+    const which=sceneIndex(sceneLevel);
     scenes.forEach((image,i)=>image.classList.toggle('visible',i===which));
   }
   function update() {
@@ -121,6 +124,7 @@ window.addEventListener('load', () => {
       $('live').textContent='No match. Try another pair.';
     } else {
       let pink=false;
+      const turn={combo:result.combo,count:0,fired:0,best:0,born:[]};
       game.hearts++;
       while (result) {
         if(!pink && [...result.hit].some(i=>game.board[i].colour===0)) {
@@ -128,6 +132,10 @@ window.addEventListener('load', () => {
           game.hearts++;
         }
         const points=J.award(game,result,++chain);
+        turn.count+=result.hit.size;
+        turn.best=Math.max(turn.best,result.hit.size);
+        turn.fired+=result.effects.length;
+        for (const g of result.born.values()) turn.born.push(g.power);
         await art.shatter(result,points,chain,()=>{
           update();
           if (!prefs.gentle) {
@@ -140,8 +148,9 @@ window.addEventListener('load', () => {
         });
         const next=J.settle(game.board,result,game.level,Math.random,chain);
         game.board=next.board;
-        await art.drop(next.fall,chain);
         result=J.wave(game.board);
+        if(!result) music.praise(J.praise({...turn,chain}));
+        await art.drop(next.fall,chain);
       }
       const present=J.gift(game);
       if (present) {
@@ -156,12 +165,15 @@ window.addEventListener('load', () => {
         await art.shuffle(shuffled);
         game.board=shuffled;
       }
-      if (game.level>initial) {
-        art.celebrate();
-        music.play('level');
-      }
       save('.board',game);
       music.remember();
+      if (game.level>initial) {
+        $('live').textContent='Level '+game.level+'. Press Space to continue.';
+        await art.crossing(game.level,sceneIndex(game.level),()=>{
+          sceneLevel=game.level;scenery();
+        });
+        art.celebrate();
+      }
       $('live').textContent=chain+' matches. Score '+format(game.score)+'. Level '+game.level+
         (present?'. Pair ready. Swap '+describe(present.link[0])+' with '+describe(present.link[1]):'');
     }
@@ -243,6 +255,10 @@ window.addEventListener('load', () => {
   document.addEventListener('keydown',e=>{
     if (dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
     if(e.key.toLowerCase()==='m') {$('sound').click(); return;}
+    if(art.inPassage()) {
+      if([' ','Escape','Enter'].includes(e.key)) {e.preventDefault();art.skip();}
+      return;
+    }
     if(e.key.toLowerCase()==='h') {$('hint').click(); return;}
     if(busy || drag) return;
     const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key];
@@ -260,12 +276,13 @@ window.addEventListener('load', () => {
 
   function applyPreferences() {
     document.body.classList.toggle('gentle',prefs.gentle);
-    const muted=prefs.muted || !(prefs.music || prefs.sounds);
+    const muted=prefs.muted || !(prefs.music || prefs.sounds || prefs.voice);
     $('sound').classList.toggle('muted',muted);
     const label=muted?'Unmute audio':'Mute audio';
     $('sound').setAttribute('aria-label',label);
     $('sound').title=label+' (M)';
     $('music').value=prefs.music; $('sounds').value=prefs.sounds;
+    $('voice').value=prefs.voice;
     $('landscape').value=prefs.landscape;
     scenery();
     $('gentle').checked=prefs.gentle;
@@ -279,13 +296,13 @@ window.addEventListener('load', () => {
   document.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse') music.start();},{capture:true});
   document.addEventListener('keydown',music.start,{capture:true});
   $('sound').onclick=()=>{
-    if (!(prefs.music || prefs.sounds)) {
-      prefs.music=35; prefs.sounds=76; prefs.muted=false;
+    if (!(prefs.music || prefs.sounds || prefs.voice)) {
+      prefs.music=35; prefs.sounds=76; prefs.voice=78; prefs.muted=false;
     } else prefs.muted=!prefs.muted;
     applyPreferences();
     music.play('select');
   };
-  for (const id of ['music','sounds']) {
+  for (const id of ['music','sounds','voice']) {
     $(id).oninput=e=>{
       prefs[id]=Number(e.target.value);
       prefs.muted=false;
@@ -293,11 +310,18 @@ window.addEventListener('load', () => {
     };
   }
   $('sounds').onchange=()=>music.play('hint');
+  let audition=0, auditionTimer;
+  $('voice').onchange=()=>{
+    clearTimeout(auditionTimer);
+    auditionTimer=setTimeout(()=>{
+      if(prefs.voice && dialog.open && !$('options').hidden) music.praise(audition++%6,true);
+    },180);
+  };
   $('landscape').onchange=e=>{prefs.landscape=e.target.value; applyPreferences();};
   $('gentle').onchange=e=>{prefs.gentle=e.target.checked; applyPreferences();};
   $('vibration').onchange=e=>{prefs.vibration=e.target.checked;applyPreferences();};
   function panel(name,title) {
-    if(exampleBoard) return;
+    if(exampleBoard || art.inPassage()) return;
     cancelDrag();
     for (const section of dialog.querySelectorAll('section')) section.hidden=section.id!==name;
     $('heading').textContent=title;
@@ -322,7 +346,11 @@ window.addEventListener('load', () => {
   });
   $('title').onclick=()=>panel('note','For Pippa');
   $('settings').onclick=()=>panel('options','Settings');
-  $('help').onclick=()=>panel('guide','How to play');
+  function guide() {
+    for(const button of [...$('jewelDemos').children,$('tour')]) button.disabled=busy;
+    panel('guide','How to play');
+  }
+  $('help').onclick=guide;
   // The examples use the normal swap, collision, sound and gravity code.
   // Only the renderer can see this temporary board. The player's board
   // never participates and no example can score or write a save.
@@ -335,53 +363,94 @@ window.addEventListener('load', () => {
     ['aurora','prism','prism','Clears the whole board.']
   ];
   const exampleGem=(power,i)=>({power,colour:power==='prism'?8:i+1});
+  // Fixed refills keep each demonstration repeatable. The final one uses
+  // two simultaneous vertical matches to drop six gold stones into line.
+  const lessons={
+    flame:{colour:3,seed:2080309612,make:[20,28],fire:[28,20],tier:0,
+      layout:'05512423 00334403 35043154 24331342 33515003 00545224 15103531 45354332'},
+    star:{colour:5,seed:2131645571,make:[20,28],fire:[45,46],tier:1,
+      layout:'13021121 33425012 40145142 05153535 31225504 01055352 20112042 14454543'},
+    prism:{colour:8,seed:715063972,make:[20,28],fire:[28,29],tier:2,
+      layout:'31402253 31542543 15400405 31004002 22015221 40501430 41551233 00215340'},
+    supernova:{colour:2,seed:228910269,make:[27,28],fire:[36,28],tier:4,
+      layout:'04051211 00122514 23034520 02143144 32234220 33552300 50530142 00221150'}
+  };
   function gallery() {
     $('instructions').textContent=busy?'Let the cascade finish before trying a pair.':
       'Choose a pair to see it in action. Your board and score stay as they are.';
     for (const button of $('examples').children) button.disabled=busy;
     panel('gallery','Special pairs');
   }
+  async function demonstrate([a,b],random,tier=-1) {
+    art.focus(-1,-1,{a,b});
+    music.play('pick',a,exampleBoard[a].colour);
+    await art.hold(640);
+    art.focus(-1,-1,null);
+    music.play('swap',a,b);
+    await art.exchange(a,b);
+    J.swap(exampleBoard,a,b);
+    let result=J.wave(exampleBoard,a,b),chain=0;
+    do {
+      await art.shatter(result,null,++chain);
+      const refill=J.settle(exampleBoard,result,1,random,7);
+      exampleBoard=refill.board;
+      result=tier<0?J.wave(exampleBoard):null;
+      if(!result && tier>=0) music.praise(tier,true);
+      await art.drop(refill.fall,chain);
+      if(result) await art.hold(280);
+    } while(result);
+    await art.hold(tier<0?460:860);
+  }
   async function preview(button,id,powers) {
     if(busy || exampleBoard) return;
     busy=true;
-    exampleBoard=newGame().board;
-    for(const g of exampleBoard) g.power='';
-    const a=27,b=28;
-    exampleBoard[a]=exampleGem(powers[0],0);
-    exampleBoard[b]=exampleGem(powers[1],1);
+    const lesson=powers?null:lessons[id];
+    const title=lesson?Motion.title(id):powers?Motion.names[id]:'Level tunnel';
+    exampleBoard=lesson?[...lesson.layout.replaceAll(' ','')].map(c=>({colour:Number(c),power:''})):
+      powers?newGame().board:game.board;
+    if(powers) {
+      for(const g of exampleBoard) g.power='';
+      exampleBoard[27]=exampleGem(powers[0],0);
+      exampleBoard[28]=exampleGem(powers[1],1);
+    }
     const blocked=[$('help'),$('settings'),$('hint'),$('title'),$('restart')];
     for(const item of blocked) item.disabled=true;
-    $('previewTag').querySelector('b').textContent=Motion.names[id];
+    $('previewTag').querySelector('b').textContent=title;
     $('previewTag').hidden=false;
     $('toast').classList.remove('show');
-    $('live').textContent=Motion.names[id]+' preview';
+    $('live').textContent=title+' preview';
     document.body.classList.add('previewing');
     dialog.close();
     try {
       art.reset();art.hover(-1);
-      art.focus(-1,-1,{a,b});
-      music.play('pick',a,exampleBoard[a].colour);
-      await art.hold(530);
-      art.focus(-1,-1,null);
-      music.play('swap',a,b);
-      await art.exchange(a,b);
-      J.swap(exampleBoard,a,b);
-      const result=J.wave(exampleBoard,a,b);
-      await art.shatter(result,null,1);
-      const refill=J.settle(exampleBoard,result,1);
-      exampleBoard=refill.board;
-      await art.drop(refill.fall,1);
-      await art.hold(456);
+      if(lesson) {
+        let seed=lesson.seed;
+        const random=()=>(seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296;
+        await demonstrate(lesson.make,random);
+        await demonstrate(lesson.fire,random,lesson.tier);
+      } else if(powers) {
+        const tier={crossfire:2,starfall:3,supernova:4,meteor:3,constellation:4,aurora:5};
+        await demonstrate([27,28],Math.random,tier[id]);
+      } else {
+        await art.crossing(game.level+1,sceneIndex(game.level+1),()=>{});
+      }
     } finally {
       exampleBoard=null;busy=false;
       for(const item of blocked) item.disabled=false;
       document.body.classList.remove('previewing');
       $('previewTag').hidden=true;
       art.reset();focus();art.refresh();
-      gallery();
+      if(powers) gallery();
+      else guide();
       button.focus();
     }
   }
+  for(const button of $('jewelDemos').children) {
+    const id=button.dataset.jewel;
+    art.sample(button.querySelector('canvas'),lessons[id].colour,id);
+    button.onclick=()=>preview(button,id);
+  }
+  $('tour').onclick=()=>preview($('tour'),'tour');
   for(const [id,left,right,detail] of examples) {
     const button=document.createElement('button');
     button.dataset.example=id;
@@ -412,6 +481,7 @@ window.addEventListener('load', () => {
   $('new').onclick=()=>{
     if (busy) return;
     Object.assign(game,newGame());
+    sceneLevel=game.level;
     delete game.originalLevel;
     art.reset();
     save('.board',game);
@@ -424,6 +494,10 @@ window.addEventListener('load', () => {
   $('vibrationOption').hidden=!(navigator.vibrate && navigator.maxTouchPoints);
   applyPreferences(); update(); focus();
   attachController(music,(action,delta)=>{
+    if(art.inPassage() && action!=='sound') {
+      if(action==='accept' || action==='back') art.skip();
+      return;
+    }
     if (['settings','help','sound','hint'].includes(action)) {$(action).click();return;}
     if (busy || drag) return;
     grid.focus({preventScroll:true});
