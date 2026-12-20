@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$Device,
-    [ValidateSet('gpu','baseline','hybrid')][string[]]$Modes = @('gpu','baseline','hybrid','hybrid','baseline')
+    [ValidateSet('gpu','baseline','hybrid','full')][string[]]$Modes = @('hybrid','full','full','hybrid'),
+    [switch]$BothOrders
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot\..\env.ps1"
@@ -13,6 +14,12 @@ if (!(adb.exe -s $Device shell pm path $package | Select-String '^package:')) {
 }
 $dir=Join-Path $PSScriptRoot '..\build\lab'
 New-Item -Path $dir -ItemType Directory -Force | Out-Null
+$results=@()
+if ($BothOrders) {
+    $reverse=@{hybrid='full';full='hybrid'}
+    if ($Modes -join ',' -ne 'hybrid,full,full,hybrid') {throw 'Use -BothOrders with the default modes.'}
+    $Modes += @($Modes | ForEach-Object { $reverse[$_] })
+}
 foreach ($mode in $Modes) {
     $launch=adb.exe -s $Device shell am start -S -W -n "$package/.LabActivity" --es run $mode
     if (!($launch -match 'Status: ok')) {throw "Unable to launch $mode"}
@@ -27,4 +34,9 @@ foreach ($mode in $Modes) {
     if (!($log -match 'LAB DONE') -or ($log -match 'LAB FAIL|FATAL EXCEPTION|Game line')) {
         throw "Incomplete $mode trial"
     }
+    if ($mode -ne 'gpu') { $results += "$dir\$mode-$processId.log" }
+}
+if ($results.Count) {
+    node "$PSScriptRoot\summarize.cjs" @results
+    if ($LASTEXITCODE -ne 0) { throw 'Could not validate the results.' }
 }

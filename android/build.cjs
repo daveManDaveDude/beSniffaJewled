@@ -39,6 +39,8 @@ module.exports=async function android(page,flags) {
       manifest=stage('AndroidManifest.xml');
       const labManifest=read('AndroidManifest.xml')
         .replace('besinffajewled.tv"','besinffajewled.tv.lab"')
+        .replace(/android:versionCode="\d+" android:versionName="[^"]+"/,
+          'android:versionCode="3" android:versionName="8.0.2-lab.3"')
         .replace('android:label="beSinffaJewled"','android:label="Jewels 3D Test"')
         .replace('.GameActivity','.LabActivity')
         .replace('@drawable/banner','@drawable/test_banner');

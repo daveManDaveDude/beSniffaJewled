@@ -24,7 +24,7 @@ public final class LabActivity extends GameActivity {
 
     @Override protected String gameUrl() {
         String mode = getIntent().getStringExtra("run");
-        automatic = "gpu".equals(mode) || "baseline".equals(mode) || "hybrid".equals(mode);
+        automatic = "gpu".equals(mode) || "baseline".equals(mode) || "hybrid".equals(mode) || "full".equals(mode);
         // Automatic runs have their own offline origin, separate from manual play.
         return automatic ? "https://benchmark.invalid/" + mode : super.gameUrl();
     }

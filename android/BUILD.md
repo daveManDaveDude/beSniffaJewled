@@ -57,7 +57,7 @@ The emulator script targets only the dedicated **PippaTV12** emulator on port 55
 
 ## TV rendering and performance
 
-The optional [Jewels 3D Test](lab/README.md) compares this renderer with hybrid WebGL in a separate test package. Its report includes the AE2 measurements and repeatable test commands.
+The optional [Jewels 3D Test](lab/Full-3D-vs-Hybrid.md) compares Full 3D and hybrid WebGL in a separate test package. The [earlier Canvas comparison](lab/README.md) covers the original 8.0.2 renderer.
 
 The TV draws jewels, shadows and effects on one 800 × 800 canvas. Each of the 64 cells maps to a 100 × 100 tile. The original artwork is cached with its shadow. During cascades the game reuses special emblems and score lettering, limits debris and pauses background animation. Gentle motion remains optional. The web edition retains its WebGL renderer.
 

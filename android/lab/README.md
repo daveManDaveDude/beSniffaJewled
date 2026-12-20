@@ -1,10 +1,12 @@
 # Jewels 3D Test on the Sony BRAVIA 4K AE2
 
+This report covers the first lab build. See the [Full 3D and hybrid comparison](Full-3D-vs-Hybrid.md) for the current app, Settings switch and benchmark instructions. To reproduce the original Canvas comparison in the current runner, use `-Modes baseline,hybrid,hybrid,baseline`.
+
 **WebGL used the ARM Mali-G57.** The TV ran the original jewel shader at 60 fps in isolation, even with all 64 jewels moving. In the full game, the hybrid renderer added real 3D to selected and moving jewels at almost the same frame rate as 8.0.2. These results support trying the hybrid version for its appearance. They do not establish a speed advantage.
 
 ## Try the two versions
 
-Open **Home → Apps → Jewels 3D Test**. Look for the **3D test · Hybrid** label in the upper left. Play with the normal Sony remote controls. From the top left of a fresh board, press Right four times, Down twice, OK, Down, OK. Watch the selected heart, the swap and the falling jewels. Normal play uses random refills.
+Open **Home → Apps → Jewels 3D Test**. In the current build, select **Settings → Jewel graphics → Hybrid**. Look for the **3D test · Hybrid** label in the upper left. Play with the normal Sony remote controls. From the top left of a fresh board, press Right four times, Down twice, OK, Down, OK. Watch the selected heart, the swap and the falling jewels. Normal play uses random refills.
 
 The test has its own save. To return to the existing board, open **beSinffaJewled**. The test package ends in `.tv.lab`. The original ends in `.tv`. The automatic benchmarks run on a separate offline origin within the test package and never use either play save.
 

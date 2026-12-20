@@ -18,7 +18,7 @@
   }
   async function sample(label,active,paint) {
     const gaps=[];
-    stats.frames=stats.draws=stats.max=0;
+    stats.frames=stats.draws=stats.max=stats.flat=0;
     await frame();
     const start=performance.now();
     let last=start;
@@ -33,7 +33,7 @@
     const n=gaps.length,ms=Math.round(last-start);
     log('RESULT',mode,label,'ms='+ms,'frames='+n,'fps='+(1000*n/ms).toFixed(1),
       'p95='+Math.round(gaps[Math.ceil(.95*n)-1]),'over50='+gaps.filter(x=>x>50).length,
-      'meshes='+stats.draws,'meshFrames='+stats.frames,'peak='+stats.max);
+      'meshes='+stats.draws,'meshFrames='+stats.frames,'peak='+stats.max,'flat='+stats.flat);
   }
   async function gpu() {
     requireTest(!window.tvKey,'game loop is running');
@@ -89,19 +89,20 @@
   }
 
   async function compare() {
-    requireTest(['baseline','hybrid'].includes(mode) && window.tvKey,'invalid scenario');
-    if(mode==='hybrid')requireTest(Lab.ready(),'hybrid unavailable');
+    requireTest(['baseline','hybrid','full'].includes(mode) && window.tvKey,'invalid scenario');
+    if(mode!=='baseline')requireTest(Lab.ready(),mode+' unavailable');
     const original=Jewels.settle;
     let seed;
     const refill=()=>(seed=seed*16807%2147483647)/2147483647;
     Jewels.settle=(board,result,level,random,chain)=>original(board,result,level,refill,chain);
-    title(mode==='baseline'?'8.0.2   ·   Canvas':'3D test   ·   Hybrid');
+    title(mode==='baseline'?'8.0.2   ·   Canvas':graphicsLabel());
     await wait(1500);
     for(let i=0;i<3;i++) {
       for(const heavy of [false,true]) {
         seed=1;
         $('new').click();
         await wait(450);
+        if(mode==='full')requireTest(stats.visible===64,'incomplete 3D board');
         const keys=heavy?['right','right','right','right','down','down','ok','down']:['ok','right'];
         for(const k of keys) { window.tvKey(k); await wait(130); }
         const phase=(i===0?'warmup-':'')+(heavy?'cascade':'simple')+i;
@@ -111,14 +112,38 @@
         const save=JSON.parse(localStorage.getItem('beSinffaJewled.v1.board'));
         requireTest(save.score===(heavy?860:30) && save.bestChain===(heavy?2:1),'different game outcome');
         requireTest(mode==='baseline'?stats.draws===0:stats.draws>0 && !stats.lost && Lab.ready(),'wrong renderer');
+        if(mode==='full')requireTest(stats.max===64 && stats.flat===0,'partial 3D frame');
         await wait(420);
       }
     }
     log('CHECK','scores=30,860','losses='+stats.lost);
   }
 
+  function graphicsLabel() {
+    return '3D test   ·   '+(!Lab.ready()?'2D fallback':Lab.full?'Full 3D':'Hybrid');
+  }
   if(mode==='play') {
-    window.addEventListener('load',()=>title(Lab.ready()?'3D test   ·   Hybrid':'3D test   ·   2D fallback'));
+    window.addEventListener('load',()=>{
+      const field=document.createElement('label');
+      field.textContent='Jewel graphics';
+      const select=document.createElement('select');
+      select.id='renderer';
+      select.add(new Option('Full 3D','full'));
+      select.add(new Option('Hybrid','hybrid'));
+      field.append(select);
+      $('options').prepend(field);
+      function update() {
+        select.disabled=!Lab.ready();
+        title(graphicsLabel());
+      }
+      select.onchange=()=>{
+        Lab.switchTo(select.value==='full');
+        update();
+      };
+      $('jewels').addEventListener('webglcontextlost',update);
+      $('jewels').addEventListener('webglcontextrestored',update);
+      update();
+    });
     return;
   }
   window.addEventListener('load',async ()=>{

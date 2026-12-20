@@ -24,19 +24,43 @@ async function play(browser,disabled) {
   try {
     await page.goto(game);
     await page.waitForSelector('body.ready',{timeout:10000});
-    assert.match(await page.innerText('#labLabel'),disabled?/fallback/:/Hybrid/);
+    assert.match(await page.innerText('#labLabel'),disabled?/fallback/:/Full 3D/);
     assert.equal(await save(),null);
+    if(!disabled) {
+      await page.waitForFunction(()=>Lab.stats.visible===64);
+      assert.equal(await page.isVisible('#fx'),true);
+      await page.screenshot({path:dir+'full.png'});
+      // Change mode with the remote and verify the board is untouched.
+      for(const [label,count] of [['Hybrid',0],['Full 3D',64]]) {
+        await keys('left','down','down','down','ok','down');
+        assert.equal(await page.evaluate(()=>document.activeElement.id),'renderer');
+        await keys('right','back');
+        await page.waitForFunction(n=>Lab.stats.visible===n,count);
+        assert.ok((await page.innerText('#labLabel')).endsWith(label));
+        assert.equal(await page.isVisible('#fx'),count===64);
+        assert.equal(await save(),null);
+        if(count===0) {
+          await keys('ok');
+          await page.waitForFunction(()=>Lab.stats.visible===1);
+          await keys('back');
+        }
+      }
+    }
     await keys('right','right','right','right','down','down','ok','down');
     await page.waitForTimeout(300);
     assert.equal((await stats()).draws>0,!disabled);
     if(!disabled)await page.screenshot({path:dir+'selected.png'});
     await keys('ok');
+    if(!disabled) {
+      await page.waitForTimeout(560);
+      await page.screenshot({path:dir+'full-cascade.png'});
+    }
     await page.waitForSelector('#hint:enabled',{timeout:24000});
     const state=await save();
     assert.ok(state.score>=440);
     const log=await stats();
     assert.equal(log.lost,0);
-    if(!disabled)assert.ok(log.max>1);
+    if(!disabled)assert.equal(log.max,64);
     await page.reload();
     await page.waitForSelector('body.ready');
     assert.deepEqual(await save(),state);
@@ -45,12 +69,13 @@ async function play(browser,disabled) {
       await page.waitForTimeout(200);
       await page.evaluate(()=>document.getElementById('jewels').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
       await page.waitForFunction(()=>Lab.stats.lost===1);
+      assert.match(await page.innerText('#labLabel'),/fallback/);
       await keys('back','right');
       assert.match(await page.innerText('#live'),/column 2/);
       assert.deepEqual(await save(),state);
     }
     assert.deepEqual(errors,[]);
-    console.log(disabled?'Canvas fallback passed':'Hybrid play, save, resume, and context loss passed',log);
+    console.log(disabled?'Canvas fallback passed':'Full 3D, hybrid switching, save, resume, and context loss passed',log);
   } finally {if(errors.length)console.error(errors);await page.close();}
 }
 (async()=>{
