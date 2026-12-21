@@ -123,13 +123,19 @@ async function exercise(p,base){
   await p.tap('#return');
   const {a,b}=J.hint(await read(p));
   await tapCell(p,a);await tapCell(p,b);await p.waitForSelector('#hint:disabled');await ready(p);
+  const best=(await read(p)).score.toLocaleString('en-GB');
+  assert.notEqual(best,row[3]);
+  assert.equal(await p.textContent('#topScore'),row[3]);
   await p.context().setOffline(false);
-  await p.tap('#score');await p.waitForSelector('#publishScore:enabled');await p.tap('#publishScore');
-  await p.waitForFunction(()=>document.getElementById('scoreStatus').textContent.includes('Posted at'));
+  await p.waitForFunction(best=>document.getElementById('topScore').textContent===best,best);
+  assert.equal(await p.textContent('#topName'),'Silver Fox');
+  assert.ok(!await p.isVisible('#dialog'));
+  await p.tap('#score');await p.waitForSelector('#leaderRows .mine');
+  assert.ok(await p.isDisabled('#publishScore'));
   assert.equal(await p.locator('#leaderRows tr').count(),1);
   assert.equal(await p.locator('#leaderRows td').last().innerText(),(await read(p)).score.toLocaleString('en-GB'));
   assert.equal(await p.textContent('#topScore'),(await read(p)).score.toLocaleString('en-GB'));
-  console.log('All landscapes, public submission, offline play, name memory and score improvement passed.');
+  console.log('All landscapes, posting, rename, offline play and automatic catch-up passed.');
 }
 async function remote(browser,base,errors){
   const origin='https://appassets.androidplatform.net/index.html';
@@ -231,6 +237,14 @@ async function remote(browser,base,errors){
     await p.tap('#scores');await p.waitForSelector('#leaderRows td');
     assert.equal(await p.inputValue('#nickname'),'Silver Fox');
     assert.equal(await p.isVisible('#removeScore'),false);
+    await p.tap('#return');
+    const move=J.hint(fresh);
+    await tapCell(p,move.a);await tapCell(p,move.b);
+    await p.waitForSelector('#hint:disabled');await ready(p);
+    assert.equal((await read(p)).scoreKey,undefined);
+    await p.tap('#scores');await p.waitForSelector('#leaderRows td');
+    assert.equal(await p.locator('#leaderRows tr').count(),1,'A remembered nickname cannot start sharing');
+    assert.equal(await p.locator('#leaderRows td').nth(1).innerText(),'Cat');
     assert.deepEqual(errors,[]);
     console.log('Removing only this entry, new game and retained nickname passed.');
   } finally {await browser.close();server.close();}

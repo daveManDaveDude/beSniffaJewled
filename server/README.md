@@ -6,9 +6,10 @@ The public game uses a Cloudflare Worker and a D1 database. All boards, sound pr
 
 - `GET /api/scores` returns the top ten entries by descending score. Earlier dates break ties, followed by insertion order.
 - `POST /api/scores` accepts a JSON name, score and private per-game key. The client generates a fresh key on the first submission of each game. The public list contains only names, dates and points. Retrying an unchanged submission keeps the original timestamp. Lower scores cannot replace a best.
+- After a successful post, the game sends `improve: true` with the key and the latest completed turn’s score. This raises an existing score and updates its UTC date. A delayed request cannot rename a player, lower a score or recreate a withdrawn entry.
 - Submitting the current game's key and `remove: true` removes just that game's entry. The client asks for confirmation first. The database keeps a digest of the key. The key itself stays out of the public list and URLs.
 - The service accepts bounded submissions, validates names and integer scores, and limits bursts of new entries. The score is supplied by the game. This is a casual leaderboard with no identity check or server replay of turns.
-- Both hosted routes use the same origin and API. The signed TV app and standalone file use the published HTTPS endpoint. The game reads the target on startup, return, reconnect and new games. During play it checks again on the first completed turn after a minute. The first entry’s nickname and score are saved together for offline display, separately from the local player’s nickname. The service worker never caches API responses. A failed upload can be retried manually.
+- Both hosted routes use the same origin and API. The signed TV app and standalone file use the published HTTPS endpoint. The game reads the target on startup, return, reconnect and new games. During play it checks again on the first completed turn after a minute. The first entry’s nickname and score are saved together for offline display, separately from the local player’s nickname. The service worker never caches API responses. Retry failed first posts manually. Posted games catch up automatically when you reconnect or resume.
 
 ## Local checks
 

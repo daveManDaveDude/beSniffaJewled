@@ -18,7 +18,7 @@ The [Windows development guide](android/BUILD.md) covers setup, release signing,
 
 ## Where to start
 
-[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.3.1**.
+[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.3.2**.
 
 Every new game deals a random board with a Star, a Flame and a Nova. There is always a way to set off a chain. Tap **Hint** to find a swap, or choose your own. The game saves the layout before the first move.
 
@@ -120,15 +120,17 @@ Choose the wand and a power, then a plain gem. A blue square suggests a place to
 
 The trophy shows the leading player’s nickname and the highest score posted across all devices. The larger number below is yours. Offline, the trophy keeps the last known name and score. A dash means there is no record available yet.
 
-Beat the number beside the trophy and the fireworks start after the last cascade. A tie or improving a lead you already hold in this game won’t trigger another show. Tap the screen or press Space, OK or Back to skip the animation. **Gentle motion** keeps the trophy still. **Classic** has its own deadpan announcement.
+Beat the number beside the trophy with an unposted score and the fireworks start after the last cascade. Ties don’t count. Tap the screen or press Space, OK or Back to skip the animation. **Gentle motion** keeps the trophy still. **Classic** has its own deadpan announcement.
 
 After the show, enter a nickname and press **Done** or **Enter**. The game posts your name, score and date to the public leaderboard and shows your rank. Choose **Not now** or press **Back** on TV to keep playing without posting. You can still post from the trophy later. **? → Fireworks** is a practice show with no name prompt.
 
-Select the trophy, enter a nickname and choose **Post score**. The table shows the ten best posted games. Each entry shows a name, the server date in UTC and a score. **Update** replaces the entry for that game with a higher score or an edited nickname. **Remove mine** lets you withdraw the current game's entry before starting over.
+You can also select the trophy, enter a nickname and choose **Post score**. The table shows the ten best posted games. Each entry shows a name, the server date in UTC and a score.
+
+Once posted, the same entry updates automatically after each scoring turn, including when you resume a saved game. Even if someone takes the lead and you win it back, there’s no repeat announcement, fireworks or name prompt. Use **Update** to change your nickname. **Remove mine** withdraws this game’s entry and stops its updates.
 
 Posting is optional and public. The last name is remembered on that device. A private random key saved with the board lets the same game update or remove its entry. Starting over or clearing the save loses that key. The board stays on the device. Scores use the honour system. The server checks the format and keeps the best score for the game, but does not replay every move.
 
-You can keep playing offline. Reconnect and choose **Post score** or **Update** to share the result. There are no automatic uploads.
+You can keep playing offline. A posted game catches up when you reconnect or reopen it. Reconnect before starting over if you want to share the final score. Each new game waits for you to post again.
 
 ## Saving and the web edition
 

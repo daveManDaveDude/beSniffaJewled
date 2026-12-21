@@ -1,5 +1,5 @@
-// Read the public target without blocking play. Only an explicit action
-// sends the player's name or score, even on a shared TV.
+// Only a successful post links a game to a public entry. The remembered
+// nickname alone never opts a new player into sharing on a shared device.
 function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   const $=id=>document.getElementById(id);
   const name=$('nickname'),status=$('scoreStatus'),post=$('publishScore'),remove=$('removeScore');
@@ -8,7 +8,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   const fmt=value=>value.toLocaleString('en-GB');
   let info=load('.scores')||{},list=[],page=0,pending=null,confirming=false;
   let prompt=null;
-  let lastCheck=0;
+  let lastCheck=0,settledScore=game.score,retry;
   function showTop(points,holder='') {
     const label=Number.isSafeInteger(points) && points>0?fmt(points):'—';
     const leader=label!=='—' && typeof holder==='string'?holder:'';
@@ -17,10 +17,20 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     $('scores').classList.toggle('long',label.length>9 || leader.length+label.length>16);
     $('scores').title=label==='—'?'High scores (S)':[leader || 'Top score',label,'High scores (S)'].join(' · ');
   }
-  function refresh() {
-    if(navigator.onLine!==false && !document.hidden && !$('dialog').open) sync();
-  }
   const mine=()=>game.scoreKey && info.key===game.scoreKey?info.entry:null;
+  function hasImproved() {
+    const entry=mine();
+    return entry && settledScore>entry.score;
+  }
+  function improve() {
+    if(!hasImproved() || pending?.writing || navigator.onLine===false || document.hidden) return;
+    if(confirming && dialog.open && !$('hall').hidden) return;
+    sync({key:game.scoreKey,score:settledScore,improve:true});
+  }
+  function refresh() {
+    if(hasImproved()) improve();
+    else if(navigator.onLine!==false && !document.hidden && !dialog.open) sync();
+  }
   function actions() {
     const entry=mine();
     const unchanged=entry && entry.score>=game.score && entry.name===name.value.trim();
@@ -71,19 +81,20 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     if(pending && (!body || pending.writing)) return;
     const job={writing:!!body};
     lastCheck=Date.now();
+    if(body) clearTimeout(retry);
     pending=job;confirming=false;actions();
-    status.textContent=body?(body.remove?'Removing…':'Posting…'):'Checking scores…';
+    status.textContent=body?(body.remove?'Removing…':body.improve?'Updating…':'Posting…'):'Checking scores…';
     try {
       const result=await request(body);
       if(pending!==job) return;
       if(body) {
-        if(body.remove && result.removed) {
+        if(result.removed) {
           info={name:info.name};
           status.textContent='Score removed.';
         } else if(result.mine) {
           info={key:body.key,name:result.mine.name,entry:result.mine};
           status.textContent='Posted at #'+result.mine.rank+' · '+fmt(result.mine.score)+' points';
-          music.play('gift');
+          if(!body.improve) music.play('gift');
         } else throw new Error();
       } else if(!result.scores.length) status.textContent='Be the first to post a score.';
       else if(!game.score) status.textContent='Play a move to earn a score.';
@@ -102,6 +113,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
       return result.mine;
     } catch(error) {
       if(pending!==job) return;
+      if(body?.improve) retry=setTimeout(improve,30000);
       if(!body) {list=[];render();}
       status.textContent=/^(Lots of scores|Use 1|Play a move|The high scores)/.test(error.message)?error.message:
         'Can’t reach high scores. Please try again online.';
@@ -109,6 +121,9 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
       if(pending===job) {
         pending=null;actions();
         if(tv && !$('hall').hidden && dialog.open && document.activeElement===document.body) $('close').focus();
+        // More moves may have finished during the write. Send just the
+        // latest complete turn, even if another cascade is already running.
+        if(body && settledScore>body.score) improve();
       }
     }
   }
@@ -181,7 +196,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   const keys=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Space','Erase','Done'];
   const pad=$('namePad'),letters=$('letters');
   let typed='',active=0,replace=false;
-  const notice='Done adds your name, score and date to the public leaderboard.';
+  const notice='Done shares your name, score and date publicly. Your score updates as you play.';
   function askName() {
     // Stay inside the completed turn until the player finishes or skips.
     // This also defers a simultaneous level transition or Game Over.
@@ -266,15 +281,20 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   refresh();
   document.addEventListener('visibilitychange',refresh);
   window.addEventListener('online',refresh);
-  // Compare one settled turn with the public target. Passing the score a
-  // player just posted for this same board isn't taking the lead again.
+  // Once posted, this game stays quiet even if a rival takes the lead
+  // and the player wins it back.
   function beaten(before) {
-    const {top,topName}=info,entry=mine();
-    if(!Number.isSafeInteger(top) || top<=0 || before>top || game.score<=top) return 0;
-    if(entry?.score===top && entry.name===topName && entry.rank===1) return 0;
+    const {top}=info;
+    if(mine() || !Number.isSafeInteger(top) || top<=0 || before>top || game.score<=top) return 0;
     return top;
   }
-  return {posted:()=>!!mine(),refresh,beaten,askName,afterTurn(){
-    if(Date.now()-lastCheck>=60000) refresh();
+  return {posted:()=>!!mine(),beaten,askName,reset(){
+    clearTimeout(retry);
+    pending=null;confirming=false;
+    settledScore=game.score;
+    refresh();
+  },afterTurn(){
+    settledScore=game.score;
+    if(hasImproved() || Date.now()-lastCheck>=60000) refresh();
   }};
 }

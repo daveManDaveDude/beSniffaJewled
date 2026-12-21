@@ -43,6 +43,25 @@ test('one best per run, independent names, ordered by score with date supplied b
   assert.equal(removed.result.scores[0].score,13000);
   assert.equal(removed.result.removed,true);
 });
+test('quiet updates only improve a posted game and never rename or revive it',async t=>{
+  const {call,env}=await setup(t);
+  const update={key:key(1),improve:true,score:240};
+  assert.deepEqual((await call(update)).result,{scores:[],removed:true});
+  await call({key:key(2),name:'Rival',score:180});
+  await call({key:key(1),name:'Moon',score:120});
+  env.DB.prepare("UPDATE high_scores SET posted='2025-01-01T00:00:00Z' WHERE name='Moon'").all();
+  const {mine,scores}=(await call({...update,name:'Old nickname'})).result;
+  assert.equal(mine.rank,1);
+  assert.equal(mine.name,'Moon');
+  assert.equal(mine.score,240);
+  assert.ok(Math.abs(Date.parse(mine.date)-Date.now())<10000);
+  assert.deepEqual(scores.map(row=>row.name),['Moon','Rival']);
+  assert.deepEqual((await call({...update,score:120})).result.mine,mine);
+  assert.deepEqual((await call(update)).result.mine,mine);
+  assert.equal((await call({...update,score:241})).status,400);
+  await call({key:key(1),remove:true});
+  assert.deepEqual((await call(update)).result,{scores:scores.slice(1),removed:true});
+});
 test('invalid entries cannot post, API answers the TV and never caches scores',async t=>{
   const {call,env}=await setup(t);
   const data={key:key(5),name:"O'Neil",score:100};

@@ -39,13 +39,16 @@ async function main() {
     const low=await post({key,name:'Player',score:460});
     assert.equal(low.mine.rank,1);
     await post({key:key.replace('a','b'),name:'Another',score:1900});
-    await post({key,name:'Player',score:2220});
+    const best=await post({key,improve:true,score:2220});
+    assert.equal(best.mine.rank,1);
+    assert.deepEqual((await post({key,improve:true,score:510})).mine,best.mine);
     const {scores}=await (await send('/api/scores')).json();
     assert.equal(scores.length,2);assert.equal(scores[0].score,2220);
     assert.equal(scores[0].name,'Player');assert.ok(scores[0].date.endsWith('Z'));
     const after=await post({key,remove:true});
     assert.equal(after.scores.length,1);
     assert.equal(after.scores[0].name,'Another');
+    assert.deepEqual(await post({key,improve:true,score:3330}),after);
     console.log('Cloudflare runtime, both entry points, assets, D1 migration, ranking, updates, TV origin and removal passed.');
   } finally {
     await runtime.dispose();

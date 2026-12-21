@@ -455,7 +455,7 @@ window.addEventListener('load', () => {
     $('return').textContent=position.over?
       (name==='results'?'View board':name==='hall' || name==='confirm'?'Back to results':'Back to board'):
       name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 10.3.1'];
+    const details=[$('track').title,'Version 10.3.2'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');
@@ -656,7 +656,7 @@ window.addEventListener('load', () => {
     selected=-1; cursor=0; hint=null;
     $('toast').classList.remove('show');
     update(); focus(); music.play('level'); dialog.close();
-    scores.refresh();
+    scores.reset();
   };
   $('close').onclick=()=>dialog.close();
   $('return').onclick=()=>{

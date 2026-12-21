@@ -1,6 +1,6 @@
 # Rotunda's Rush on the Sony TVs
 
-**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 10.3.1). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
+**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 10.3.2). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
 
 ## Open Settings or start a new game
 
@@ -77,11 +77,13 @@ Every new game deals a different layout. From the top left, press **Left → OK*
 
 Press Back and choose **Power-ups**, or move Left past the first column and Right from Hint to the **wand**. It shows your level goal and starlight. Choose a power, then use the arrows and OK to turn a plain jewel into a special. Back cancels for free.
 
-Select the **trophy** to open High scores. Choose the name field with OK and use the on-screen letters. Choose **Done** and then **Post score**. This shares your chosen name, date and score publicly. **Update** improves the same entry. **Remove mine** withdraws it before you start a new game.
+Select the **trophy** to open High scores. Choose the name field with OK and use the on-screen letters. Choose **Done** and then **Post score**. This shares your chosen name, date and score publicly. **Update** lets you change your name. **Remove mine** withdraws the entry and stops automatic updates.
 
 The trophy above your score shows the leading player’s nickname and the best posted score across all devices. Both refresh during play and stay visible offline after the first successful check. A dash means there is no record yet. You can play offline and post when connected again.
 
 Beat the displayed record for fireworks and a special announcement after the last cascade. Press **OK** or **Back** to skip the animation. The letter pad opens automatically. Select letters with the arrows and **OK**. If a name is highlighted, the first letter replaces it. Choose **Done** to post your name, score and date publicly in one step. Press **Back** at the letter pad to skip posting. If the network fails, choose **Done** again when connected or post later from the trophy.
+
+Once you’ve posted, your score updates automatically after each turn. You won’t see more fireworks or name prompts for that entry, even if you regain the lead. You can resume on this TV or reconnect after playing offline. Starting a new game leaves the old entry as posted and waits for a new player to post.
 
 To try the show, open **How to play** and select **Fireworks** beside **Level tunnel**. The preview leaves your board and score alone and skips the name prompt.
 

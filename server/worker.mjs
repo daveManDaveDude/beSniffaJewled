@@ -8,6 +8,10 @@ const upsert=`INSERT INTO high_scores(run,name,score)
   ON CONFLICT(run) DO UPDATE SET score=excluded.score,name=excluded.name,
     posted=CASE WHEN excluded.score>score THEN excluded.posted ELSE posted END
   WHERE excluded.score>=score`;
+// A background update can only raise an existing score. Even a delayed
+// request cannot recreate a withdrawn entry or overwrite a newer nickname.
+const improve=`UPDATE high_scores SET score=?2,posted=strftime('%Y-%m-%dT%H:%M:%SZ','now')
+  WHERE run=?1 AND score<?2`;
 const placement=`SELECT entry.name,entry.score,entry.posted AS date,
   1+(SELECT count(*) FROM high_scores AS rival WHERE rival.score>entry.score OR
     (rival.score=entry.score AND (rival.posted<entry.posted OR
@@ -60,16 +64,18 @@ async function scores(request,db) {
       return reply({scores:list.results,removed:true});
     }
     const name=typeof body.name==='string'?body.name.normalize('NFC').trim().replace(/ +/g,' '):'';
-    if(!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .'’_-]{0,15}$/u.test(name)) {
+    if(body.improve!==true && !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .'’_-]{0,15}$/u.test(name)) {
       return reply({error:'Use 1–16 characters, starting with a letter or number.'},400);
     }
     const score=body.score;
     if(!Number.isSafeInteger(score) || score<30 || score>999999999990 || score%10!==0) {
       return reply({error:'Play a move to earn a valid score.'},400);
     }
-    const [,place,list]=await db.batch([db.prepare(upsert).bind(run,name,score),
+    const write=body.improve===true?db.prepare(improve).bind(run,score):db.prepare(upsert).bind(run,name,score);
+    const [,place,list]=await db.batch([write,
       db.prepare(placement).bind(run),db.prepare(leaders)]);
     const mine=place.results[0];
+    if(!mine && body.improve===true) return reply({scores:list.results,removed:true});
     if(!mine) return reply({error:'Lots of scores just arrived. Try again in a minute.'},429);
     return reply({scores:list.results,mine});
   } catch {

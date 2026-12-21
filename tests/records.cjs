@@ -23,7 +23,7 @@ async function check(browser,tv,base) {
   const leaders=async()=> (await (await fetch(endpoint)).json()).scores;
   await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({name:entry.name,score:entry.score,key})});
-  let loseReply=false;
+  let loseReply=false,holdReply;
   p.on('pageerror',e=>errors.push(e.stack));
   const html=tv && (process.argv.includes('--preview')?fs.readFileSync('android/build/assets/index.html'):
     execFileSync('tar',['-xOf','android/build/beSinffaJewled-TV.apk','assets/index.html'],{maxBuffer:64*1024*1024}));
@@ -35,6 +35,7 @@ async function check(browser,tv,base) {
       const res=await fetch(endpoint,{method:req.method(),body:req.postData(),
         headers:{Origin:tv?'https://appassets.androidplatform.net':base,'Content-Type':'application/json'}});
       if(loseReply && req.method()==='POST') {loseReply=false;return r.abort();}
+      if(holdReply && req.method()==='POST') await holdReply;
       return r.fulfill({status:res.status,headers:Object.fromEntries(res.headers.entries()),body:await res.text()});
     }
     if(!tv && req.url().startsWith(base+'/')) return r.continue();
@@ -68,14 +69,14 @@ async function check(browser,tv,base) {
   const ready=()=>p.waitForSelector('#hint:enabled');
   const show=()=>p.waitForSelector('#passage[aria-label^="New high score!"]:visible');
   const prompt=()=>p.waitForSelector('#dialog[data-view="record"]:visible');
-  const load=async (state={},sound={},own=false)=>{
+  const load=async (state={},sound={})=>{
     await p.evaluate(([root,game,sound,info])=>{
       sessionStorage.seed=game.level===17?2083563088:1;
       localStorage.setItem(root+'.board',JSON.stringify(game));
       localStorage.setItem(root+'.scores',JSON.stringify(info));
       localStorage.setItem(root+'.sound',JSON.stringify(sound));
       localStorage.removeItem(root+'.crew');
-    },[root,{...deal,...state},sound,{top:entry.score,topName:entry.name,...(own?{key,entry}:{})}]);
+    },[root,{...deal,...state},sound,{top:entry.score,topName:entry.name}]);
     await p.reload();await ready();
     assert.equal(await p.innerText('#topScore'),'75,460');
   };
@@ -155,8 +156,8 @@ async function check(browser,tv,base) {
     await snap('result');
     console.log('Remote preview, skip, mute and record before results passed');
   } else {
-    for(const [state,own] of [[{score:74600},false],[{score:75500},false],[{score:75460,scoreKey:key},true]]) {
-      await load(state,{},own);await move();await ready();
+    for(const score of [74600,75500]) {
+      await load({score});await move();await ready();
       assert.deepEqual(await p.evaluate(()=>cues),[]);
     }
     await load({score:75460,progress:J.goal(1)-10},{cast:'classic',gentle:true});
@@ -187,7 +188,7 @@ async function check(browser,tv,base) {
     assert.equal(await p.innerText('#topName'),'Pink Moon');
     await snap('posted');
     assert.equal((await read()).level,2);
-    console.log('Tie, already ahead, own posted record, Classic, gentle motion and level crossing passed');
+    console.log('Tie, already ahead, Classic, gentle motion and level crossing passed');
     await p.tap('#settings');await p.press('#voice','Home');await p.uncheck('#gentle');await p.tap('#return');
     const beforePreview=await read();
     await p.evaluate(()=>{cues.length=0;});
@@ -204,6 +205,55 @@ async function check(browser,tv,base) {
     assert.equal(await p.evaluate(k=>localStorage.getItem(k+'.crew'),root),null);
     assert.deepEqual(await read(),beforePreview);
     assert.equal(posts.length,2);
+  }
+  // Resume with the same posted game and a repeatable two-wave move.
+  // Test retaking the lead, then extending it, on both input methods.
+  const posted=posts[0],count=posts.length;
+  await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name:'Rival',score:posted.score+100,key:'b'.repeat(32)})});
+  for(let i=1;i<=2;i++) {
+    const {score,scoreKey}=await read();
+    assert.equal(scoreKey,posted.key);
+    await p.evaluate(([root,game])=>{
+      sessionStorage.seed=1;
+      localStorage.setItem(root+'.board',JSON.stringify(game));
+      localStorage.setItem(root+'.sound','{}');
+    },[root,{...deal,score,scoreKey}]);
+    await p.reload();await ready();
+    if(i===1) await p.waitForFunction(()=>document.getElementById('topName').textContent==='Rival');
+    await move();await ready();
+    const best=score+860;
+    await p.waitForFunction(s=>document.getElementById('topScore').textContent===s,best.toLocaleString('en-GB'));
+    assert.equal(posts.length,count+i,'One update for all waves');
+    assert.deepEqual(posts.at(-1),{key:posted.key,score:best,improve:true});
+    assert.equal(await p.innerText('#topName'),posted.name);
+    assert.deepEqual(await p.evaluate(()=>cues),[]);
+    assert.ok(!await p.isVisible('#dialog') && !await p.isVisible('#passage'));
+    const table=await leaders();
+    assert.equal(table.length,3);
+    assert.equal(table[0].name,posted.name);
+    assert.equal(table[0].score,best);
+  }
+  console.log(tv?'TV':'Phone','resumed, reclaimed and extended the lead silently on one entry.');
+  if(!tv) {
+    // An offline saved turn needs to catch up on launch. Hold its reply
+    // until the next full turn finishes to test overlapping improvements.
+    const baseScore=(await read()).score+30;
+    await p.evaluate(([root,game])=>localStorage.setItem(root+'.board',JSON.stringify(game)),
+      [root,{...deal,score:baseScore,scoreKey:posted.key}]);
+    let release;
+    holdReply=new Promise(resolve=>{release=resolve;});
+    const sent=p.waitForRequest(r=>r.method()==='POST');
+    await p.reload();await ready();await sent;
+    assert.equal(posts.at(-1).score,baseScore);
+    await move();await ready();
+    assert.equal(posts.length,count+3,'Second turn plays without starting a parallel write');
+    release();
+    await p.waitForFunction(s=>document.getElementById('topScore').textContent===s,(baseScore+860).toLocaleString('en-GB'));
+    assert.equal(posts.length,count+4);
+    assert.equal((await leaders())[0].score,baseScore+860);
+    assert.deepEqual(await p.evaluate(()=>cues),[]);
+    console.log('Slow reconnect did not block play or lose the next turn.');
   }
   assert.deepEqual(errors,[]);
   await p.close();
