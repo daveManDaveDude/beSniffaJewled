@@ -31,6 +31,12 @@ const manifest=get('game.webmanifest');
 files.set('/'+url,manifest);
 const install=JSON.parse(manifest.toString());
 assert.equal(install.display,'standalone');
+assert.equal(install.name,"Rotunda's Rush");
+assert.equal(install.short_name,install.name);
+for(const page of [html,personal]){
+  assert.ok(page.toString().includes("<title>Rotunda's Rush</title>"));
+  assert.ok(page.toString().includes("alt=\"Rotunda's Rush\""));
+}
 for(const icon of install.icons) {
   assert.match(icon.src,/^assets\/app-(192|512)\.png\?v=[\da-f]+$/);
   files.set('/'+icon.src,get(icon.src.split('?')[0]));
@@ -120,7 +126,7 @@ async function test() {
     assert.equal(opening.board[42].power,'flame');
     assert.equal(await p.innerText('#toast'),'Welcome, Pipsniff!');
     await p.locator('#settings').tap();
-    assert.match(await p.innerText('.summary'),/Version 8\.0\.3/);
+    assert.match(await p.innerText('.summary'),/Version 9\.0\.0/);
     assert.equal(await p.inputValue('#renderer'),backend?'hybrid':'full');
     if(backend) await p.selectOption('#renderer','full');
     assert.equal(await p.locator('#gentle').isChecked(),false);

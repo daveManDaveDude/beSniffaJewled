@@ -63,11 +63,12 @@ async function run(){
     assert.equal(await page.locator('#jewelDemos button').count(),4);
     await page.locator('#return').tap();
     await page.locator('#settings').tap();
-    assert.match(await page.innerText('.summary'),/Version 8/);
+    assert.match(await page.innerText('.summary'),/Version 9\.0\.0/);
+    assert.equal(await page.title(),"Rotunda's Rush");
     assert.equal(await page.inputValue('#cast'),'crew');
-    assert.equal(await page.evaluate(()=>Object.values(QUIPS).flat().length),96);
+    assert.equal(await page.evaluate(()=>Object.values(QUIPS).flat().length),128);
     assert.ok(await page.locator('#voice').isVisible());
-    console.log('Updated with old tab open, fresh board and Version 8 voices available');
+    console.log('Updated with old tab open, fresh board and Version 9.0.0 voices available');
     release=2;
     await page.evaluate(()=>window.dispatchEvent(new Event('online')));
     await page.waitForFunction(async()=>(await caches.keys()).some(key=>key.endsWith(':next-build')) &&

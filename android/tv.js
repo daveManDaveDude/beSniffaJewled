@@ -1,8 +1,9 @@
-// The packaged WebView intercepts these two records without showing a dialog.
+// The packaged WebView intercepts these records without showing a dialog.
 // Keep the existing origin and storage keys for upgrades from 8.0.2.
 const tvStorage=(()=>{
   const native=navigator.userAgent.endsWith(' PippaTV/1');
-  const mirrored=key=>native && (key==='beSinffaJewled.v1.board' || key==='beSinffaJewled.v1.sound');
+  const mirrored=key=>native && (key==='beSinffaJewled.v1.board' || key==='beSinffaJewled.v1.sound' ||
+    key==='beSinffaJewled.v1.crew');
   return {
     getItem(key) {
       if(!mirrored(key)) return localStorage.getItem(key);

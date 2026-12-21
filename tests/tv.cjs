@@ -14,7 +14,7 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
   const records=new Map();
   if(native) p.on('dialog',async dialog=>{
     const key=dialog.message(), value=dialog.defaultValue();
-    assert.ok(['beSinffaJewled.v1.sound','beSinffaJewled.v1.board'].includes(key));
+    assert.ok(['beSinffaJewled.v1.sound','beSinffaJewled.v1.board','beSinffaJewled.v1.crew'].includes(key));
     if(value) records.set(key,value);
     await dialog.accept(value?'saved':records.get(key) || '');
   });
@@ -45,6 +45,8 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
   };
   try {
     await go();
+    assert.equal(await p.title(),"Rotunda's Rush");
+    assert.equal(await p.getAttribute('#title img','alt'),"Rotunda's Rush");
     assert.match(await live(),/row 1, column 1/);
     const board=await p.evaluate(()=>{
       const grid=document.getElementById('grid');
@@ -93,7 +95,7 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
     await keys('left','down','down','down','ok','down');
     assert.equal(await p.isVisible('#vibrationOption'),false);
     assert.equal(await p.isVisible('#fullscreen'),false);
-    assert.match(await p.innerText('.summary'),/Version 8\.0\.3/);
+    assert.match(await p.innerText('.summary'),/Version 9\.0\.0/);
     if(!noGL) {
       assert.equal(await focus(),'renderer');
       await keys('right');
@@ -119,6 +121,8 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
     assert.equal(await read(),null);
     await keys('left','up','ok');
     assert.ok(await p.isVisible('#note'));
+    assert.equal(await p.textContent('#presentation'),"beSniffaJewled presents Rotunda's Rush");
+    await snap('credit');
     await keys('back','left','ok');
     assert.match(await live(),/row 3, column 5/);
     await keys('back','up','up','left','left','left','left');
@@ -145,15 +149,21 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
     await p.waitForSelector('#hint:enabled',{timeout:25000});
     const saved=await read();
     assert.ok(saved.score>=440);
+    const crewKey='beSinffaJewled.v1.crew';
+    const crew=native && JSON.parse(records.get(crewKey));
+    if(native) assert.ok(crew.length>0,'The first cascade should save the crew reaction');
     if(deviceScaleFactor===2) {
       assert.equal(saved.score,860);
       assert.equal(saved.bestChain,2);
     }
-    // Simulate the first 8.0.3 launch with just a legacy WebView save.
+    // Simulate an update with just a legacy WebView save.
     if(native) records.clear();
     await go();
     assert.deepEqual(await read(),saved);
-    if(native) assert.deepEqual(JSON.parse(records.get('beSinffaJewled.v1.board')),saved);
+    if(native) {
+      assert.deepEqual(JSON.parse(records.get('beSinffaJewled.v1.board')),saved);
+      assert.deepEqual(JSON.parse(records.get(crewKey)),crew);
+    }
     assert.equal(await p.inputValue('#renderer'),'full');
     if(!noGL) {
       await keys('left','down','down','down','ok','down','right','back');
@@ -166,6 +176,7 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
         await go();
         assert.equal(await p.inputValue('#renderer'),'hybrid');
         assert.equal(await p.innerText('#score'),'860');
+        assert.deepEqual(await p.evaluate(key=>JSON.parse(tvStorage.getItem(key)),crewKey),crew);
       }
     }
     assert.equal(await p.inputValue('#music'),'30');

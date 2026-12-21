@@ -60,7 +60,7 @@ function bundle(images) {
     return {src:put(file,fs.readFileSync(file)),sizes:n+'x'+n,type:'image/png',purpose:'any'};
   });
   const manifest=put('game.webmanifest',JSON.stringify({
-    name:'beSinffaJewled',short_name:'beSinffaJewled',description:'An endless jewel garden for Pippa.',
+    name:"Rotunda's Rush",short_name:"Rotunda's Rush",description:"beSniffaJewled presents Rotunda's Rush",
     lang:'en-GB',start_url:'./',scope:'./',display:'standalone',
     background_color:'#080f2b',theme_color:'#0b1438',icons
   },null,2));

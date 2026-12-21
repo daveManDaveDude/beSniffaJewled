@@ -1,8 +1,8 @@
-# Android TV development on Windows
+# Rotunda's Rush for Android TV on Windows
 
 The Android edition uses the existing game and assets. It loads a self-contained page under a fixed local HTTPS origin in a system WebView. The activity handles the D-pad, OK and Back. It has no network permission, external navigation or injected Java object. Android TV 12 (API 31) is the minimum. The APK contains Java bytecode and assets with no CPU-specific libraries.
 
-The Android 12 test image with WebView 91 lost localStorage across a cold process restart. From 8.0.3, the activity also stores the completed board and settings in private SharedPreferences. It accepts only those two records from the bundled play URL through an intercepted prompt. The game reads an existing WebView save when no native copy exists. Automatic benchmark runs use a different origin and cannot access play saves.
+The Android 12 test image with WebView 91 lost localStorage across a cold process restart. Since 8.0.3, the activity also stores the completed board and settings in private SharedPreferences. Version 9.0.0 adds a third record for the announcer's recent lines so the crew remembers past jokes after a restart. The activity accepts only these three records from the bundled play URL through an intercepted prompt. The game reads an existing WebView save when no native copy exists. Automatic benchmark runs use a different origin and cannot access play saves.
 
 ## Toolchain
 
@@ -53,7 +53,7 @@ node tests/tv.cjs --screens
 .\android\test-emulator.ps1 -Stop
 ```
 
-The TV test extracts the HTML from the APK and runs offline at 720p, 1080p and the AE2’s 960 × 540 CSS viewport with device scale factor 2. The AE2 case checks the level flight, a two-wave cascade worth 860 points and save restoration.
+The TV test extracts the HTML from the APK and runs offline at 720p, 1080p and the AE2’s 960 × 540 CSS viewport with device scale factor 2. The AE2 case checks the level flight, a two-wave cascade worth 860 points and restoration of the board and crew history.
 
 The emulator script targets only the dedicated **PippaTV12** emulator on port 5584. It installs the APK, deals a fresh test board via Settings, sends Android key events, plays a turn and restarts the app. Run it without switches to repeat while that emulator is running. Inspect `android/build/emulator-*.png` for focus, the Settings menu and matching boards and scores before and after restart. Use a physical TV for sound and remote feel.
 
@@ -71,7 +71,7 @@ The script verifies the signed build, checks the target model and existing main 
 
 The optional [Jewels 3D Test](lab/Full-3D-vs-Hybrid.md) compares Full 3D and hybrid WebGL in a separate test package. The [earlier Canvas comparison](lab/README.md) covers the original 8.0.2 renderer.
 
-In 8.0.3, **Full 3D** draws all jewels with WebGL and overlays the emblems and effects. **Hybrid** draws selected and moving ordinary jewels with WebGL and the remaining tiles on Canvas. The TV keeps its 800 × 800 board, cached shadows, emblems and score lettering, debris limits and background pauses during cascades. Both editions remember the choice and use Canvas if WebGL is unavailable.
+Since 8.0.3, **Full 3D** draws all jewels with WebGL and overlays the emblems and effects. **Hybrid** draws selected and moving ordinary jewels with WebGL and the remaining tiles on Canvas. The TV keeps its 800 × 800 board, cached shadows, emblems and score lettering, debris limits and background pauses during cascades. Both editions remember the choice and use Canvas if WebGL is unavailable.
 
 ### Earlier Canvas measurements
 

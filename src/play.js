@@ -365,7 +365,7 @@ window.addEventListener('load', () => {
     for (const section of dialog.querySelectorAll('section')) section.hidden=section.id!==name;
     $('heading').textContent=title;
     $('return').textContent=name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 8.0.3'];
+    const details=[$('track').title,'Version 9.0.0'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');

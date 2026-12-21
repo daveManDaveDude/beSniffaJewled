@@ -66,13 +66,20 @@ async function test(){
         voices:cast.size,personal:lines.filter(s=>/pippa|pipsniff|\b(?:you|your|yours)\b/i.test(s)),
         quietest,rate:tape.sampleRate};
     });
-    assert.equal(stats.count,97);
-    assert.equal(stats.unique,96);
-    assert.equal(stats.voices,8);
+    assert.equal(stats.count,129);
+    assert.equal(stats.unique,128);
+    assert.equal(stats.voices,14);
     assert.deepEqual(stats.personal,[]);
     assert.equal(stats.wrapped,true);
     assert.ok(stats.quietest>.1);
-    console.log('Preview cycles through 96 distinct decoded clips.',stats);
+    console.log('Preview cycles through 128 distinct decoded clips.',stats);
+    const fresh=await page.evaluate(()=>{
+      const legacy=Array.from({length:96},(_,i)=>i);
+      const pick=createBanter(legacy,()=>{});
+      return [QUIPS.quick.indexOf(pick(1,false,'',-1))>=40,
+        QUIPS.big.indexOf(pick(4,false,'',-1))>=24,QUIPS.flame.indexOf(pick(1,false,'flame',-1))>=4];
+    });
+    assert.deepEqual(fresh,[true,true,true],'Returning players get the new sketches first');
     // Rebuild the selector halfway through each run, as on a phone relaunch.
     const rotation=await page.evaluate(()=>{
       let memory=null;
@@ -89,7 +96,7 @@ async function test(){
       }
       for(const group of Object.keys(QUIPS).slice(2)){
         const seen=new Set();
-        for(let i=0;i<16;i++){
+        for(let i=0;i<24;i++){
           const name=group==='comet'?(i%8?'row':'column'):group;
           const cue=choose(3,false,name,-1);
           if(QUIPS[group].includes(cue)){
@@ -106,8 +113,8 @@ async function test(){
       if(memory.join()!==before.join()) throw Error('Preview changed the saved rotation');
       return counts;
     });
-    assert.deepEqual(rotation,{quick:40,big:24,flame:4,star:4,prism:4,nova:4,comet:4,
-      supernova:4,cascade:4,aurora:4});
+    assert.deepEqual(rotation,{quick:48,big:32,flame:6,star:6,prism:6,nova:6,comet:6,
+      supernova:6,cascade:6,aurora:6});
     console.log('All jokes reached across simulated restarts.',rotation);
     // A separate mixer lets us exercise gameplay timing without changing the save.
     await page.evaluate(()=>{
@@ -118,11 +125,10 @@ async function test(){
     const checks=await page.evaluate(()=>{
       const blocked=!probe.praise(5) && !probe.praise(-1);
       lines.length=0;
-      for(let i=0;i<5;i++) probe.praise(1,true,'flame');
-      return {blocked,unique:new Set(lines.slice(0,4)).size,
-        repeat:lines.indexOf(QUIPS.flame[0][2])};
+      for(let i=0;i<7;i++) probe.praise(1,true,'flame');
+      return {blocked,unique:new Set(lines.slice(0,6)).size,wrapped:lines[6]===lines[0]};
     });
-    assert.deepEqual(checks,{blocked:true,unique:4,repeat:0});
+    assert.deepEqual(checks,{blocked:true,unique:6,wrapped:true});
     assert.equal(await page.evaluate(()=>localStorage.getItem('beSinffaJewled.v1.crew')),null);
     await page.selectOption('#cast','classic');
     await page.reload();

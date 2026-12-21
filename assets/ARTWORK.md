@@ -1,4 +1,4 @@
-# Artwork for beSinffaJewled
+# Artwork for Rotunda's Rush
 
 The built-in image generation tool produced the six original PNGs using the following prompts. Both builds use WebP copies when the optional Sharp encoder is available. The game maps the jewel artwork onto individual faceted WebGL meshes. The canvas layers draw light, travelling blasts and flying fragments. A 2D renderer handles devices without WebGL.
 
@@ -22,7 +22,15 @@ Bottom row left to right: (7) an icy bright CYAN turquoise diamond-shaped rhombu
 Make the gemstones look individually distinctive, readable even at miniature size with strong broad facets. Output ONLY the nine jewels on transparent background, no board, no grid lines.
 ```
 
-## [besinffajewled.png](besinffajewled.png)
+## [Rotunda's Rush badge](rotundas-rush.png)
+
+The built-in image generation tool created the new transparent badge from the original title artwork. The Android launcher banner places the badge over the moonlit lake.
+
+```text
+Create an updated title badge for this original gemstone puzzle game. Replace every letter of the supplied old title. The ONLY text is "Rotunda's Rush" with the apostrophe before the lowercase s. Two tightly stacked lines, title case. First line "Rotunda's", second line "Rush" with a large sweeping capital R and broader taller letters so the two lines are balanced, with magnificent flowing golden swashes under Rush. Keep the jewel-bright rose pink faceted heart in the gold scrolls centred above the title, elegant high-contrast calligraphic italic serif lettering, substantial dimensional polished gold bevels with warm white highlights, deep amber shadows, a fine dark plum outline, crisp glints, and symmetrical gold ornament below. Legible as a tiny mobile game title. The whole mark fills a 3:2 landscape canvas with slim transparent margins and no cropping. Genuinely transparent background, including spaces inside and around the letters. No plaque, background, extra words, subtitle, watermark or characters.
+```
+
+## Original title artwork (besinffajewled.png)
 
 ```text
 Use case: logo-brand

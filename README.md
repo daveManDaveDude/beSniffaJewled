@@ -1,6 +1,8 @@
-# beSinffaJewled
+# Rotunda's Rush
 
-A gift for Pippa. [Play beSinffaJewled online](https://besniffajewled.davemandave.chatgpt.site) or download [beSinffaJewled.html](beSinffaJewled.html) and open it in a browser. All the art, music, effects and game code travel with the one file. It works offline, with no sign-in, adverts, time limit or move limit.
+beSniffaJewled presents Rotunda's Rush
+
+A gift for Pippa. [Play online](https://besniffajewled.davemandave.chatgpt.site) or download [the standalone game](beSinffaJewled.html) and open it in a browser. All the art, music, effects and game code travel with the one file. It works offline, with no sign-in, adverts, time limit or move limit.
 
 Some phone file managers show a static preview of HTML. Use a browser or the web edition on those devices. Tap the heart in the title to open the dedication for Pipsniff.
 
@@ -14,18 +16,18 @@ The [Windows development guide](android/BUILD.md) covers setup, release signing,
 
 ## Where to start
 
-[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 8**.
+[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 9.0.0**.
 
 On a fresh board, tap **Hint** and slide the highlighted pink heart down one square. Five hearts make a Hypercube. A Star fires down into a Flame, which reaches a Nova. This first blast catches 31 jewels. What falls next changes with every game.
 
 Already playing? Open **?** and tap a special to watch it form and fire. Under **Special pairs**, choose a **First special** to try it with each of the six possible partners. **Level tunnel** takes you on a short flight through the stars. All these previews leave your game and score untouched.
 
-Version 8 has eight comic voices, a very small brass section and a pigeon that knows too much. Try **Settings → Announcer → Preview** to meet the crew. The videos below show earlier editions. Use the playable examples in the game for the current rules.
+Version 9.0.0 has 14 cartoon voices and 128 reactions. A panicked cadet, a whispering conspirator and a very serious newsreader take turns at the microphone. Choose **Settings → Announcer → Cheeky crew**, then press **Preview** to meet them. The videos below show earlier editions. Use the playable examples in the game for the current rules.
 
 - [Watch Pippa’s four specials and the level tunnel](previews/Pippas-specials.mp4)
 - [Watch seven moves with sound](previews/beSinffaJewled.mp4)
 - [Watch six pairs on a portrait board](previews/Special-pairs.mp4)
-- [Meet the crew in 23 seconds](previews/Crew-sampler.mp3) · [Hear all 96 reactions](previews/Announcer.mp3)
+- [Meet the crew in 26 seconds](previews/Crew-sampler.mp3) · [Hear all 128 reactions](previews/Announcer.mp3)
 - [Listen to Still Water and Pippa’s Nocturne](assets/still-water.mp3)
 - [Desktop](previews/desktop.png) · [Phone](previews/phone.png) · [How to play](previews/guide.png) · [Special pairs menu](previews/pairs.png)
 
@@ -39,7 +41,7 @@ Version 8 has eight comic voices, a very small brass section and a pigeon that k
 
 Tap or press a key to start the audio. The speaker button mutes everything. **Settings** has separate sliders for Music, Sound effects and Announcer. Set Announcer to zero to play without speech.
 
-**Cheeky crew** is the default. The crew has 40 quick asides and 24 bigger sketches. Another 32 reactions cover special events, including lightning, long cascades and a complete board clear. Simple matches of three get the chimes alone. The game remembers which lines have played on this device and gives unheard ones priority in each group.
+**Cheeky crew** is the default. The crew has 48 quick asides and 32 bigger sketches. Another 48 reactions cover special events, including lightning, long cascades and a complete board clear. Simple matches of three get the chimes alone. The game remembers which lines have played on this device and gives unheard ones priority in each group.
 
 Tap **Preview** to hear the next line. This leaves the board, volume and gameplay rotation alone. Choose **Classic** to bring back the six original compliments. The game remembers your choice.
 
@@ -109,6 +111,6 @@ node tests/upgrade.cjs
 - Use [the finished HTML](beSinffaJewled.html) or serve the project over HTTP to see the faceted WebGL meshes. Browsers that restrict local image textures or lack WebGL use the Canvas renderer. The [artwork notes](assets/ARTWORK.md) describe the original illustrations.
 - [The home-screen heart](assets/icon.svg) is drawn in SVG. The supplied 192 and 512 pixel PNGs are its raster versions for the browser and phone icon.
 - The score and both sound banks are already included. To regenerate them, use Python with NumPy, SciPy and imageio-ffmpeg. Run `python tools/stillwater.py` for both movements and `python tools/crystals.py` for the first set of effects.
-- [The second bank](tools/encore.py) includes the original fire, electrical, Supernova and travel effects and the Classic announcer. [The comic script](tools/reactions.py) contains dialogue and pause lengths. [The voice renderer](tools/banter.py) blends [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voices, shapes their intonation and synthesizes sound props.
+- [The second bank](tools/encore.py) includes the original fire, electrical, Supernova and travel effects and the Classic announcer. [The comic script](tools/reactions.py) contains dialogue and pause lengths. [The voice renderer](tools/banter.py) blends [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voices, adjusts timing and pitch for each performance and creates the sound effects for the jokes.
 - To render speech offline, install `kokoro-onnx==0.6.1` and `praat-parselmouth==0.4.7`. Place `kokoro-v1.0.onnx` and `voices-v1.0.bin` from [the model release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1) in `work/`. Run `python tools/banter.py` for the crew and listening previews or `python tools/encore.py` for the original bank, then rebuild. Playing the game needs no speech service or model.
 - To regenerate the clips, run `node tools/preview.cjs`, `node tools/preview.cjs --specials` and `node tools/preview.cjs --pairs`. These use Playwright, Chrome and FFmpeg with H.264 and AAC. Set `FFMPEG` to the executable path if needed. Each captures the game at 60 frames per second with its own Web Audio mix.

@@ -25,6 +25,12 @@ CAST = {
     'cadet': ('am_fenrir', 'am_puck', .77, .92, 1.18, 1.44),
     'news': ('af_heart', 'af_sarah', .66, 1.045, 1, 1.24),
     'hush': ('af_nicole', 'af_heart', .93, 1.04, 1.01, 1),
+    'skipper': ('bm_lewis', 'am_santa', .73, .94, 1.04, 1.26),
+    'sprog': ('bm_fable', 'am_puck', .70, .90, 1.11, 1.48),
+    'chirp': ('af_bella', 'af_heart', .75, .88, 1.03, 1.48),
+    'grit': ('am_fenrir', 'am_santa', .48, .96, .92, 1.44),
+    'rocket': ('bf_emma', 'bf_alice', .72, .96, .93, 1.51),
+    'imp': ('bm_daniel', 'am_eric', .72, .97, 1.17, 1.39),
 }
 
 
@@ -49,7 +55,9 @@ def express(raw, rate, amount):
 def perform(engine, role, text):
     first, second, mix, speed, size, amount = CAST[role]
     style = engine.voices[first]*mix + engine.voices[second]*(1-mix)
-    raw, rate = engine.create(text, style, speed, 'en-gb' if first[0]=='b' else 'en-us',
+    accent = {'skipper':'en-gb-scotland', 'sprog':'en-gb-x-gbclan'}.get(role,
+                'en-gb' if first[0]=='b' else 'en-us')
+    raw, rate = engine.create(text, style, speed, accent,
                               sentence_pause=.15, clause_pause=.072)
     n = np.flatnonzero(abs(raw) > .006*peak(raw))
     raw = raw[max(0, n[0]-650):n[-1]+1480]
@@ -74,7 +82,10 @@ TRIM = {
     "The middle.": 0.142, "Too late!": 0.188,
     "Ooh, static!": 0.183, "Which one?": 0.231,
     "Oh, fabulous! An encore!": 0.22, "One more!": 0.703,
-    "All clear.": 0.14,
+    "All clear.": 0.14, "How far?": .168, "Boo!": .045,
+    "Indoor voice!": .145, "Tiny little bang!": .146,
+    "Twice?": .17, "It's stopped!": .143, "That was the cover!": .15,
+    "Ta-don't!": .125, "Again!": .132, "Take cover!": .12, "Turnip.": .12,
 }
 
 
@@ -197,9 +208,107 @@ def gag(name):
     level = .112 if name in ('feedback', 'cricket', 'rise', 'drop') else .31
     return (x*level/peak(x)).astype(np.float32)
 
+# A miniature cast. The formant scale sets the character's size. The
+# performance curves below give each beat its own pace and pitch.
+SIZE = {'officer': 1.55, 'sprite': 1.25, 'duchess': 1.25, 'herald': 1.47,
+        'bass': 1.23, 'cadet': 1.32, 'news': 1.20, 'hush': 1.25,
+        'skipper': 1.40, 'sprog': 1.40, 'chirp': 1.23, 'grit': 1.17, 'rocket': 1.22, 'imp': 1.38}
+# Semitones, from the first voiced syllable to the release.
+CONTOURS = {
+    'order': (2, 5, 1, -1, 5, 2, -5),
+    'leap': (-1, 5, 2, -1, 2, 7, 9),
+    'wink': (0, 4, -2, 0, 6, 0, -4),
+    'squeak': (3, 6, 1, -2, 4, 5, -3),
+    'shrug': (1, -2, -3, -2, 3, 0, -6),
+    'panic': (0, 5, 2, 0, 5, 3, 8),
+    'fanfare': (-2, 4, 5, 0, -1, 5, 1),
+    'hush': (-1, 1, -1, 0, 2, -1, -4),
+    'suspicion': (1, -2, -1, 2, -2, 3, 6),
+    'fall': (4, 5, 1, -2, 0, -3, -8),
+}
+DIRECTION = {'officer':'order','sprite':'squeak','duchess':'wink','herald':'fanfare',
+             'bass':'shrug','cadet':'panic','news':'wink','hush':'hush',
+             'skipper':'order','sprog':'squeak','grit':'shrug','rocket':'panic','imp':'wink','chirp':'leap'}
+
+
+# Direct the punchlines individually. Both pitch and pacing are baked in.
+READINGS = {
+    'That pigeon knows too much.': 'hush', 'Sergeant!': 'fanfare', 'Yes sir!': 'leap',
+    'Lovely hat.': 'shrug', 'Who gave the goose a key?': 'panic', 'Quick! Look busy!': 'order',
+    'Ooh! A spare Tuesday!': 'wink', 'Boats!': 'squeak', 'Add milk!': 'order',
+    "It's got little legs!": 'leap', "That's tomorrow sorted.": 'fall',
+    'Ooh, very la-di-da!': 'fanfare', 'The wallpaper is listening.': 'suspicion',
+    'Local man wins own raffle.': 'shrug', 'Weather update. Still outside.': 'fall',
+    'By the power of gravy!': 'order', 'The curtains are revolting!': 'leap',
+    'Act natural.': 'panic', 'Wrong book.': 'fall', "I'm a shrub.": 'wink',
+    'Wait for me!': 'panic', 'I was using that!': 'leap', 'It was.': 'fall',
+    'The biscuits, sir!': 'fanfare', 'Correction.': 'fall', 'That is all.': 'shrug',
+    'I can see the future!': 'leap', 'Thursday!': 'fall', 'A potato!': 'fanfare',
+    'Permission to panic?': 'panic', 'Granted.': 'fall', 'A moment of silence, please.': 'hush',
+    'The eagle has landed.': 'order', 'On a duck.': 'suspicion', 'Here!': 'leap',
+    'Present!': 'order', 'Elsewhere.': 'fall', 'A talking dog!': 'squeak',
+    'I meant to do that!': 'fanfare', 'Twice?': 'leap', 'France!': 'order',
+    'Nobody move! The jelly can see us!': 'hush', "It's gone!": 'squeak',
+    'My eyebrows!': 'panic', 'My moustache!': 'leap', 'Who ordered the flaming salad?': 'order',
+    'At ease, hair.': 'shrug', 'Incoming!': 'leap', 'Arrived.': 'fall',
+    'Mind the gap!': 'order', 'I can see my house!': 'fanfare', 'There it goes.': 'fall',
+    'Cease fire!': 'order', "It's doing it by itself!": 'panic', 'Bedtime.': 'fall',
+    'Boo!': 'squeak', 'Bit too clear.': 'suspicion', 'All clear.': 'fanfare',
+}
+
+
+def act(x, role, text, repeat=False):
+    """Retain the tiny breaths. Hit an accent, rush past it, hold the punchline."""
+    style = READINGS.get(text, 'suspicion' if text.endswith('?') else DIRECTION[role])
+    if text == 'One more!':
+        style = 'leap' if repeat else 'wink'
+    size = SIZE[role]
+    if text in ('One more!', 'Add milk!', 'Quick! Look busy!', 'Yes sir!', 'Boats!'):
+        size *= .95
+    steps = CONTOURS[style]
+    # Stretch before changing the vocal tract size. Different pitch and
+    # timing tracks keep the ends of the words clear.
+    speed = {'bass': 1.09, 'officer': 1.19, 'sprite': .99, 'herald': 1.11,
+             'cadet': .99, 'sprog': 1.04, 'imp': 1.06, 'rocket': .97, 'chirp': .96}.get(role, 1.09)
+    if len(x) < SR*.85:
+        speed *= .90
+    if role != 'hush':
+        stretch = min(1.44, size/speed)
+        padded = np.pad(x,(1440,2100))
+        wave = Sound(padded, SR)
+        slow = call(wave,'Lengthen (overlap-add)',65,580,stretch).values[0]
+        x = slow[round(1440*stretch):-round(2100*stretch)]
+    duration = len(x)/SR
+    t = np.arange(len(x))/SR
+    weights = np.linspace(.035, .935, len(steps))
+    # Short words need one clear gesture. On longer phrases keep the
+    # actor's natural rhythm between the exaggerated accents.
+    if duration < 1.15:
+        steps = (steps[0], max(steps), steps[-1])
+        weights = (.07, .49, .92)
+    u = np.clip(t/duration, weights[0], weights[-1])
+    pitch = np.interp(u, weights, steps)
+    pitch = signal.oaconvolve(pitch, signal.windows.hann(3601)/1800, mode='same')
+    pitch -= np.mean(pitch)*.7
+    if text in ('Woo hoo!', 'Wheee! Do it again!', 'Again!'):
+        pitch = np.interp(t/duration, [0,.25,.39,.58,.75,1], [-1,5,1,-2,6,2])
+    vibrato = {'panic': .85,'fanfare': .72,'squeak':.55}.get(style,.22)
+    shake = vibrato*np.sin(TAU*8.5*t)*np.clip(t/duration*2-.65,0,1)
+    rate = size*2**((pitch+shake)/12)
+    mapping = np.cumsum(1/rate)
+    acted = np.interp(np.arange(round(mapping[-1])), mapping, x).astype(np.float32)
+    acted = filter_sound(acted, 86, 10800)
+    acted *= min(.87/peak(acted), np.std(x)/np.std(acted))
+    acted[:180] *= np.linspace(0, 1, 180)
+    acted[-500:] *= np.linspace(1, 0, 500)
+    return acted
+
+
+
 def scene(engine, parts):
     actors = list(dict.fromkeys(role for role, _, _ in parts if role!='sound'))
     pieces = []
+    spoken = set()
     length = 0
     for role, words, pause in parts:
         if pieces:
@@ -209,6 +318,8 @@ def scene(engine, parts):
             pan = 0
         else:
             audio = mix_voice(perform(engine, role, words), role, words)
+            audio = act(audio, role, words, words in spoken)
+            spoken.add(words)
             pan = [-.28, .28, 0, .15][actors.index(role)] if len(actors)>1 else 0
         pieces.append((audio, length/SR, pan))
         length += len(audio)
@@ -225,8 +336,8 @@ def scene(engine, parts):
 def build():
     engine = Kokoro(str(WORK/'kokoro-v1.0.onnx'), str(WORK/'voices-v1.0.bin'))
     # A short listening cut featuring each character before the full reel.
-    highlights = [('quick', 1), ('big', 0), ('quick', 2), ('big', 1),
-                  ('quick', 5), ('big', 4), ('star', 0), ('big', 2)]
+    highlights = [('big', 25), ('quick', 1), ('big', 27), ('quick', 41), ('quick', 5),
+                  ('big', 0), ('quick', 42), ('big', 4), ('cascade', 2), ('big', 30)]
     samples = {}
     cues = {}
     tape = [stereo(.12)]

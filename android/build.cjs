@@ -44,7 +44,7 @@ module.exports=async function android(page,flags) {
         .replace('besinffajewled.tv"','besinffajewled.tv.lab"')
         .replace(/android:versionCode="\d+" android:versionName="[^"]+"/,
           'android:versionCode="4" android:versionName="8.0.3-lab.4"')
-        .replace('android:label="beSinffaJewled"','android:label="Jewels 3D Test"')
+        .replace(/android:label="[^"]+"/,'android:label="Jewels 3D Test"')
         .replace('.GameActivity','.LabActivity')
         .replace('@drawable/banner','@drawable/test_banner');
       if(!labManifest.includes('package="uk.co.davemandave.besinffajewled.tv.lab"') ||

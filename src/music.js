@@ -1,10 +1,16 @@
 // Voice choices use their own history and never draw from the random
 // sequence used to refill the board. Only actual play updates the save.
 function createBanter(history,remember) {
-  const all=Object.values(QUIPS).flat();
+  // Version 8 saved offsets into a flat list. Keep those 96 slots stable
+  // and append the newer takes so returning players hear fresh lines first.
+  const groups=Object.entries(QUIPS);
+  const oldCount=key=>key==='quick'?40:key==='big'?24:4;
+  const all=groups.flatMap(([key,lines])=>lines.slice(0,oldCount(key)))
+    .concat(groups.flatMap(([key,lines])=>lines.slice(oldCount(key))));
   const recent=Array.isArray(history)?[...new Set(history.map(i=>all[i]).filter(Array.isArray))]:[];
   const demos=new Map();
-  const opening=[QUIPS.quick[1],QUIPS.big[0],QUIPS.quick[2],QUIPS.big[1],QUIPS.quick[5],QUIPS.big[4]];
+  const opening=[QUIPS.big[25],QUIPS.quick[1],QUIPS.big[27],QUIPS.quick[41],QUIPS.quick[5],
+    QUIPS.big[0],QUIPS.quick[42],QUIPS.big[4],QUIPS.cascade[2],QUIPS.big[30]];
   const reel=[...opening,...all.filter(line=>!opening.includes(line))];
   return (tier,preview,occasion,audition)=>{
     if(audition>=0) return reel[audition%reel.length];
@@ -103,7 +109,7 @@ function createMusic(prefs,lastPosition,storePosition,history,rememberLines=()=>
     return dc.decodeAudioData(bytes.buffer);
   }
   function decode(dc) {
-    // The speech track is nearly four minutes long. Keep its native rate in
+    // The speech track is about five minutes long. Keep its native rate in
     // memory and let Web Audio resample only the few seconds being played.
     let speechDecoder=dc;
     if(Offline) {

@@ -106,12 +106,12 @@ async function test() {
     await shot('voices');
     await p.evaluate(()=>{played.length=0;});
     for(let i=0;i<3;i++) await tap('#audition');
-    assert.deepEqual(await p.evaluate(()=>played),['crew-quick-1','crew-big-0','crew-quick-2']);
+    assert.deepEqual(await p.evaluate(()=>played),['crew-big-25','crew-quick-1','crew-big-27']);
     await p.selectOption('#cast','classic');
     assert.equal(await p.evaluate(()=>played.at(-1)),'praise0');
     assert.equal((await read('sound')).cast,'classic');
     await p.selectOption('#cast','crew');
-    assert.equal(await p.evaluate(()=>played.at(-1)),'crew-quick-1');
+    assert.equal(await p.evaluate(()=>played.at(-1)),'crew-big-25');
     assert.equal(await read('crew'),null,'Previews leave the game rotation alone');
     assert.deepEqual(await read('board'),state);
     const set=async (id,v)=>p.locator('#'+id).evaluate((el,v)=>{

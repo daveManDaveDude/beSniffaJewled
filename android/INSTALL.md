@@ -1,6 +1,6 @@
-# Pippa’s game on the Sony TVs
+# Rotunda's Rush on the Sony TVs
 
-**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 8.0.3). Both the BRAVIA 4K AE2 by the PC and the bedroom BRAVIA 4K VH2 show Android TV 12. If you already have the game, choose **Update** to keep your board.
+**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 9.0.0). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
 
 ## Install or update over the home network
 
@@ -23,7 +23,7 @@ adb.exe -s $tv install -r .\android\build\beSinffaJewled-TV.apk
 adb.exe disconnect $tv
 ```
 
-4. Once you see **Success**, turn off USB debugging and open **Home → Apps → beSinffaJewled**. No cable or ongoing PC connection is needed. If the TV does not offer this connection, use the USB method below.
+4. Once you see **Success**, turn off USB debugging and open **Home → Apps → Rotunda's Rush**. No cable or ongoing PC connection is needed. If the TV does not offer this connection, use the USB method below.
 
 ## Install from a USB stick
 
@@ -46,6 +46,8 @@ Try [Settings → Privacy → Security and restrictions → Unknown sources → 
 | Inside a menu | Up and Down move between controls. Left and Right adjust settings. OK activates a button or switch. |
 | Back | Cancel a selection or hint, leave the controls, close a menu or exit from an idle board. |
 | OK or Back during a level flight | Skip the flight. |
+
+To hear the cartoon voices without playing a turn, open **Settings**, choose **Cheeky crew** under **Announcer**, then press OK on **Preview**. Each press plays a different reaction. The title badge opens the dedication and presentation credit.
 
 ### Switch between Full 3D and Hybrid
 
