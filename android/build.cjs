@@ -11,9 +11,12 @@ module.exports=async function android(page,flags) {
   fs.mkdirSync(assetDir,{recursive:true});
   // Same single-file payload as the browser gift. No external resources or worker.
   const html=page.replace('<html lang="en-GB">','<html lang="en-GB" data-tv>')
+    .replaceAll('localStorage.getItem(key+name)','tvStorage.getItem(key+name)')
+    .replaceAll('localStorage.setItem(key+name,','tvStorage.setItem(key+name,')
     .replace('</head>',()=>'<style>'+read('tv.css')+'</style></head>')
     .replace('</body>',()=>'<script>'+read('tv.js')+'</script></body>');
   if (!html.includes('data-tv>') || !html.includes('window.tvKey=')) throw Error('TV hooks missing');
+  if (!html.includes('tvStorage.getItem(') || !html.includes('tvStorage.setItem(')) throw Error('TV saves missing');
   fs.writeFileSync(path.join(assetDir,'index.html'),lab?require('./lab/prepare.cjs')(html):html);
   if (flags.includes('--prepare-only')) return;
   if (process.platform!=='win32') throw Error('Use Windows for the local Android signing workflow.');
@@ -40,7 +43,7 @@ module.exports=async function android(page,flags) {
       const labManifest=read('AndroidManifest.xml')
         .replace('besinffajewled.tv"','besinffajewled.tv.lab"')
         .replace(/android:versionCode="\d+" android:versionName="[^"]+"/,
-          'android:versionCode="3" android:versionName="8.0.2-lab.3"')
+          'android:versionCode="4" android:versionName="8.0.3-lab.4"')
         .replace('android:label="beSinffaJewled"','android:label="Jewels 3D Test"')
         .replace('.GameActivity','.LabActivity')
         .replace('@drawable/banner','@drawable/test_banner');

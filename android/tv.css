@@ -5,8 +5,8 @@
   --side: min(calc(var(--unit) * 46),calc(var(--left) * .87));
 }
 #hud {gap:2.6em}
-/* The TV renderer combines jewels, shadows and bursts inside the frame. */
-#jewels,#fx {display:none}
+/* Keep the unmasked effects layer aligned with the 800px board. */
+#fx {inset:4.25%;width:91.5%;height:91.5%;mask-image:none}
 #frame,.stats {filter:none}
 #fill {transition:none}
 /* Android TV 12 can ship with WebView 91, before container units. */

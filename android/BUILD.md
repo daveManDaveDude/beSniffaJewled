@@ -1,6 +1,8 @@
 # Android TV development on Windows
 
-The Android edition uses the existing game and assets. It loads a self-contained page under a fixed local HTTPS origin in a system WebView. The activity handles the D-pad, OK and Back. It has no network permission, external navigation or native JavaScript bridge. Android TV 12 (API 31) is the minimum. The APK contains Java bytecode and assets with no CPU-specific libraries.
+The Android edition uses the existing game and assets. It loads a self-contained page under a fixed local HTTPS origin in a system WebView. The activity handles the D-pad, OK and Back. It has no network permission, external navigation or injected Java object. Android TV 12 (API 31) is the minimum. The APK contains Java bytecode and assets with no CPU-specific libraries.
+
+The Android 12 test image with WebView 91 lost localStorage across a cold process restart. From 8.0.3, the activity also stores the completed board and settings in private SharedPreferences. It accepts only those two records from the bundled play URL through an intercepted prompt. The game reads an existing WebView save when no native copy exists. Automatic benchmark runs use a different origin and cannot access play saves.
 
 ## Toolchain
 
@@ -55,11 +57,23 @@ The TV test extracts the HTML from the APK and runs offline at 720p, 1080p and t
 
 The emulator script targets only the dedicated **PippaTV12** emulator on port 5584. It installs the APK, deals a fresh test board via Settings, sends Android key events, plays a turn and restarts the app. Run it without switches to repeat while that emulator is running. Inspect `android/build/emulator-*.png` for focus, the Settings menu and matching boards and scores before and after restart. Use a physical TV for sound and remote feel.
 
+## Updating an existing TV
+
+Build and test the release first. Follow [INSTALL.md](INSTALL.md) for the first installation and to enable debugging. For an already enrolled TV, supply its IPv4 address and the exact model displayed in About. For example, on the AE2 run
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\android\deploy.ps1 -Address (Read-Host 'AE2 IPv4 address') -ExpectedModel 'BRAVIA 4K AE2' -Launch
+```
+
+The script verifies the signed build, checks the target model and existing main package, then updates in place and verifies the installed app identity and APK hash. An identical version is verified without reinstalling. Omit `-Launch` to skip the startup check. Disconnecting ADB leaves the TV's debugging setting unchanged. Turn it off when finished.
+
 ## TV rendering and performance
 
 The optional [Jewels 3D Test](lab/Full-3D-vs-Hybrid.md) compares Full 3D and hybrid WebGL in a separate test package. The [earlier Canvas comparison](lab/README.md) covers the original 8.0.2 renderer.
 
-The TV draws jewels, shadows and effects on one 800 × 800 canvas. Each of the 64 cells maps to a 100 × 100 tile. The original artwork is cached with its shadow. During cascades the game reuses special emblems and score lettering, limits debris and pauses background animation. Gentle motion remains optional. The web edition retains its WebGL renderer.
+In 8.0.3, **Full 3D** draws all jewels with WebGL and overlays the emblems and effects. **Hybrid** draws selected and moving ordinary jewels with WebGL and the remaining tiles on Canvas. The TV keeps its 800 × 800 board, cached shadows, emblems and score lettering, debris limits and background pauses during cascades. Both editions remember the choice and use Canvas if WebGL is unavailable.
+
+### Earlier Canvas measurements
 
 On a BRAVIA 4K AE2 running Android TV 12, the same opening move cleared 31 jewels and then 14 more. A temporary test package used the seeded refill in `tests/tv.cjs`, leaving the player’s board alone. Measurements below combine three runs per version at normal motion, from the first animation callback after the swap until Hint became available again.
 

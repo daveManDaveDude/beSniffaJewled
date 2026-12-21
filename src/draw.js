@@ -3,16 +3,32 @@ function createArt(game,prefs,sound) {
   const el=id=>document.getElementById(id);
   const grid=el('grid'),jewels=el('jewels'),fx=el('fx'),sky=el('sky'),board=grid.parentNode;
   const tv=document.documentElement.hasAttribute('data-tv');
-  const ctx=grid.getContext('2d'),light=tv?ctx:fx.getContext('2d'),air=sky.getContext('2d');
+  const ctx=grid.getContext('2d'),overlay=fx.getContext('2d'),air=sky.getContext('2d');
   const atlas=el('atlas');
+  let light=overlay;
   const bursts=createBursts(light,prefs,tv);
   const scenery=createLandscape(el('breeze'),tv);
   let dirty=true, real=false, skyW=0,skyH=0,box,meter,plaque,celebration=-Infinity;
   let reward=null;
   const wisps=[];
-  // The TV composites the stones and their shadows on one surface. Avoid
-  // presenting an extra multisampled WebGL layer for every cursor movement.
-  const glass=tv?null:createGlass(jewels,atlas,()=>{dirty=true;});
+  const renderer=el('renderer');
+  const glass=createGlass(jewels,atlas,()=>{dirty=true;});
+  let previousGL=false,hybrid=false;
+  function syncRenderer() {
+    const available=!!glass && !jewels.hidden;
+    hybrid=prefs.renderer==='hybrid';
+    renderer.disabled=!available;
+    renderer.options[0].textContent=available?'Full 3D':'2D fallback';
+    renderer.value=available?prefs.renderer:'full';
+    // Hybrid can share its effects surface with the flat tiles. Full 3D
+    // needs emblems, hints and captions in front of every glass mesh.
+    fx.hidden=tv && (hybrid || !available);
+    light=fx.hidden?ctx:overlay;
+    bursts.setContext(light);
+  }
+  syncRenderer();
+  jewels.addEventListener('webglcontextlost',syncRenderer);
+  jewels.addEventListener('webglcontextrestored',syncRenderer);
   // Only the straight rails stretch. Scale the corners and central stones
   // uniformly so a thinner frame can surround a larger touch surface.
   function frameArt() {
@@ -54,12 +70,12 @@ function createArt(game,prefs,sound) {
   function resize() {
     scenery.resize();
     const dpr=Math.min(3,devicePixelRatio || 1);
-    for(const canvas of tv?[grid]:[grid,jewels,fx]) {
+    for(const canvas of [grid,jewels,fx]) {
       const r=(canvas===jewels?grid:canvas).getBoundingClientRect();
       const px=tv?800:Math.min(2400,Math.round(r.width*dpr));
       if(canvas.width!==px || canvas.height!==px) canvas.width=canvas.height=px;
       if(canvas===grid) ctx.setTransform(px/800,0,0,px/800,0,0);
-      if(canvas===fx) {
+      if(canvas===fx && !tv) {
         const w=grid.getBoundingClientRect().width*px/r.width;
         light.setTransform(w/800,0,0,w/800,(px-w)/2,(px-w)/2);
       }
@@ -218,7 +234,14 @@ function createArt(game,prefs,sound) {
     if(size<.002 || Y< -54 || Y>857) return;
     const colour=g.colour;
     if (g.power) marked.push({g,x:X,y:Y,k:size,rx,ry,spin,shine});
-    if (tv) return tiles.draw(g,X,Y,size,rx,ry,spin,shine);
+    const moving=spin!==0 || shine===.74 || Math.abs(ry)>.25;
+    const mesh=glass && !jewels.hidden && (!hybrid || (!g.power && moving));
+    if(mesh && !real) real=glass.start(prefs.gentle?0:now,lamp);
+    if(tv) {
+      if(!mesh || !real) return tiles.draw(g,X,Y,size,rx,ry,spin,shine);
+      tiles.shadow(g,X,Y,size);
+      return glass.gem(g,X,Y,size,rx,ry,spin,shine,(hybrid?colour:i)*1.49);
+    }
     ctx.save();ctx.translate(X,Y);
     ctx.scale(size,size);
     const motion=Math.min(.68,Math.abs(rx)+Math.abs(ry));
@@ -229,7 +252,7 @@ function createArt(game,prefs,sound) {
     ctx.rotate(-spin);
     ctx.globalAlpha=1;
     if (g.power) socket(ctx,palette[colour]);
-    if (real) glass.gem(g,X,Y,size,rx,ry,spin,shine,i*1.49);
+    if (mesh && real) glass.gem(g,X,Y,size,rx,ry,spin,shine,i*1.49);
     else {
       ctx.rotate(spin);
       ctx.drawImage(sprites[colour],-50,-50,100,100);
@@ -460,15 +483,18 @@ function createArt(game,prefs,sound) {
     }
     if(!tv) impact();
     ctx.clearRect(0,0,800,800);
-    if(!tv) light.clearRect(-240,-240,1280,1280);
+    if(light!==ctx) light.clearRect(-240,-240,1280,1280);
     marked.length=0;
-    real=glass?.start(t,lamp);
+    real=false;
     if (animation) animation.paint(elapsed,t);
     else drawIdle(t);
+    // Clear the WebGL layer exactly once when the final hybrid mesh settles.
+    if(previousGL && !real) glass.start(t,lamp);
+    previousGL=real;
     if(marked.length) {
       light.save();light.beginPath();light.rect(0,0,800,800);light.clip();
       for(const s of marked) {
-        if(tv && animation) tiles.badge(s);
+        if(tv && animation) tiles.badge(light,s);
         else emblem(light,s.g,s.x,s.y,s.k,t,s.rx,s.ry,s.spin,s.shine);
       }
       if (!animation && !held) {
@@ -547,6 +573,6 @@ function createArt(game,prefs,sound) {
     },
     reset() {held=null;reward=null;celebration=-Infinity;bursts.clear();impulses.length=0;wisps.length=0;dirty=true;},
     refresh() {if(!animation) {background(now);render();}},
-    redraw() {dirty=true;}
+    redraw() {syncRenderer();dirty=true;}
   };
 }

@@ -1,6 +1,6 @@
 # Jewels 3D Test on the Sony BRAVIA 4K AE2
 
-This report covers the first lab build. See the [Full 3D and hybrid comparison](Full-3D-vs-Hybrid.md) for the current app, Settings switch and benchmark instructions. To reproduce the original Canvas comparison in the current runner, use `-Modes baseline,hybrid,hybrid,baseline`.
+This report covers the first lab build. See the [Full 3D and hybrid comparison](Full-3D-vs-Hybrid.md) for the 8.0.2 lab results and benchmark instructions. From 8.0.3 the lab instruments the main game's renderers. Use `-Modes baseline,hybrid,hybrid,baseline` to compare the current Canvas fallback with Hybrid.
 
 **WebGL used the ARM Mali-G57.** The TV ran the original jewel shader at 60 fps in isolation, even with all 64 jewels moving. In the full game, the hybrid renderer added real 3D to selected and moving jewels at almost the same frame rate as 8.0.2. These results support trying the hybrid version for its appearance. They do not establish a speed advantage.
 

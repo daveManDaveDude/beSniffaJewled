@@ -21,7 +21,11 @@ window.addEventListener('load', () => {
   const prefs={music:35,sounds:76,voice:78,cast:'crew',muted:false,vibration:true,landscape:'auto',gentle:false,
     ...load('.sound')};
   const tv=document.documentElement.hasAttribute('data-tv');
-  if (tv) prefs.vibration=false;
+  if (prefs.renderer!=='hybrid') prefs.renderer='full';
+  if (tv) {
+    prefs.vibration=false;
+    $('options').prepend($('renderer').parentElement);
+  }
   const fresh = board => ({board,level:1,progress:0,score:0,collected:0,bestChain:0,hearts:0,gifts:0});
   // A first board with an optional five-heart match near the centre.
   const opening='41445510 11524454 34530523 54003004 21053553 03214120 00301053 42325214';
@@ -352,6 +356,7 @@ window.addEventListener('load', () => {
     auditionTimer=setTimeout(hearNext,180);
   };
   $('landscape').onchange=e=>{prefs.landscape=e.target.value; applyPreferences();};
+  $('renderer').onchange=e=>{prefs.renderer=e.target.value; applyPreferences();};
   $('gentle').onchange=e=>{prefs.gentle=e.target.checked; applyPreferences();};
   $('vibration').onchange=e=>{prefs.vibration=e.target.checked;applyPreferences();};
   function panel(name,title) {
@@ -360,7 +365,7 @@ window.addEventListener('load', () => {
     for (const section of dialog.querySelectorAll('section')) section.hidden=section.id!==name;
     $('heading').textContent=title;
     $('return').textContent=name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 8'];
+    const details=[$('track').title,'Version 8.0.3'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');

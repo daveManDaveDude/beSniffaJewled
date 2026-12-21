@@ -7,8 +7,23 @@ const apk='android/build/beSinffaJewled-TV.apk';
 const html=process.argv.includes('--preview')?fs.readFileSync('android/build/assets/index.html'):
   execFileSync('tar',['-xOf',apk,'assets/index.html'],{maxBuffer:64*1024*1024});
 const origin='https://appassets.androidplatform.net/index.html';
-async function play(browser,width,height,deviceScaleFactor=1) {
-  const p=await browser.newPage({viewport:{width,height},deviceScaleFactor,offline:true});
+async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
+  const native=deviceScaleFactor===2 && !noGL;
+  const p=await browser.newPage({viewport:{width,height},deviceScaleFactor,offline:true,
+    ...(native?{userAgent:'Android WebView PippaTV/1'}:{})});
+  const records=new Map();
+  if(native) p.on('dialog',async dialog=>{
+    const key=dialog.message(), value=dialog.defaultValue();
+    assert.ok(['beSinffaJewled.v1.sound','beSinffaJewled.v1.board'].includes(key));
+    if(value) records.set(key,value);
+    await dialog.accept(value?'saved':records.get(key) || '');
+  });
+  if(noGL) await p.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args) {
+      return type==='webgl2'?null:original.call(this,type,...args);
+    };
+  });
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.route('**/*',req=>{
@@ -26,7 +41,7 @@ async function play(browser,width,height,deviceScaleFactor=1) {
   const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('beSinffaJewled.v1.board')));
   const live=()=>p.innerText('#live');
   const snap=async name=>{
-    if(process.argv.includes('--screens')) await p.screenshot({path:'android/build/'+name+width+'.png'});
+    if(process.argv.includes('--screens')) await p.screenshot({path:'android/build/'+name+width+(noGL?'-fallback':'')+'.png'});
   };
   try {
     await go();
@@ -37,8 +52,11 @@ async function play(browser,width,height,deviceScaleFactor=1) {
         document.getElementById('breeze').width];
     });
     assert.deepEqual(board,[800,800,960,960]);
-    assert.equal(await p.isVisible('#jewels'),false);
-    assert.equal(await p.isVisible('#fx'),false);
+    assert.equal(await p.isVisible('#jewels'),!noGL);
+    assert.equal(await p.isVisible('#fx'),!noGL);
+    assert.equal(await p.inputValue('#renderer'),'full');
+    assert.equal(await p.isDisabled('#renderer'),noGL);
+    assert.equal(await p.locator('#labLabel').count(),0);
     for (const id of ['#grid','#title','#tvTips','#hint','#score']) {
       const r=await p.locator(id).boundingBox();
       assert.ok(r && r.y>=0 && r.x>=0 && r.y+r.height<=height && r.x+r.width<=width,id+' outside TV');
@@ -75,11 +93,25 @@ async function play(browser,width,height,deviceScaleFactor=1) {
     await keys('left','down','down','down','ok','down');
     assert.equal(await p.isVisible('#vibrationOption'),false);
     assert.equal(await p.isVisible('#fullscreen'),false);
+    assert.match(await p.innerText('.summary'),/Version 8\.0\.3/);
+    if(!noGL) {
+      assert.equal(await focus(),'renderer');
+      await keys('right');
+      assert.equal(await p.inputValue('#renderer'),'hybrid');
+      await keys('back');
+      await p.waitForSelector('#fx',{state:'hidden'});
+      await go();
+      assert.equal(await p.inputValue('#renderer'),'hybrid');
+      assert.equal(await p.isVisible('#fx'),false);
+      await keys('left','down','down','down','ok','down');
+      await keys('left','down');
+    } else assert.equal(await p.innerText('#renderer option:checked'),'2D fallback');
     assert.equal(await focus(),'music');
     await keys('left');
     assert.equal(await p.inputValue('#music'),'30');
     await snap('options');
     // Go back through the close button and wrap to the restart confirmation.
+    if(!noGL) await keys('up');
     await keys('up','up','up','ok');
     assert.ok(await p.isVisible('#confirm'));
     assert.equal(await focus(),'return');
@@ -117,8 +149,25 @@ async function play(browser,width,height,deviceScaleFactor=1) {
       assert.equal(saved.score,860);
       assert.equal(saved.bestChain,2);
     }
+    // Simulate the first 8.0.3 launch with just a legacy WebView save.
+    if(native) records.clear();
     await go();
     assert.deepEqual(await read(),saved);
+    if(native) assert.deepEqual(JSON.parse(records.get('beSinffaJewled.v1.board')),saved);
+    assert.equal(await p.inputValue('#renderer'),'full');
+    if(!noGL) {
+      await keys('left','down','down','down','ok','down','right','back');
+      await go();
+      assert.equal(await p.inputValue('#renderer'),'hybrid');
+      assert.deepEqual(await read(),saved);
+      if(native) {
+        // Force a cold page with no WebView storage, as on the Android 12 AVD.
+        await p.evaluate(()=>localStorage.clear());
+        await go();
+        assert.equal(await p.inputValue('#renderer'),'hybrid');
+        assert.equal(await p.innerText('#score'),'860');
+      }
+    }
     assert.equal(await p.inputValue('#music'),'30');
     assert.deepEqual(errors,[]);
     console.log(width+'x'+height+' remote, menus, cancel, opening swap, score and resume passed.');
@@ -131,6 +180,7 @@ async function play(browser,width,height,deviceScaleFactor=1) {
   const browser=await chromium.launch({channel:process.env.BROWSER || 'chrome',args:['--autoplay-policy=no-user-gesture-required']});
   try {
     await play(browser,960,540,2); // AE2 WebView, 1920x1080 physical output
+    await play(browser,960,540,2,true);
     await play(browser,1280,720);
     await play(browser,1920,1080);
   } finally {await browser.close();}

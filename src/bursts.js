@@ -2,7 +2,12 @@
 function createBursts(c,prefs,tv=false) {
   const {palette,rainbow,x,y,tau,unit,out,sin,cos,texture,glow,star,spark,flare,ring,streak}=Light;
   const waves=[];
-  const pyro=createPyro(c);
+  let pyro=createPyro(c);
+  function setContext(next) {
+    if(next===c) return;
+    c=next;
+    pyro=createPyro(c);
+  }
   const chips=palette.map(colour=>texture(80,k=>{
     // A translucent tetrahedron with three differently lit planes.
     const face=(points,fill)=>{
@@ -392,5 +397,5 @@ function createBursts(c,prefs,tv=false) {
       score(wave,ms);
     }
   }
-  return {launch,paint,clear(){waves.length=0;},active(){return waves.length>0;}};
+  return {launch,paint,setContext,clear(){waves.length=0;},active(){return waves.length>0;}};
 }

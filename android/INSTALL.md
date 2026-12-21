@@ -1,6 +1,6 @@
 # Pippa’s game on the Sony TVs
 
-**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (TV release 8.0.2, game Version 8). Both the BRAVIA 4K AE2 by the PC and the bedroom BRAVIA 4K VH2 show Android TV 12. If you already have the game, choose **Update** to keep your board.
+**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 8.0.3). Both the BRAVIA 4K AE2 by the PC and the bedroom BRAVIA 4K VH2 show Android TV 12. If you already have the game, choose **Update** to keep your board.
 
 ## Install or update over the home network
 
@@ -46,6 +46,12 @@ Try [Settings → Privacy → Security and restrictions → Unknown sources → 
 | Inside a menu | Up and Down move between controls. Left and Right adjust settings. OK activates a button or switch. |
 | Back | Cancel a selection or hint, leave the controls, close a menu or exit from an idle board. |
 | OK or Back during a level flight | Skip the flight. |
+
+### Switch between Full 3D and Hybrid
+
+**Full 3D** lights all 64 jewels. For **Hybrid**, leave the board from the left edge, press Down three times from Hint, then OK for Settings. Press Down once to **Jewel graphics**, then Left or Right to change it. Back returns to the same board. Each device remembers the choice.
+
+Hybrid uses 3D for moving or selected ordinary jewels and draws the rest as flat tiles. If WebGL is unavailable, the game shows **2D fallback** and disables the selector until 3D is available again.
 
 ### First move on a fresh board
 From the top left, press **Right four times → Down twice → OK → Down → OK**. The pink heart moves down to make five hearts. Wait for the cascade to finish and note the score. Exit with Back and reopen the game to check the score returns. On a board already in progress, use Hint instead.

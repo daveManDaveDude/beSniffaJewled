@@ -1,8 +1,39 @@
+// The packaged WebView intercepts these two records without showing a dialog.
+// Keep the existing origin and storage keys for upgrades from 8.0.2.
+const tvStorage=(()=>{
+  const native=navigator.userAgent.endsWith(' PippaTV/1');
+  const mirrored=key=>native && (key==='beSinffaJewled.v1.board' || key==='beSinffaJewled.v1.sound');
+  return {
+    getItem(key) {
+      if(!mirrored(key)) return localStorage.getItem(key);
+      const value=window.prompt(key,'');
+      if(value) return value;
+      const legacy=localStorage.getItem(key);
+      if(legacy) window.prompt(key,legacy);
+      return legacy;
+    },
+    setItem(key,value) {
+      const saved=mirrored(key) && window.prompt(key,value)==='saved';
+      try {localStorage.setItem(key,value);}
+      catch(error) {if(!saved) throw error;}
+    }
+  };
+})();
+
 // Keep one board pixel per art unit. A resting tile then needs just one
 // unscaled copy, even while its neighbours are tumbling.
 function createTVStones(ctx,sprites,shadows) {
   const {texture,palette,socket,glow,emblem}=Light;
-  const stones=new Map(),badges=new Map();
+  const stones=new Map(),badges=new Map(),sockets=new Map();
+  function shadow(g,x,y,size) {
+    ctx.drawImage(shadows[g.colour],x-50*size,y-50*size,100*size,100*size);
+    if(!g.power) return;
+    if(!sockets.has(g.colour)) sockets.set(g.colour,texture(140,c=>{
+      c.translate(70,70);
+      socket(c,palette[g.colour]);
+    }));
+    ctx.drawImage(sockets.get(g.colour),x-70*size,y-70*size,140*size,140*size);
+  }
   function draw(g,x,y,size,rx,ry,spin,shine) {
     const id=g.colour+(g.power?10:0);
     if(!stones.has(id)) {
@@ -29,13 +60,13 @@ function createTVStones(ctx,sprites,shadows) {
   }
   // Keep the normal animated emblems at rest. During a cascade move
   // a cached emblem with each special instead of tracing its paths again.
-  function badge({g,x,y,k}) {
+  function badge(light,{g,x,y,k}) {
     if(!badges.has(g.power)) {
       badges.set(g.power,texture(128,c=>emblem(c,g,64,64,1,0)));
     }
-    ctx.drawImage(badges.get(g.power),x-64*k,y-64*k,128*k,128*k);
+    light.drawImage(badges.get(g.power),x-64*k,y-64*k,128*k,128*k);
   }
-  return {draw,badge};
+  return {draw,badge,shadow};
 }
 
 // Included only in the offline TV edition. Return false on Back at the

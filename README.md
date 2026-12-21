@@ -8,7 +8,9 @@ Some phone file managers show a static preview of HTML. Use a browser or the web
 
 [Install the offline TV app](android/INSTALL.md) on an Android TV 12 or newer set. Use the remote arrows to move, OK to select, then a direction and OK to swap. Press Left from the first column to reach Hint and Settings. Each TV keeps its own game.
 
-The [Windows development guide](android/BUILD.md) covers setup, release signing and emulator tests. Once set up, run `node build.cjs --android` for the signed APK. This leaves the web and standalone editions alone.
+**Settings → Jewel graphics** defaults to **Full 3D** on TV and in the browser. Choose **Hybrid** to reserve 3D for selected and moving ordinary jewels. Your choice is saved on that device. If WebGL is unavailable, the game switches to 2D automatically.
+
+The [Windows development guide](android/BUILD.md) covers setup, release signing, emulator tests and updates. Once set up, run `node build.cjs --android` for the signed APK or `node build.cjs --android --site` to also rebuild the standalone game and website.
 
 ## Where to start
 

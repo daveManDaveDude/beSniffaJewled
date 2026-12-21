@@ -66,6 +66,15 @@ adb.exe -s $serial shell input keyevent 23
 Start-Sleep -Seconds 18
 Save-EmulatorScreen played
 Test-GameLog
+# Leave through the remote so WebView can flush the completed turn before
+# the process is killed. Check both the activity and a cold process restart.
+adb.exe -s $serial shell input keyevent 4
+Start-Sleep -Seconds 4
+Open-TestGame
+Save-EmulatorScreen reopened
+Test-GameLog
+adb.exe -s $serial shell input keyevent 4
+Start-Sleep -Seconds 4
 adb.exe -s $serial shell am force-stop $app
 Open-TestGame
 Save-EmulatorScreen resume

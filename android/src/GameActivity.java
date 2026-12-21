@@ -1,11 +1,13 @@
 package uk.co.davemandave.besinffajewled.tv;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.WindowInsets;
 import android.view.ViewGroup;
 import android.webkit.ConsoleMessage;
+import android.webkit.JsPromptResult;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -16,8 +18,8 @@ import android.webkit.WebViewClient;
 import java.io.IOException;
 
 public class GameActivity extends Activity {
-    // Stable private origin for localStorage. There is no network permission,
-    // JavaScript interface, file URL access or external navigation.
+    // Stable private origin for 8.0.2 saves. No network permission, injected
+    // Java object, file URL access or external navigation.
     private static final String GAME = "https://appassets.androidplatform.net/index.html";
     private WebView game;
     private long lastStep;
@@ -44,7 +46,29 @@ public class GameActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         final String url = gameUrl();
+        if (GAME.equals(url)) settings.setUserAgentString(settings.getUserAgentString() + " PippaTV/1");
         game.setWebChromeClient(new WebChromeClient() {
+            // Older TV WebViews can keep localStorage only until process death.
+            // Accept two bounded records from the packaged game only. No native
+            // prompt is displayed and benchmark origins cannot read play saves.
+            @Override public boolean onJsPrompt(WebView view, String source, String key,
+                    String value, JsPromptResult result) {
+                if (!GAME.equals(url) || !GAME.equals(source) ||
+                        !("beSinffaJewled.v1.board".equals(key) || "beSinffaJewled.v1.sound".equals(key)) ||
+                        value == null || value.length() > 32768) {
+                    result.cancel();
+                    return true;
+                }
+                SharedPreferences saves = getSharedPreferences("game", MODE_PRIVATE);
+                if (value.isEmpty()) {
+                    result.confirm(saves.getString(key, ""));
+                } else {
+                    saves.edit().putString(key, value).apply();
+                    result.confirm("saved");
+                }
+                return true;
+            }
+
             @Override public boolean onConsoleMessage(ConsoleMessage message) {
                 gameMessage(message);
                 return true;

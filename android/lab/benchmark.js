@@ -95,7 +95,7 @@
     let seed;
     const refill=()=>(seed=seed*16807%2147483647)/2147483647;
     Jewels.settle=(board,result,level,random,chain)=>original(board,result,level,refill,chain);
-    title(mode==='baseline'?'8.0.2   ·   Canvas':graphicsLabel());
+    title(mode==='baseline'?'Canvas reference':graphicsLabel());
     await wait(1500);
     for(let i=0;i<3;i++) {
       for(const heavy of [false,true]) {
@@ -124,22 +124,8 @@
   }
   if(mode==='play') {
     window.addEventListener('load',()=>{
-      const field=document.createElement('label');
-      field.textContent='Jewel graphics';
-      const select=document.createElement('select');
-      select.id='renderer';
-      select.add(new Option('Full 3D','full'));
-      select.add(new Option('Hybrid','hybrid'));
-      field.append(select);
-      $('options').prepend(field);
-      function update() {
-        select.disabled=!Lab.ready();
-        title(graphicsLabel());
-      }
-      select.onchange=()=>{
-        Lab.switchTo(select.value==='full');
-        update();
-      };
+      const update=()=>title(graphicsLabel());
+      $('renderer').addEventListener('change',update);
       $('jewels').addEventListener('webglcontextlost',update);
       $('jewels').addEventListener('webglcontextrestored',update);
       update();
