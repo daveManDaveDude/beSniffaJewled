@@ -79,6 +79,7 @@ async function test() {
     await p.goto(base);
     await p.waitForFunction(()=>navigator.serviceWorker.controller,{},{timeout:10000});
     await p.waitForFunction(()=>document.getElementById('topScore').textContent==='75,460');
+    assert.equal(await p.innerText('#topName'),'Ruby');
     assert.equal(await p.innerText('#score'),'0');
     assert.ok(await p.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches));
     assert.equal(await p.locator('#gentle').isChecked(),false,'New players start with full effects');
@@ -114,6 +115,7 @@ async function test() {
     const page=await p.reload();
     assert.ok(page.fromServiceWorker(),'Offline game shell did not come from the worker');
     assert.equal(await p.innerText('#topScore'),'75,460','Offline play retains the shared target');
+    assert.equal(await p.innerText('#topName'),'Ruby');
     assert.equal(await p.inputValue('#renderer'),backend?'hybrid':'full');
     assert.equal(await p.innerText('#score'),score);
     assert.deepEqual(await heard(),firstJoke);
@@ -134,13 +136,14 @@ async function test() {
     assert.equal(await p.innerText('#score'),'0');
     assert.equal(await p.innerText('#level'),'Level 1');
     assert.equal(await p.innerText('#topScore'),'75,460','Both entry routes share the same target');
+    assert.equal(await p.innerText('#topName'),'Ruby');
     const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('beSinffaJewled.v1.pipsniff.board')));
     const opening=await state();
     assert.notDeepEqual(opening.board.map(g=>g.colour),original.board.map(g=>g.colour));
     assert.deepEqual(opening.board.map(g=>g.power).filter(Boolean).sort(),['flame','nova','star']);
     assert.equal(await p.innerText('#toast'),'Welcome, Pipsniff!');
     await p.locator('#settings').tap();
-    assert.match(await p.innerText('.summary'),/Version 10\.2\.0/);
+    assert.match(await p.innerText('.summary'),/Version 10\.2\.1/);
     assert.equal(await p.inputValue('#renderer'),backend?'hybrid':'full');
     if(backend) await p.selectOption('#renderer','full');
     assert.equal(await p.locator('#gentle').isChecked(),false);

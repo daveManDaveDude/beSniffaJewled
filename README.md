@@ -18,7 +18,7 @@ The [Windows development guide](android/BUILD.md) covers setup, release signing,
 
 ## Where to start
 
-[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.2.0**.
+[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.2.1**.
 
 Every new game deals a random board with a Star, a Flame and a Nova. There is always a way to set off a chain. Tap **Hint** to find a swap, or choose your own. The game saves the layout before the first move.
 
@@ -118,7 +118,7 @@ Choose the wand and a power, then a plain gem. A blue square suggests a place to
 
 ### High scores
 
-The **Top** number beside the trophy shows the highest score posted across all devices. The larger number below is yours. Offline, the trophy shows the last known target. A dash means there is no target available yet.
+The trophy shows the leading player’s nickname and the highest score posted across all devices. The larger number below is yours. Offline, the trophy keeps the last known name and score. A dash means there is no record available yet.
 
 Select the trophy, enter a nickname and choose **Post score**. The table shows the ten best posted games. Each entry shows a name, the server date in UTC and a score. **Update** replaces the entry for that game with a higher score or an edited nickname. **Remove mine** lets you withdraw the current game's entry before starting over.
 

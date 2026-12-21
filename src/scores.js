@@ -7,11 +7,13 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   const fmt=value=>value.toLocaleString('en-GB');
   let info=load('.scores')||{},list=[],page=0,pending=false,confirming=false;
   let lastCheck=0;
-  function showTop(points) {
+  function showTop(points,holder='') {
     const label=Number.isSafeInteger(points) && points>0?fmt(points):'—';
+    const leader=label!=='—' && typeof holder==='string'?holder:'';
+    $('topName').textContent=leader;
     $('topScore').textContent=label;
-    $('scores').classList.toggle('long',label.length>9);
-    $('scores').title=label==='—'?'High scores (S)':'Top score · '+label+' · High scores (S)';
+    $('scores').classList.toggle('long',label.length>9 || leader.length+label.length>16);
+    $('scores').title=label==='—'?'High scores (S)':[leader || 'Top score',label,'High scores (S)'].join(' · ');
   }
   function refresh() {
     if(navigator.onLine!==false && !document.hidden && !$('dialog').open) sync();
@@ -81,11 +83,11 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
       else if(mine()) status.textContent='Best posted this game · '+fmt(mine().score);
       else status.textContent='Top ten';
       list=result.scores;
-      const top=list[0]?.score || 0;
-      showTop(top);
+      const top=list[0]?.score || 0,topName=list[0]?.name || '';
+      showTop(top,topName);
       // Preserve another tab's edits when a background read changes the record.
-      if(body || info.top!==top) {
-        info={...(body?info:load('.scores')),top};
+      if(body || info.top!==top || info.topName!==topName) {
+        info={...(body?info:load('.scores')),top,topName};
         save('.scores',info);
       }
       page=result.mine?.rank>5 && result.mine.rank<=10?1:0;
@@ -187,7 +189,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     }
     return true;
   };
-  showTop(info.top);
+  showTop(info.top,info.topName);
   refresh();
   document.addEventListener('visibilitychange',refresh);
   window.addEventListener('online',refresh);

@@ -63,21 +63,22 @@ async function run(){
       return [reg.active?.state,!!reg.waiting,reg.scope,reg.updateViaCache];
     });
     assert.deepEqual(phase,['activated',false,base,'none']);
-    await page.waitForFunction(()=>document.getElementById('topScore')?.textContent==='1,234,560');
+    await page.waitForFunction(()=>document.getElementById('topName')?.textContent==='Opal');
+    assert.equal(await page.innerText('#topScore'),'1,234,560');
     assert.equal(await page.innerText('#level'),'Level 1');
     assert.equal(await page.innerText('#score'),'0');
     await page.locator('#help').tap();
     assert.equal(await page.locator('#jewelDemos button').count(),4);
     await page.locator('#return').tap();
     await page.locator('#settings').tap();
-    assert.match(await page.innerText('.summary'),/Version 10\.2\.0/);
+    assert.match(await page.innerText('.summary'),/Version 10\.2\.1/);
     assert.equal(await page.title(),"Rotunda's Rush");
     assert.equal(await page.inputValue('#cast'),'crew');
     assert.equal(await page.evaluate(()=>Object.values(QUIPS).flat().length),128);
     assert.ok(await page.locator('#voice').isVisible());
     assert.equal(await page.locator('.scene').count(),6);
     assert.equal(await page.locator('#spells button').count(),4);
-    console.log('Updated with old tab open, fresh board, six scenes and Version 10.2.0 powers available');
+    console.log('Updated with old tab open, fresh board, six scenes and Version 10.2.1 powers available');
     release=2;
     await page.evaluate(()=>window.dispatchEvent(new Event('online')));
     await page.waitForFunction(async()=>(await caches.keys()).some(key=>key.endsWith(':next-build')) &&
@@ -94,6 +95,7 @@ async function run(){
     await legacy.reload();
     assert.equal(await legacy.innerText('#level'),'Level 1');
     assert.equal(await legacy.innerText('#topScore'),'1,234,560');
+    assert.equal(await legacy.innerText('#topName'),'Opal');
     assert.equal(await legacy.locator('#jewelDemos button').count(),4);
     assert.deepEqual(issues,[]);
     console.log('Next update applied after leaving Settings, original shortcut reopened with the new game offline');
