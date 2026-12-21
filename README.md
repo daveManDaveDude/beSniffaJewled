@@ -4,6 +4,14 @@ A gift for Pippa. [Play beSinffaJewled online](https://besniffajewled.davemandav
 
 Some phone file managers show a static preview of HTML. Use a browser or the web edition on those devices. Tap the heart in the title to open the dedication for Pipsniff.
 
+## Android TV
+
+[Install the offline TV app](android/INSTALL.md) on an Android TV 12 or newer set. Use the remote arrows to move, OK to select, then a direction and OK to swap. Press Left from the first column to reach Hint and Settings. Each TV keeps its own game.
+
+**Settings → Jewel graphics** defaults to **Full 3D** on TV and in the browser. Choose **Hybrid** to reserve 3D for selected and moving ordinary jewels. Your choice is saved on that device. If WebGL is unavailable, the game switches to 2D automatically.
+
+The [Windows development guide](android/BUILD.md) covers setup, release signing, emulator tests and updates. Once set up, run `node build.cjs --android` for the signed APK or `node build.cjs --android --site` to also rebuild the standalone game and website.
+
 ## Where to start
 
 [Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 8**.

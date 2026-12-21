@@ -166,6 +166,9 @@ dialog:has(:is(#gallery,#guide):not([hidden])) {width:min(94vw,460px)}
 label {display:flex; gap:12px; align-items:center; justify-content:space-between; padding:12px 0; text-align:left}
 input {accent-color:#ce8cff; width:48%}
 select {cursor:pointer; width:48%; padding:5px; border:1px solid #bb9158; color:#ffe4a4; background:#191435; font:inherit; border-radius:6px}
+#renderer {appearance:none; padding-right:1.6em; background-image:linear-gradient(45deg,transparent 50%,#ffe4a4 50%),linear-gradient(135deg,#ffe4a4 50%,transparent 50%);
+  background-position:calc(100% - .88em) 53%,calc(100% - .57em) 53%;background-size:.32em .32em; background-repeat:no-repeat}
+#renderer:disabled {opacity:.85; background-image:none; padding-right:5px}
 input[type=checkbox] {width:22px; height:22px}
 #piece {font-size:1em; color:#ffe4a3; display:flex; align-items:center; justify-content:space-between;
   width:100%; min-height:40px; padding:6px 14px; gap:10px; margin:0 auto 5px; border:1px solid #c99d648c;

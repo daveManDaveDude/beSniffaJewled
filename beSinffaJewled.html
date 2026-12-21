@@ -174,6 +174,9 @@ dialog:has(:is(#gallery,#guide):not([hidden])) {width:min(94vw,460px)}
 label {display:flex; gap:12px; align-items:center; justify-content:space-between; padding:12px 0; text-align:left}
 input {accent-color:#ce8cff; width:48%}
 select {cursor:pointer; width:48%; padding:5px; border:1px solid #bb9158; color:#ffe4a4; background:#191435; font:inherit; border-radius:6px}
+#renderer {appearance:none; padding-right:1.6em; background-image:linear-gradient(45deg,transparent 50%,#ffe4a4 50%),linear-gradient(135deg,#ffe4a4 50%,transparent 50%);
+  background-position:calc(100% - .88em) 53%,calc(100% - .57em) 53%;background-size:.32em .32em; background-repeat:no-repeat}
+#renderer:disabled {opacity:.85; background-image:none; padding-right:5px}
 input[type=checkbox] {width:22px; height:22px}
 #piece {font-size:1em; color:#ffe4a3; display:flex; align-items:center; justify-content:space-between;
   width:100%; min-height:40px; padding:6px 14px; gap:10px; margin:0 auto 5px; border:1px solid #c99d648c;
@@ -437,6 +440,12 @@ input[type=checkbox] {width:22px; height:22px}
             <option value="0">Moonlit lake</option>
             <option value="1">Rose garden</option>
             <option value="2">Northern lights</option>
+          </select>
+        </label>
+        <label>Jewel graphics
+          <select id="renderer">
+            <option value="full">Full 3D</option>
+            <option value="hybrid">Hybrid</option>
           </select>
         </label>
         <label>Gentle motion<input type="checkbox" id="gentle"></label>
@@ -942,9 +951,10 @@ const Motion = (() => {
       pieces.push({i,d,delay,contact});
     }
     pieces.sort((a,b)=>a.contact-b.contact);
+    const last=pieces[pieces.length-1];
     let group;
     if (!gentle && pieces.some(p=>p.d>1)) {
-      events.push({kind:'fall',time:0,cells:pieces,until:pieces.at(-1).contact,chain});
+      events.push({kind:'fall',time:0,cells:pieces,until:last.contact,chain});
     }
     for (const p of pieces) {
       if (!group || p.contact-group.time>31) {
@@ -953,7 +963,7 @@ const Motion = (() => {
       }
       group.cells.push(p);
     }
-    const duration=(pieces.at(-1)?.contact||0)+(gentle?26:99*rate);
+    const duration=(last?.contact||0)+(gentle?26:99*rate);
     return {pieces,events,duration,rate};
   }
   return {clear,gravity,names,title};
@@ -1754,7 +1764,7 @@ function createBanter(history,remember) {
       // Once everyone has been heard, shuffle among the least recent quarter.
       choices=recent.filter(line=>pool.includes(line)).slice(0,Math.ceil(pool.length/4));
     }
-    const otherVoices=choices.filter(line=>line[3]!==recent.at(-1)?.[3]);
+    const otherVoices=choices.filter(line=>line[3]!==recent[recent.length-1]?.[3]);
     if(otherVoices.length) choices=otherVoices;
     const roll=window.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Date.now();
     const line=choices[roll%choices.length];
@@ -2364,6 +2374,7 @@ const Light=(()=>{
   const out=t=>1-(1-unit(t))**3;
   const sin=Math.sin,cos=Math.cos;
   const cache=new Map();
+  const tv=document.documentElement.hasAttribute('data-tv');
   function texture(size,paint) {
     const image=document.createElement('canvas');
     image.width=image.height=size;
@@ -2397,6 +2408,22 @@ const Light=(()=>{
       c.lineTo(x+cos(v)*d,y+sin(v)*d);
     }
     c.closePath();c.fill();
+  }
+  // Reuse the complete layered flash on TV, including both star paths.
+  // The palette is fixed, so the cache does not grow with the level.
+  function stamp(c,x,y,r,colour,angle,alpha,paint) {
+    if(r<.3 || alpha<=0) return;
+    const size=paint===spark?64:192;
+    const key=size+colour;
+    if(!cache.has(key)) {
+      cache.set(key,texture(size,k=>paint(k,size/2,size/2,size/4,colour)));
+    }
+    c.save();
+    c.globalAlpha*=unit(alpha);
+    c.translate(x,y);
+    if(angle) c.rotate(angle);
+    c.drawImage(cache.get(key),-2*r,-2*r,4*r,4*r);
+    c.restore();
   }
   function spark(c,x,y,r,colour,a=0) {
     glow(c,x,y,r*1.87,colour,.82);
@@ -2498,7 +2525,9 @@ const Light=(()=>{
     }
     c.restore();
   }
-  return {palette,rainbow,x,y,tau,unit,out,sin,cos,texture,glow,star,spark,flare,ring,streak,socket,emblem};
+  return {palette,rainbow,x,y,tau,unit,out,sin,cos,texture,glow,star,ring,streak,socket,emblem,
+    spark:tv?(c,x,y,r,hue,a)=>stamp(c,x,y,r,hue,a,1,spark):spark,
+    flare:tv?(c,x,y,r,hue,alpha=1)=>stamp(c,x,y,r,hue,0,alpha,flare):flare};
 })();
 </script>
   <script>// Procedural cuts and live power effects shared by the board and the guide.
@@ -2653,7 +2682,7 @@ const Precious=(()=>{
   <script>// Coordinates are tied to landmarks in each 605 × 340 reference view.
 // The underlying art stays still. Reflections, spray, snow and petals have
 // independent positions and velocities in the landscape.
-function createLandscape(canvas) {
+function createLandscape(canvas,tv=false) {
   const c=canvas.getContext('2d');
   const {sin,cos,tau,unit,glow,spark,texture}=Light;
   const scenes=Array.from(document.querySelectorAll('.scene'));
@@ -2675,7 +2704,7 @@ function createLandscape(canvas) {
     k.fill();
   });
   function resize() {
-    ratio=Math.min(1.4,devicePixelRatio || 1);
+    ratio=Math.min(tv?960/canvas.clientWidth:1.4,devicePixelRatio || 1);
     canvas.width=canvas.clientWidth*ratio;
     canvas.height=canvas.clientHeight*ratio;
     last=-Infinity;
@@ -2955,10 +2984,15 @@ function createPyro(c) {
 }
 </script>
   <script>// Special effects follow the same time-of-impact curves as the game rules.
-function createBursts(c,prefs) {
+function createBursts(c,prefs,tv=false) {
   const {palette,rainbow,x,y,tau,unit,out,sin,cos,texture,glow,star,spark,flare,ring,streak}=Light;
   const waves=[];
-  const pyro=createPyro(c);
+  let pyro=createPyro(c);
+  function setContext(next) {
+    if(next===c) return;
+    c=next;
+    pyro=createPyro(c);
+  }
   const chips=palette.map(colour=>texture(80,k=>{
     // A translucent tetrahedron with three differently lit planes.
     const face=(points,fill)=>{
@@ -2993,15 +3027,15 @@ function createBursts(c,prefs) {
 
   function launch(plan,points,now) {
     const many=plan.breaks.length>16;
-    const n=many?11:22;
+    const n=tv?Math.max(2,Math.min(9,Math.floor(64/plan.breaks.length))):many?11:22;
     const cells=plan.breaks.map(b=>({...b,X:x(b.i),Y:y(b.i),parts:prefs.gentle?[]:debris(b,n)}));
     const mid=cells.reduce((r,b)=>({x:r.x+b.X/cells.length,y:r.y+b.Y/cells.length}),{x:0,y:0});
     const blasts=plan.blasts.map((e,i)=>({
-      ...e,X:x(e.source),Y:y(e.source),thin:e.copied || i>=3,
+      ...e,X:x(e.source),Y:y(e.source),thin:tv || e.copied || i>=3,
       bolts:e.power==='prism' && !e.aurora ? e.targets.filter(j=>j!==e.source).map((j,k)=>{
         const dx=x(j)-x(e.source),dy=y(j)-y(e.source);
         const len=Math.hypot(dx,dy);
-        const stops=Math.round(7+len/29);
+        const stops=tv?Math.round(4+len/58):Math.round(7+len/29);
         const bend=(k%2?-1:1)*Math.min(58,len*.14);
         const path=[];
         for (let n=0;n<=stops;n++) {
@@ -3234,7 +3268,8 @@ function createBursts(c,prefs) {
         const [px,py]=path[i],j=i===path.length-1?0:sin(i*1.46+ms*.063)*4;
         c.lineTo(px+j,py-j*.9);
       }
-      for (const [width,shade,alpha] of [[24,colour,.12],[11,colour,.42],[5,colour,.87],[2.25,'#fffdf8',1]]) {
+      const strokes=tv?[[11,colour,.62],[2.25,'#fffdf8',1]]:[[24,colour,.12],[11,colour,.42],[5,colour,.87],[2.25,'#fffdf8',1]];
+      for (const [width,shade,alpha] of strokes) {
         c.globalAlpha=alpha*fade;
         c.strokeStyle=shade;c.lineWidth=width;c.stroke();
       }
@@ -3296,6 +3331,21 @@ function createBursts(c,prefs) {
     c.translate(X,Y+11-(prefs.gentle?0:out(p)*63));
     const k=prefs.gentle?1:.78+.22*out(p*6)+.18*sin(unit(p*3.9)*Math.PI);
     c.scale(k,k);
+    if(tv) {
+      if(!wave.caption) {
+        const image=document.createElement('canvas');
+        image.width=460;image.height=140;
+        const pen=image.getContext('2d');
+        pen.translate(230,94);
+        pen.textAlign='center';pen.lineJoin='round';
+        caption(pen,points,plan,label);
+        wave.caption=image;
+      }
+      c.drawImage(wave.caption,-230,-94);
+    } else caption(c,points,plan,label);
+    c.restore();
+  }
+  function caption(c,points,plan,label) {
     c.fillStyle='#fff1c2';
     const text=points===null ? plan.breaks.length+' jewels'
       : (plan.chain>1?'×'+plan.chain+'  ':'')+'+'+points.toLocaleString('en-GB');
@@ -3309,7 +3359,6 @@ function createBursts(c,prefs) {
       c.lineWidth=6;c.strokeText(label,0,-43);
       c.fillStyle='#fffbec';c.fillText(label,0,-43);
     }
-    c.restore();
   }
   function paint(now) {
     for(let n=waves.length-1;n>=0;n--) {
@@ -3328,18 +3377,18 @@ function createBursts(c,prefs) {
         }
         forge(wave,ms);
         c.restore();
-        for (const b of wave.cells) fragments(b,ms-b.time,wave.cells.length>16);
+        for (const b of wave.cells) fragments(b,ms-b.time,wave.cells.length>(tv?6:16));
       }
       score(wave,ms);
     }
   }
-  return {launch,paint,clear(){waves.length=0;},active(){return waves.length>0;}};
+  return {launch,paint,setContext,clear(){waves.length=0;},active(){return waves.length>0;}};
 }
 </script>
   <script>// Short flight between levels. Project a set of twisting hoops, star
 // trails and loose jewels around a moving camera. The centre stays clear
 // for the level title. Nothing here participates in board resolution.
-function createPassage(screen,sprites,sound) {
+function createPassage(screen,sprites,sound,tv=false) {
   const {sin,cos,unit,out,tau,glow,star,spark,streak,ring,flare}=Light;
   const ctx=screen.getContext('2d',{alpha:true});
   const palettes=[
@@ -3348,7 +3397,7 @@ function createPassage(screen,sprites,sound) {
     ['#5335d4','#2c8aff','#26ffdb','#7efbb1','#e1caff']
   ];
   const names=['Moonlit lake','Rose garden','Northern lights'];
-  const dust=Array.from({length:390},(_,i)=>({
+  const dust=Array.from({length:tv?54:390},(_,i)=>({
     u:(i*.20984)%1,a:i*2.3999632,k:sin(48.981*i)**2,
     width:.7+2.1*sin(i*1.615)**4, tint:i%5
   }));
@@ -3357,7 +3406,7 @@ function createPassage(screen,sprites,sound) {
   function resize() {
     if(!journey) return;
     w=screen.clientWidth;h=screen.clientHeight;
-    const px=Math.min(1.65,2300/Math.max(w,h),window.devicePixelRatio || 1);
+    const px=Math.min(1.65,(tv?960:2300)/Math.max(w,h),window.devicePixelRatio || 1);
     screen.width=Math.ceil(w*px);
     screen.height=Math.ceil(h*px);
     scale=Math.min(w,h)/800;
@@ -3368,6 +3417,23 @@ function createPassage(screen,sprites,sound) {
     background.addColorStop(.23,'#130e43');
     background.addColorStop(.7,'#070824');
     background.addColorStop(1,'#030418');
+    if(tv) {
+      // Bake the static glow and the shadowed lettering once per journey.
+      // Keep the hoops, star trails and tumbling jewels in motion.
+      const layer=document.createElement('canvas');
+      layer.width=screen.width;layer.height=screen.height;
+      const c=layer.getContext('2d');
+      c.setTransform(ctx.getTransform());
+      c.fillStyle=background;
+      c.fillRect(-w*.5,-h*.5,w,h);
+      c.globalCompositeOperation='lighter';
+      if(!journey.quiet) glow(c,0,0,697,palettes[journey.scene][0],.54);
+      journey.sky=layer;
+      journey.title=Light.texture(730,pen=>{
+        pen.translate(365,365);
+        plaque(pen,0);
+      });
+    }
   }
   function fly(t,travel,hues) {
     const c=ctx;
@@ -3376,11 +3442,12 @@ function createPassage(screen,sprites,sound) {
     const winding=t*1.46;
     const radius=Math.hypot(w,h)*.53;
     const opening=(1-unit((t-.32)/.29))*104;
-    glow(c,0,0,697,hues[0],.54);
+    if(!tv) glow(c,0,0,697,hues[0],.54);
     glow(c,0,0,312+opening,hues[1],.55);
     glow(c,0,0,130+opening,hues[2],.38);
-    for(let i=0;i<32;i++) {
-      const z=1-((i/32+travel*.204)%1);
+    const hoops=tv?12:32,lights=tv?6:10;
+    for(let i=0;i<hoops;i++) {
+      const z=1-((i/hoops+travel*.204)%1);
       const r=58/(z+.013);
       const alpha=unit((r-54)/239)*unit((radius-r+80)/320);
       if(alpha<.015) continue;
@@ -3391,8 +3458,8 @@ function createPassage(screen,sprites,sound) {
       ring(c,dx,dy,r,hue,r*.105,.087);
       ring(c,dx,dy,r,hue,1.08,.39);
       if(i%3===0) {
-        for(let j=0;j<10;j++){
-          const a=phi+j*tau/10;
+        for(let j=0;j<lights;j++){
+          const a=phi+j*tau/lights;
           ring(c,dx,dy,r*.972,hue,2.4,.71,a,.46);
           spark(c,dx+r*cos(a),dy+r*sin(a),2+r*.019,hue,a);
         }
@@ -3412,9 +3479,10 @@ function createPassage(screen,sprites,sound) {
       const x0=trail*cos(a+.044),y0=trail*sin(a+.044);
       const thickness=p.width*unit(d/410+.12),hue=hues[p.tint];
       c.globalAlpha=strength;
-      streak(c,x0,y0,x,y,5*thickness,hue,.119);
+      if(!tv) streak(c,x0,y0,x,y,5*thickness,hue,.119);
       streak(c,x0,y0,x,y,thickness,hue,.91);
-      if(j%3===0) sparkleHead(c,x,y,thickness,hue,a);
+      if(tv) spark(c,x,y,thickness*2.3,hue,a);
+      else if(j%3===0) sparkleHead(c,x,y,thickness,hue,a);
       else star(c,x,y,thickness*1.1,'#fffdec',a);
     }
     c.restore();
@@ -3438,11 +3506,7 @@ function createPassage(screen,sprites,sound) {
     glow(c,x,y,size*8,hue,.55);
     star(c,x,y,size*3.3,'#fbfeff',a);
   }
-  function plaque(t,s,alpha) {
-    const c=ctx;
-    c.save();
-    c.globalAlpha=alpha;
-    c.scale(s,s);
+  function plaque(c,t) {
     const base=c.createRadialGradient(0,0,0,0,0,356);
     base.addColorStop(0,'#090825fa');base.addColorStop(.53,'#100931f2');base.addColorStop(1,'#09072200');
     c.fillStyle=base;c.fillRect(-365,-365,730,730);
@@ -3473,7 +3537,6 @@ function createPassage(screen,sprites,sound) {
     c.fillStyle=gold;c.fillText(text,0,5,394);
     c.font='italic 33px Georgia, serif';c.fillStyle='#fff3dc';
     c.fillText(names[journey.scene],0,115,313);
-    c.restore();
   }
   function reveal(){
     if(!journey.arrived){
@@ -3498,8 +3561,11 @@ function createPassage(screen,sprites,sound) {
     const opacity=ease(t/.161)*ease((1-t)/.216);
     ctx.save();
     ctx.globalAlpha=opacity;
-    ctx.fillStyle=background;
-    ctx.fillRect(-w*.5,-h*.5,w,h);
+    if(tv) ctx.drawImage(j.sky,-w*.5,-h*.5,w,h);
+    else {
+      ctx.fillStyle=background;
+      ctx.fillRect(-w*.5,-h*.5,w,h);
+    }
     if(!quiet) {
       const progress=1.89*ease(t/.62)+t*.42;
       fly(t,progress,palettes[j.scene]);
@@ -3508,7 +3574,12 @@ function createPassage(screen,sprites,sound) {
     }
     const show=quiet?1:ease((t-.373)/.145);
     const s=quiet?1:.31+out(show)*.69+sin(show*Math.PI)*.075;
-    if(show>0)plaque(quiet?0:t,s,show*opacity);
+    if(show>0) {
+      ctx.globalAlpha=show*opacity;
+      ctx.scale(s,s);
+      if(tv) ctx.drawImage(j.title,-365,-365);
+      else plaque(ctx,quiet?0:t);
+    }
     ctx.restore();
     screen.style.opacity=String(quiet?.81:unit(opacity*2));
   }
@@ -3536,14 +3607,33 @@ function createPassage(screen,sprites,sound) {
   const {palette,x,y,unit,out,tau,sin,cos,texture,glow,spark,star,flare,ring,streak,socket,emblem}=Light;
   const el=id=>document.getElementById(id);
   const grid=el('grid'),jewels=el('jewels'),fx=el('fx'),sky=el('sky'),board=grid.parentNode;
-  const ctx=grid.getContext('2d'),light=fx.getContext('2d'),air=sky.getContext('2d');
+  const tv=document.documentElement.hasAttribute('data-tv');
+  const ctx=grid.getContext('2d'),overlay=fx.getContext('2d'),air=sky.getContext('2d');
   const atlas=el('atlas');
-  const bursts=createBursts(light,prefs);
-  const scenery=createLandscape(el('breeze'));
+  let light=overlay;
+  const bursts=createBursts(light,prefs,tv);
+  const scenery=createLandscape(el('breeze'),tv);
   let dirty=true, real=false, skyW=0,skyH=0,box,meter,plaque,celebration=-Infinity;
   let reward=null;
   const wisps=[];
+  const renderer=el('renderer');
   const glass=createGlass(jewels,atlas,()=>{dirty=true;});
+  let previousGL=false,hybrid=false;
+  function syncRenderer() {
+    const available=!!glass && !jewels.hidden;
+    hybrid=prefs.renderer==='hybrid';
+    renderer.disabled=!available;
+    renderer.options[0].textContent=available?'Full 3D':'2D fallback';
+    renderer.value=available?prefs.renderer:'full';
+    // Hybrid can share its effects surface with the flat tiles. Full 3D
+    // needs emblems, hints and captions in front of every glass mesh.
+    fx.hidden=tv && (hybrid || !available);
+    light=fx.hidden?ctx:overlay;
+    bursts.setContext(light);
+  }
+  syncRenderer();
+  jewels.addEventListener('webglcontextlost',syncRenderer);
+  jewels.addEventListener('webglcontextrestored',syncRenderer);
   // Only the straight rails stretch. Scale the corners and central stones
   // uniformly so a thinner frame can surround a larger touch surface.
   function frameArt() {
@@ -3569,7 +3659,8 @@ function createPassage(screen,sprites,sound) {
     c.shadowColor='#00011ffe';c.shadowBlur=13;c.shadowOffsetY=8;c.shadowOffsetX=180;
     c.drawImage(image,-180,0,160,160);
   }));
-  const passage=createPassage(el('passage'),sprites,sound);
+  const tiles=tv && createTVStones(ctx,sprites,shadows);
+  const passage=createPassage(el('passage'),sprites,sound,tv);
   function sample(canvas,colour,power='') {
     const c=canvas.getContext('2d');
     c.clearRect(0,0,canvas.width,canvas.height); c.save();
@@ -3586,10 +3677,10 @@ function createPassage(screen,sprites,sound) {
     const dpr=Math.min(3,devicePixelRatio || 1);
     for(const canvas of [grid,jewels,fx]) {
       const r=(canvas===jewels?grid:canvas).getBoundingClientRect();
-      const px=Math.min(2400,Math.round(r.width*dpr));
+      const px=tv?800:Math.min(2400,Math.round(r.width*dpr));
       if(canvas.width!==px || canvas.height!==px) canvas.width=canvas.height=px;
       if(canvas===grid) ctx.setTransform(px/800,0,0,px/800,0,0);
-      if(canvas===fx) {
+      if(canvas===fx && !tv) {
         const w=grid.getBoundingClientRect().width*px/r.width;
         light.setTransform(w/800,0,0,w/800,(px-w)/2,(px-w)/2);
       }
@@ -3598,21 +3689,21 @@ function createPassage(screen,sprites,sound) {
     box=grid.getBoundingClientRect();
     meter=el('track').getBoundingClientRect();
     plaque=document.querySelector('.stats').getBoundingClientRect();
-    const scale=Math.min(1.35,dpr);
+    const scale=Math.min(tv?960/skyW:1.35,dpr);
     sky.width=skyW*scale;sky.height=skyH*scale;
     air.setTransform(scale,0,0,scale,0,0);
     dirty=true;
   }
   resize(); new ResizeObserver(resize).observe(grid);
   addEventListener('resize',resize);
-  const dust=Array.from({length:56},(_,i)=>({
+  const dust=Array.from({length:tv?26:56},(_,i)=>({
     x:Math.random(), y:Math.random(), r:.5+Math.random()*1.5, phase:i*3.43, speed:1+Math.random()*2
   }));
   function collect(plan) {
     if(prefs.gentle) return;
     const progress=parseFloat(el('fill').style.width)/100;
     const goal=meter.left+meter.width*Math.max(.035,progress);
-    const amount=Math.min(plan.breaks.length,plan.blasts.length?7:plan.chain>1?4:2);
+    const amount=Math.min(plan.breaks.length,tv?3:plan.blasts.length?7:plan.chain>1?4:2);
     for(let j=0;j<amount;j++) {
       const b=plan.breaks[Math.floor(j*plan.breaks.length/amount)];
       const fromX=box.left+box.width*x(b.i)/800;
@@ -3632,10 +3723,12 @@ function createPassage(screen,sprites,sound) {
       (1-s)**2*w.fromY+2*s*(1-s)*w.controlY+s*s*w.toY];
   }
   function background(t) {
-    scenery.frame(t,prefs.gentle);
+    const ambient=!tv || !animation;
+    if(ambient) scenery.frame(t,prefs.gentle);
     air.clearRect(0,0,skyW,skyH);
     if (prefs.gentle) {wisps.length=0;return;}
-    for (const m of dust) {
+    if(!ambient && !wisps.length && t-celebration>=1410) return;
+    for (const m of ambient?dust:[]) {
       const X=m.x*skyW+sin(m.phase+t*.00032)*14;
       const Y=(m.y*skyH-t*.0025*m.speed%skyH+skyH)%skyH;
       if (X>box.left && X<box.right && Y>box.top && Y<box.bottom) continue;
@@ -3672,7 +3765,7 @@ function createPassage(screen,sprites,sound) {
       if(u>1.42) {wisps.splice(j,1); continue;}
       const k=size*(w.big?1:.78);
       let [hx,hy]=flight(w,u);
-      for(let n=1;n<=13;n++) {
+      for(let n=1;n<=13;n+=tv?3:1) {
         const f=u-n*.013;
         if(f<0)break;
         const [tx,ty]=flight(w,f);
@@ -3699,7 +3792,9 @@ function createPassage(screen,sprites,sound) {
   function highlight(i,colour,width,fill) {
     ctx.save();
     const X=x(i),Y=y(i);
-    ctx.beginPath();ctx.roundRect(X-46,Y-46,92,92,14);
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(X-46,Y-46,92,92,14);
+    else ctx.rect(X-46,Y-46,92,92); // Android TV 12's original WebView
     ctx.fillStyle=fill;ctx.fill();
     ctx.strokeStyle=colour;ctx.lineWidth=width;
     ctx.shadowColor=colour;ctx.shadowBlur=9;ctx.stroke();
@@ -3708,7 +3803,7 @@ function createPassage(screen,sprites,sound) {
   function cues(event) {
     if(event.kind==='snap') sound.play('snap',event.cell);
     else sound.cue(event);
-    if(prefs.gentle) return;
+    if(prefs.gentle || tv) return;
     const e=event.blast;
     if (event.kind==='fire') {
       const strength=e.aurora || e.power==='supernova'?1.1:e.copied?.33:e.radius?.96:e.power==='star'?.82:.67;
@@ -3743,6 +3838,15 @@ function createPassage(screen,sprites,sound) {
   function stone(g,i,X=x(i),Y=y(i),size=1,rx=0,ry=0,spin=0,shine=0,lift=0) {
     if(size<.002 || Y< -54 || Y>857) return;
     const colour=g.colour;
+    if (g.power) marked.push({g,x:X,y:Y,k:size,rx,ry,spin,shine});
+    const moving=spin!==0 || shine===.74 || Math.abs(ry)>.25;
+    const mesh=glass && !jewels.hidden && (!hybrid || (!g.power && moving));
+    if(mesh && !real) real=glass.start(prefs.gentle?0:now,lamp);
+    if(tv) {
+      if(!mesh || !real) return tiles.draw(g,X,Y,size,rx,ry,spin,shine);
+      tiles.shadow(g,X,Y,size);
+      return glass.gem(g,X,Y,size,rx,ry,spin,shine,(hybrid?colour:i)*1.49);
+    }
     ctx.save();ctx.translate(X,Y);
     ctx.scale(size,size);
     const motion=Math.min(.68,Math.abs(rx)+Math.abs(ry));
@@ -3752,11 +3856,8 @@ function createPassage(screen,sprites,sound) {
     ctx.drawImage(shadows[colour],-sw*.5,-sw*.5+8*lift,sw,sw);
     ctx.rotate(-spin);
     ctx.globalAlpha=1;
-    if (g.power) {
-      socket(ctx,palette[colour]);
-      marked.push({g,x:X,y:Y,k:size,rx,ry,spin,shine});
-    }
-    if (real) glass.gem(g,X,Y,size,rx,ry,spin,shine,i*1.49);
+    if (g.power) socket(ctx,palette[colour]);
+    if (mesh && real) glass.gem(g,X,Y,size,rx,ry,spin,shine,i*1.49);
     else {
       ctx.rotate(spin);
       ctx.drawImage(sprites[colour],-50,-50,100,100);
@@ -3800,8 +3901,8 @@ function createPassage(screen,sprites,sound) {
   function drawIdle(t) {
     const pulse=prefs.gentle?0:sin(t*.006);
     if(hover>=0 && !held) highlight(hover,'#ffefb785',2,'#ffeedd15');
-    if(cursor>=0) highlight(cursor,'#fff2bf',2.4,'#fff2');
-    if(selection>=0) highlight(selection,'#ffe288',4,'#ffd27c3b');
+    if(cursor>=0) highlight(cursor,tv?'#a4fbff':'#fff2bf',tv?6:2.4,'#fff2');
+    if(selection>=0) highlight(selection,'#ffe288',tv?7:4,'#ffd27c3b');
     if(hint) for(const i of [hint.a,hint.b]) highlight(i,'#ffdf71',4+pulse,'#ffda504d');
     for(let i=0;i<64;i++) {
       if (held?.i===i || held?.to===i) continue;
@@ -3927,7 +4028,7 @@ function createPassage(screen,sprites,sound) {
             const velocity=unit(.42*u*Math.sqrt(d));
             const hue=palette[g.colour];
             glow(ctx,X,Y-height-velocity*38,32,hue,velocity*.75,81);
-            for(const side of [-1,1]) streak(ctx,X+side*16,Y-height,X+side*16,Y-height-velocity*97,2.1,hue,velocity*.48);
+            if(!tv) for(const side of [-1,1]) streak(ctx,X+side*16,Y-height,X+side*16,Y-height-velocity*97,2.1,hue,velocity*.48);
           }
           if(dt>=0 && q<1) {
             const bright=unit((1-q)*(.4+d*.105));
@@ -3985,16 +4086,22 @@ function createPassage(screen,sprites,sound) {
         cues(animation.events[animation.next++]);
       }
     }
-    impact();
+    if(!tv) impact();
     ctx.clearRect(0,0,800,800);
-    light.clearRect(-240,-240,1280,1280);
+    if(light!==ctx) light.clearRect(-240,-240,1280,1280);
     marked.length=0;
-    real=glass?.start(t,lamp);
+    real=false;
     if (animation) animation.paint(elapsed,t);
     else drawIdle(t);
+    // Clear the WebGL layer exactly once when the final hybrid mesh settles.
+    if(previousGL && !real) glass.start(t,lamp);
+    previousGL=real;
     if(marked.length) {
       light.save();light.beginPath();light.rect(0,0,800,800);light.clip();
-      for(const s of marked) emblem(light,s.g,s.x,s.y,s.k,t,s.rx,s.ry,s.spin,s.shine);
+      for(const s of marked) {
+        if(tv && animation) tiles.badge(light,s);
+        else emblem(light,s.g,s.x,s.y,s.k,t,s.rx,s.ry,s.spin,s.shine);
+      }
       if (!animation && !held) {
         for (const a of marked) for(const b of marked) {
           if(!((b.x-a.x===100 && a.y===b.y) || (b.y-a.y===100 && a.x===b.x))) continue;
@@ -4031,9 +4138,10 @@ function createPassage(screen,sprites,sound) {
       passage.paint(now);
       dirty=true;return;
     }
-    if(dirty || wisps.length || (!prefs.gentle && (now-lastSky>53 || now-celebration<1450))) {background(now);lastSky=now;}
+    const ambient=(!tv || !animation) && now-lastSky>(tv?100:53);
+    if(dirty || wisps.length || (!prefs.gentle && (ambient || now-celebration<1450))) {background(now);lastSky=now;}
     if (dirty || animation || bursts.active() || impulses.length ||
-        (!prefs.gentle && (held || selection!==-1 || hint || now-lastDraw>=40))) {
+        (!prefs.gentle && (held || (!tv && (selection!==-1 || hint)) || now-lastDraw>=(tv?80:40)))) {
       render();lastDraw=now;
     }
     dirty=false;
@@ -4070,16 +4178,19 @@ function createPassage(screen,sprites,sound) {
     },
     reset() {held=null;reward=null;celebration=-Infinity;bursts.clear();impulses.length=0;wisps.length=0;dirty=true;},
     refresh() {if(!animation) {background(now);render();}},
-    redraw() {dirty=true;}
+    redraw() {syncRenderer();dirty=true;}
   };
 }
 </script>
   <script>// Standard dual-stick layout. Poll only while a controller is connected,
 // and never accept input or run its motors when this tab has lost focus.
 function attachController(sound,handle) {
-  if (!navigator.getGamepads) return;
   const byId=id=>document.getElementById(id);
   const dialog=byId('dialog');
+  // A TV remote uses the same menu actions, delivered by the Activity.
+  // Avoid polling the same buttons again through the browser's Gamepad API.
+  if (document.documentElement.hasAttribute('data-tv')) return menu;
+  if (!navigator.getGamepads) return;
   let running=false,gamepad=null,usingPad=false,lastButtons=[],lastDir=0,lastFlick=0,repeat=0;
   function motor() {
     return gamepad?.vibrationActuator || gamepad?.hapticActuators?.[0];
@@ -4201,6 +4312,12 @@ function attachController(sound,handle) {
   const boardKey=personal || load('.profile')==='pipsniff'?'.pipsniff.board':'.board';
   const prefs={music:35,sounds:76,voice:78,cast:'crew',muted:false,vibration:true,landscape:'auto',gentle:false,
     ...load('.sound')};
+  const tv=document.documentElement.hasAttribute('data-tv');
+  if (prefs.renderer!=='hybrid') prefs.renderer='full';
+  if (tv) {
+    prefs.vibration=false;
+    $('options').prepend($('renderer').parentElement);
+  }
   const fresh = board => ({board,level:1,progress:0,score:0,collected:0,bestChain:0,hearts:0,gifts:0});
   // A first board with an optional five-heart match near the centre.
   const opening='41445510 11524454 34530523 54003004 21053553 03214120 00301053 42325214';
@@ -4337,8 +4454,9 @@ function attachController(sound,handle) {
           if (!prefs.gentle) {
             const score=$('score');
             const size=1.08+Math.min(.17,.037*(chain-1)+result.effects.length*.068);
-            score.animate([{transform:'scale(1)'},{transform:'scale('+size+')',color:'#fffde3',
-              textShadow:'0 0 .28em #ffb438',offset:.3},{transform:'scale(1)'}],
+            const peak={transform:'scale('+size+')',offset:.3};
+            if(!tv) Object.assign(peak,{color:'#fffde3',textShadow:'0 0 .28em #ffb438'});
+            score.animate([{transform:'scale(1)'},peak,{transform:'scale(1)'}],
               {duration:420,easing:'ease-out'});
           }
         });
@@ -4530,6 +4648,7 @@ function attachController(sound,handle) {
     auditionTimer=setTimeout(hearNext,180);
   };
   $('landscape').onchange=e=>{prefs.landscape=e.target.value; applyPreferences();};
+  $('renderer').onchange=e=>{prefs.renderer=e.target.value; applyPreferences();};
   $('gentle').onchange=e=>{prefs.gentle=e.target.checked; applyPreferences();};
   $('vibration').onchange=e=>{prefs.vibration=e.target.checked;applyPreferences();};
   function panel(name,title) {
@@ -4538,7 +4657,7 @@ function attachController(sound,handle) {
     for (const section of dialog.querySelectorAll('section')) section.hidden=section.id!==name;
     $('heading').textContent=title;
     $('return').textContent=name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 8'];
+    const details=[$('track').title,'Version 8.0.3'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');
@@ -4598,7 +4717,7 @@ function attachController(sound,handle) {
   };
   function gallery() {
     $('instructions').textContent=busy?'Let the cascade finish before trying a pair.':
-      'Tap a pair to try it on a practice board.';
+      (tv?'Choose':'Tap')+' a pair to try it on a practice board.';
     $('partner').disabled=busy;
     for (const button of $('examples').children) button.disabled=busy;
     panel('gallery','Special pairs');
@@ -4722,13 +4841,13 @@ function attachController(sound,handle) {
   };
   $('close').onclick=$('return').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{if(e.target===dialog) dialog.close();});
-  $('vibrationOption').hidden=!(navigator.vibrate && navigator.maxTouchPoints);
+  $('vibrationOption').hidden=tv || !(navigator.vibrate && navigator.maxTouchPoints);
   applyPreferences(); update(); focus();
   if(firstVisit) {
     save(boardKey,game);
     toast('Welcome, Pipsniff!');
   }
-  attachController(music,(action,delta)=>{
+  function control(action,delta) {
     if(art.inPassage() && action!=='sound') {
       if(action==='accept' || action==='back') art.skip();
       return;
@@ -4746,7 +4865,13 @@ function attachController(sound,handle) {
       else music.play('step',cursor);
     }
     focus();
-  });
+  }
+  const menu=attachController(music,control);
+  if (tv) {
+    installTV(music,control,menu,()=>({
+      cursor, selected, hint, busy, passage:art.inPassage()
+    }));
+  }
   requestAnimationFrame(()=>document.body.classList.add('ready'));
 });
 </script>

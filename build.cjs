@@ -26,6 +26,11 @@ async function build() {
       const {data,ext}=images.get(file);
       return 'src="data:image/'+ext+';base64,'+data.toString('base64')+'"';
     });
+  // An Android-only build leaves both the standalone gift and website untouched.
+  if (process.argv.includes('--android')) {
+    await require('./android/build.cjs')(page,process.argv.slice(2));
+    if (!process.argv.includes('--site')) return;
+  }
   fs.writeFileSync('beSinffaJewled.html',page);
   console.log('Built beSinffaJewled.html with '+(codec?'WebP':'PNG')+' artwork.');
   if(process.argv.includes('--site')) bundle(images);

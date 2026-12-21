@@ -193,6 +193,8 @@ async function fallback(browser) {
   });
   await p.goto(url);
   assert.equal(await p.locator('#gentle').isChecked(),false,'Device preference does not turn on Gentle motion');
+  assert.ok(await p.isDisabled('#renderer'));
+  assert.equal(await p.textContent('#renderer option:checked'),'2D fallback');
   await p.keyboard.press('h');
   await p.keyboard.press('Space');
   await p.keyboard.press('ArrowDown');

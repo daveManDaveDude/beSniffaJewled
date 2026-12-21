@@ -70,11 +70,14 @@ async function test() {
     assert.equal(await p.locator('#gentle').isChecked(),false,'New players start with full effects');
     assert.equal(await p.locator('body.gentle').count(),0);
     const backend=await p.locator('#jewels').isVisible();
+    assert.equal(await p.inputValue('#renderer'),'full');
+    assert.equal(await p.isEnabled('#renderer'),backend);
     assert.ok(await p.evaluate(()=>Array.from(document.images).every(i=>i.naturalWidth>0)));
     await p.locator('#hint').tap();
     await p.waitForFunction(()=>document.getElementById('ambience').currentTime>.1);
     assert.ok(await p.evaluate(()=>document.getElementById('ambience').duration>470));
     await p.locator('#settings').tap();
+    if(backend) await p.selectOption('#renderer','hybrid');
     await p.locator('#piece').tap();
     await p.waitForFunction(()=>document.getElementById('ambience').currentTime>235.75);
     await p.locator('#return').tap();
@@ -92,6 +95,7 @@ async function test() {
     await p.context().setOffline(true);
     const page=await p.reload();
     assert.ok(page.fromServiceWorker(),'Offline game shell did not come from the worker');
+    assert.equal(await p.inputValue('#renderer'),backend?'hybrid':'full');
     assert.equal(await p.innerText('#score'),score);
     assert.deepEqual(await heard(),firstJoke);
     await p.waitForFunction(()=>document.getElementById('ambience').currentTime>235);
@@ -116,7 +120,9 @@ async function test() {
     assert.equal(opening.board[42].power,'flame');
     assert.equal(await p.innerText('#toast'),'Welcome, Pipsniff!');
     await p.locator('#settings').tap();
-    assert.match(await p.innerText('.summary'),/Version 8/);
+    assert.match(await p.innerText('.summary'),/Version 8\.0\.3/);
+    assert.equal(await p.inputValue('#renderer'),backend?'hybrid':'full');
+    if(backend) await p.selectOption('#renderer','full');
     assert.equal(await p.locator('#gentle').isChecked(),false);
     await p.locator('#gentle').tap();
     await p.locator('#return').tap();
@@ -134,6 +140,7 @@ async function test() {
     assert.deepEqual(await state(),firstTurn);
     assert.deepEqual(await heard(),secondJoke);
     assert.ok(await p.locator('#gentle').isChecked(),'An explicit Gentle motion choice survives reload');
+    assert.equal(await p.inputValue('#renderer'),'full');
     await p.locator('#settings').tap();
     await p.locator('#gentle').tap();
     await p.locator('#return').tap();

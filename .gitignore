@@ -1,0 +1,20 @@
+# Local outputs and SDK settings
+/work/
+/site-publish/
+/besniffajewled-site.tar
+/android/build/
+local.properties
+.gradle/
+node_modules/
+*.apk
+*.aab
+*.idsig
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.dpapi
+*.pem
+*.key
+*.env
+keystore.properties

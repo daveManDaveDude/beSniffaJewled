@@ -1,7 +1,7 @@
 // Coordinates are tied to landmarks in each 605 × 340 reference view.
 // The underlying art stays still. Reflections, spray, snow and petals have
 // independent positions and velocities in the landscape.
-function createLandscape(canvas) {
+function createLandscape(canvas,tv=false) {
   const c=canvas.getContext('2d');
   const {sin,cos,tau,unit,glow,spark,texture}=Light;
   const scenes=Array.from(document.querySelectorAll('.scene'));
@@ -23,7 +23,7 @@ function createLandscape(canvas) {
     k.fill();
   });
   function resize() {
-    ratio=Math.min(1.4,devicePixelRatio || 1);
+    ratio=Math.min(tv?960/canvas.clientWidth:1.4,devicePixelRatio || 1);
     canvas.width=canvas.clientWidth*ratio;
     canvas.height=canvas.clientHeight*ratio;
     last=-Infinity;

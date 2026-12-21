@@ -2,14 +2,33 @@ function createArt(game,prefs,sound) {
   const {palette,x,y,unit,out,tau,sin,cos,texture,glow,spark,star,flare,ring,streak,socket,emblem}=Light;
   const el=id=>document.getElementById(id);
   const grid=el('grid'),jewels=el('jewels'),fx=el('fx'),sky=el('sky'),board=grid.parentNode;
-  const ctx=grid.getContext('2d'),light=fx.getContext('2d'),air=sky.getContext('2d');
+  const tv=document.documentElement.hasAttribute('data-tv');
+  const ctx=grid.getContext('2d'),overlay=fx.getContext('2d'),air=sky.getContext('2d');
   const atlas=el('atlas');
-  const bursts=createBursts(light,prefs);
-  const scenery=createLandscape(el('breeze'));
+  let light=overlay;
+  const bursts=createBursts(light,prefs,tv);
+  const scenery=createLandscape(el('breeze'),tv);
   let dirty=true, real=false, skyW=0,skyH=0,box,meter,plaque,celebration=-Infinity;
   let reward=null;
   const wisps=[];
+  const renderer=el('renderer');
   const glass=createGlass(jewels,atlas,()=>{dirty=true;});
+  let previousGL=false,hybrid=false;
+  function syncRenderer() {
+    const available=!!glass && !jewels.hidden;
+    hybrid=prefs.renderer==='hybrid';
+    renderer.disabled=!available;
+    renderer.options[0].textContent=available?'Full 3D':'2D fallback';
+    renderer.value=available?prefs.renderer:'full';
+    // Hybrid can share its effects surface with the flat tiles. Full 3D
+    // needs emblems, hints and captions in front of every glass mesh.
+    fx.hidden=tv && (hybrid || !available);
+    light=fx.hidden?ctx:overlay;
+    bursts.setContext(light);
+  }
+  syncRenderer();
+  jewels.addEventListener('webglcontextlost',syncRenderer);
+  jewels.addEventListener('webglcontextrestored',syncRenderer);
   // Only the straight rails stretch. Scale the corners and central stones
   // uniformly so a thinner frame can surround a larger touch surface.
   function frameArt() {
@@ -35,7 +54,8 @@ function createArt(game,prefs,sound) {
     c.shadowColor='#00011ffe';c.shadowBlur=13;c.shadowOffsetY=8;c.shadowOffsetX=180;
     c.drawImage(image,-180,0,160,160);
   }));
-  const passage=createPassage(el('passage'),sprites,sound);
+  const tiles=tv && createTVStones(ctx,sprites,shadows);
+  const passage=createPassage(el('passage'),sprites,sound,tv);
   function sample(canvas,colour,power='') {
     const c=canvas.getContext('2d');
     c.clearRect(0,0,canvas.width,canvas.height); c.save();
@@ -52,10 +72,10 @@ function createArt(game,prefs,sound) {
     const dpr=Math.min(3,devicePixelRatio || 1);
     for(const canvas of [grid,jewels,fx]) {
       const r=(canvas===jewels?grid:canvas).getBoundingClientRect();
-      const px=Math.min(2400,Math.round(r.width*dpr));
+      const px=tv?800:Math.min(2400,Math.round(r.width*dpr));
       if(canvas.width!==px || canvas.height!==px) canvas.width=canvas.height=px;
       if(canvas===grid) ctx.setTransform(px/800,0,0,px/800,0,0);
-      if(canvas===fx) {
+      if(canvas===fx && !tv) {
         const w=grid.getBoundingClientRect().width*px/r.width;
         light.setTransform(w/800,0,0,w/800,(px-w)/2,(px-w)/2);
       }
@@ -64,21 +84,21 @@ function createArt(game,prefs,sound) {
     box=grid.getBoundingClientRect();
     meter=el('track').getBoundingClientRect();
     plaque=document.querySelector('.stats').getBoundingClientRect();
-    const scale=Math.min(1.35,dpr);
+    const scale=Math.min(tv?960/skyW:1.35,dpr);
     sky.width=skyW*scale;sky.height=skyH*scale;
     air.setTransform(scale,0,0,scale,0,0);
     dirty=true;
   }
   resize(); new ResizeObserver(resize).observe(grid);
   addEventListener('resize',resize);
-  const dust=Array.from({length:56},(_,i)=>({
+  const dust=Array.from({length:tv?26:56},(_,i)=>({
     x:Math.random(), y:Math.random(), r:.5+Math.random()*1.5, phase:i*3.43, speed:1+Math.random()*2
   }));
   function collect(plan) {
     if(prefs.gentle) return;
     const progress=parseFloat(el('fill').style.width)/100;
     const goal=meter.left+meter.width*Math.max(.035,progress);
-    const amount=Math.min(plan.breaks.length,plan.blasts.length?7:plan.chain>1?4:2);
+    const amount=Math.min(plan.breaks.length,tv?3:plan.blasts.length?7:plan.chain>1?4:2);
     for(let j=0;j<amount;j++) {
       const b=plan.breaks[Math.floor(j*plan.breaks.length/amount)];
       const fromX=box.left+box.width*x(b.i)/800;
@@ -98,10 +118,12 @@ function createArt(game,prefs,sound) {
       (1-s)**2*w.fromY+2*s*(1-s)*w.controlY+s*s*w.toY];
   }
   function background(t) {
-    scenery.frame(t,prefs.gentle);
+    const ambient=!tv || !animation;
+    if(ambient) scenery.frame(t,prefs.gentle);
     air.clearRect(0,0,skyW,skyH);
     if (prefs.gentle) {wisps.length=0;return;}
-    for (const m of dust) {
+    if(!ambient && !wisps.length && t-celebration>=1410) return;
+    for (const m of ambient?dust:[]) {
       const X=m.x*skyW+sin(m.phase+t*.00032)*14;
       const Y=(m.y*skyH-t*.0025*m.speed%skyH+skyH)%skyH;
       if (X>box.left && X<box.right && Y>box.top && Y<box.bottom) continue;
@@ -138,7 +160,7 @@ function createArt(game,prefs,sound) {
       if(u>1.42) {wisps.splice(j,1); continue;}
       const k=size*(w.big?1:.78);
       let [hx,hy]=flight(w,u);
-      for(let n=1;n<=13;n++) {
+      for(let n=1;n<=13;n+=tv?3:1) {
         const f=u-n*.013;
         if(f<0)break;
         const [tx,ty]=flight(w,f);
@@ -165,7 +187,9 @@ function createArt(game,prefs,sound) {
   function highlight(i,colour,width,fill) {
     ctx.save();
     const X=x(i),Y=y(i);
-    ctx.beginPath();ctx.roundRect(X-46,Y-46,92,92,14);
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(X-46,Y-46,92,92,14);
+    else ctx.rect(X-46,Y-46,92,92); // Android TV 12's original WebView
     ctx.fillStyle=fill;ctx.fill();
     ctx.strokeStyle=colour;ctx.lineWidth=width;
     ctx.shadowColor=colour;ctx.shadowBlur=9;ctx.stroke();
@@ -174,7 +198,7 @@ function createArt(game,prefs,sound) {
   function cues(event) {
     if(event.kind==='snap') sound.play('snap',event.cell);
     else sound.cue(event);
-    if(prefs.gentle) return;
+    if(prefs.gentle || tv) return;
     const e=event.blast;
     if (event.kind==='fire') {
       const strength=e.aurora || e.power==='supernova'?1.1:e.copied?.33:e.radius?.96:e.power==='star'?.82:.67;
@@ -209,6 +233,15 @@ function createArt(game,prefs,sound) {
   function stone(g,i,X=x(i),Y=y(i),size=1,rx=0,ry=0,spin=0,shine=0,lift=0) {
     if(size<.002 || Y< -54 || Y>857) return;
     const colour=g.colour;
+    if (g.power) marked.push({g,x:X,y:Y,k:size,rx,ry,spin,shine});
+    const moving=spin!==0 || shine===.74 || Math.abs(ry)>.25;
+    const mesh=glass && !jewels.hidden && (!hybrid || (!g.power && moving));
+    if(mesh && !real) real=glass.start(prefs.gentle?0:now,lamp);
+    if(tv) {
+      if(!mesh || !real) return tiles.draw(g,X,Y,size,rx,ry,spin,shine);
+      tiles.shadow(g,X,Y,size);
+      return glass.gem(g,X,Y,size,rx,ry,spin,shine,(hybrid?colour:i)*1.49);
+    }
     ctx.save();ctx.translate(X,Y);
     ctx.scale(size,size);
     const motion=Math.min(.68,Math.abs(rx)+Math.abs(ry));
@@ -218,11 +251,8 @@ function createArt(game,prefs,sound) {
     ctx.drawImage(shadows[colour],-sw*.5,-sw*.5+8*lift,sw,sw);
     ctx.rotate(-spin);
     ctx.globalAlpha=1;
-    if (g.power) {
-      socket(ctx,palette[colour]);
-      marked.push({g,x:X,y:Y,k:size,rx,ry,spin,shine});
-    }
-    if (real) glass.gem(g,X,Y,size,rx,ry,spin,shine,i*1.49);
+    if (g.power) socket(ctx,palette[colour]);
+    if (mesh && real) glass.gem(g,X,Y,size,rx,ry,spin,shine,i*1.49);
     else {
       ctx.rotate(spin);
       ctx.drawImage(sprites[colour],-50,-50,100,100);
@@ -266,8 +296,8 @@ function createArt(game,prefs,sound) {
   function drawIdle(t) {
     const pulse=prefs.gentle?0:sin(t*.006);
     if(hover>=0 && !held) highlight(hover,'#ffefb785',2,'#ffeedd15');
-    if(cursor>=0) highlight(cursor,'#fff2bf',2.4,'#fff2');
-    if(selection>=0) highlight(selection,'#ffe288',4,'#ffd27c3b');
+    if(cursor>=0) highlight(cursor,tv?'#a4fbff':'#fff2bf',tv?6:2.4,'#fff2');
+    if(selection>=0) highlight(selection,'#ffe288',tv?7:4,'#ffd27c3b');
     if(hint) for(const i of [hint.a,hint.b]) highlight(i,'#ffdf71',4+pulse,'#ffda504d');
     for(let i=0;i<64;i++) {
       if (held?.i===i || held?.to===i) continue;
@@ -393,7 +423,7 @@ function createArt(game,prefs,sound) {
             const velocity=unit(.42*u*Math.sqrt(d));
             const hue=palette[g.colour];
             glow(ctx,X,Y-height-velocity*38,32,hue,velocity*.75,81);
-            for(const side of [-1,1]) streak(ctx,X+side*16,Y-height,X+side*16,Y-height-velocity*97,2.1,hue,velocity*.48);
+            if(!tv) for(const side of [-1,1]) streak(ctx,X+side*16,Y-height,X+side*16,Y-height-velocity*97,2.1,hue,velocity*.48);
           }
           if(dt>=0 && q<1) {
             const bright=unit((1-q)*(.4+d*.105));
@@ -451,16 +481,22 @@ function createArt(game,prefs,sound) {
         cues(animation.events[animation.next++]);
       }
     }
-    impact();
+    if(!tv) impact();
     ctx.clearRect(0,0,800,800);
-    light.clearRect(-240,-240,1280,1280);
+    if(light!==ctx) light.clearRect(-240,-240,1280,1280);
     marked.length=0;
-    real=glass?.start(t,lamp);
+    real=false;
     if (animation) animation.paint(elapsed,t);
     else drawIdle(t);
+    // Clear the WebGL layer exactly once when the final hybrid mesh settles.
+    if(previousGL && !real) glass.start(t,lamp);
+    previousGL=real;
     if(marked.length) {
       light.save();light.beginPath();light.rect(0,0,800,800);light.clip();
-      for(const s of marked) emblem(light,s.g,s.x,s.y,s.k,t,s.rx,s.ry,s.spin,s.shine);
+      for(const s of marked) {
+        if(tv && animation) tiles.badge(light,s);
+        else emblem(light,s.g,s.x,s.y,s.k,t,s.rx,s.ry,s.spin,s.shine);
+      }
       if (!animation && !held) {
         for (const a of marked) for(const b of marked) {
           if(!((b.x-a.x===100 && a.y===b.y) || (b.y-a.y===100 && a.x===b.x))) continue;
@@ -497,9 +533,10 @@ function createArt(game,prefs,sound) {
       passage.paint(now);
       dirty=true;return;
     }
-    if(dirty || wisps.length || (!prefs.gentle && (now-lastSky>53 || now-celebration<1450))) {background(now);lastSky=now;}
+    const ambient=(!tv || !animation) && now-lastSky>(tv?100:53);
+    if(dirty || wisps.length || (!prefs.gentle && (ambient || now-celebration<1450))) {background(now);lastSky=now;}
     if (dirty || animation || bursts.active() || impulses.length ||
-        (!prefs.gentle && (held || selection!==-1 || hint || now-lastDraw>=40))) {
+        (!prefs.gentle && (held || (!tv && (selection!==-1 || hint)) || now-lastDraw>=(tv?80:40)))) {
       render();lastDraw=now;
     }
     dirty=false;
@@ -536,6 +573,6 @@ function createArt(game,prefs,sound) {
     },
     reset() {held=null;reward=null;celebration=-Infinity;bursts.clear();impulses.length=0;wisps.length=0;dirty=true;},
     refresh() {if(!animation) {background(now);render();}},
-    redraw() {dirty=true;}
+    redraw() {syncRenderer();dirty=true;}
   };
 }

@@ -1,9 +1,12 @@
 // Standard dual-stick layout. Poll only while a controller is connected,
 // and never accept input or run its motors when this tab has lost focus.
 function attachController(sound,handle) {
-  if (!navigator.getGamepads) return;
   const byId=id=>document.getElementById(id);
   const dialog=byId('dialog');
+  // A TV remote uses the same menu actions, delivered by the Activity.
+  // Avoid polling the same buttons again through the browser's Gamepad API.
+  if (document.documentElement.hasAttribute('data-tv')) return menu;
+  if (!navigator.getGamepads) return;
   let running=false,gamepad=null,usingPad=false,lastButtons=[],lastDir=0,lastFlick=0,repeat=0;
   function motor() {
     return gamepad?.vibrationActuator || gamepad?.hapticActuators?.[0];

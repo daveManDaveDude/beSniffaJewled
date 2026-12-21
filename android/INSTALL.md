@@ -1,0 +1,63 @@
+# Pippa’s game on the Sony TVs
+
+**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 8.0.3). Both the BRAVIA 4K AE2 by the PC and the bedroom BRAVIA 4K VH2 show Android TV 12. If you already have the game, choose **Update** to keep your board.
+
+## Install or update over the home network
+
+This method worked on the AE2. Use only the intended TV’s address and check the model before installing. The bedroom TV may have different debugging options.
+
+1. On the TV, choose **Settings → System → About → Android TV OS build**. Press OK seven times if developer options are still hidden. Under **System → Developer options** temporarily enable **USB debugging**. Find the TV’s IPv4 address in **About → Status**.
+2. On the Codex PC, open PowerShell in the game’s Git checkout. Run the following commands. Enter the address without a port. Accept the TV’s authorisation prompt for this PC.
+
+```powershell
+. .\android\env.ps1
+$tv = (Read-Host 'TV IPv4 address') + ':5555'
+adb.exe connect $tv
+adb.exe -s $tv shell getprop ro.product.model
+```
+
+3. Check that the returned model matches the TV in front of you. If the connection failed or the model is wrong, stop. Otherwise install the signed release from the checkout.
+
+```powershell
+adb.exe -s $tv install -r .\android\build\beSinffaJewled-TV.apk
+adb.exe disconnect $tv
+```
+
+4. Once you see **Success**, turn off USB debugging and open **Home → Apps → beSinffaJewled**. No cable or ongoing PC connection is needed. If the TV does not offer this connection, use the USB method below.
+
+## Install from a USB stick
+
+1. On the PC, copy **beSinffaJewled-TV.apk** to an ordinary USB stick. Only the APK goes on the stick. Eject it.
+2. On the TV, press **Home → Apps**. Open a file manager that can install APKs from USB. If needed, search Google Play on the TV for [X-plore File Manager](https://play.google.com/store/apps/details?id=com.lonelycatgames.Xplore) or another compatible file manager. App availability varies.
+3. Insert the stick. If the TV offers to format it for recording or device storage, **cancel**. In the file manager, open the USB drive, select the APK and choose **Install**. If offered a choice, use the Android package installer.
+4. If Android asks for permission, choose **Settings** and allow installation from **only that file manager**. Press Back and open the APK again if needed. Confirm **Install**. Keep [Google Play Protect](https://support.google.com/androidtv/answer/12188351?hl=en-GB) on.
+5. Select **Open**, or go to **Home → Apps → beSinffaJewled**. Once installed, switch the file manager’s installation permission back off. Eject the stick. Repeat on the other Sony.
+
+### Where to find the permission
+Try [Settings → Privacy → Security and restrictions → Unknown sources → Install unknown apps](https://helpguide.sony.net/tv/iga1/v1/en-142/01-02_05.html). Some Sony menus use [Settings → Apps → Security & Restrictions](https://helpguide.sony.net/tv/kusltnr2/v1/en-003/01-02_05.html). If it is unavailable, check the TV’s owner profile and the exact message. Leave other security settings alone. You don't need network debugging for USB installation.
+
+## Play with the Sony remote
+
+| Button | What happens |
+| --- | --- |
+| Arrows | The blue outline moves one jewel at a time. Hold an arrow to keep moving. |
+| Centre OK | Select the jewel in gold. Move to a neighbour and press OK to swap. OK on the same jewel cancels. |
+| Left from the first column | When nothing is selected, this opens the controls at Hint. Up and Down cycle through Hint, Sound, Help, Settings and the dedication. OK chooses one. Right returns to the board. |
+| Inside a menu | Up and Down move between controls. Left and Right adjust settings. OK activates a button or switch. |
+| Back | Cancel a selection or hint, leave the controls, close a menu or exit from an idle board. |
+| OK or Back during a level flight | Skip the flight. |
+
+### Switch between Full 3D and Hybrid
+
+**Full 3D** lights all 64 jewels. For **Hybrid**, leave the board from the left edge, press Down three times from Hint, then OK for Settings. Press Down once to **Jewel graphics**, then Left or Right to change it. Back returns to the same board. Each device remembers the choice.
+
+Hybrid uses 3D for moving or selected ordinary jewels and draws the rest as flat tiles. If WebGL is unavailable, the game shows **2D fallback** and disables the selector until 3D is available again.
+
+### First move on a fresh board
+From the top left, press **Right four times → Down twice → OK → Down → OK**. The pink heart moves down to make five hearts. Wait for the cascade to finish and note the score. Exit with Back and reopen the game to check the score returns. On a board already in progress, use Hint instead.
+
+## Saves and updates
+
+The app includes the artwork, voices and music. The PC and internet can be off while you play. Each TV has its own board. Browser saves stay separate. If animation feels slow, try **Settings → Gentle motion**.
+
+For a newer signed APK, open it the same way and choose **Update**. Keep the existing app installed to retain its saves. If Android reports a conflicting package or a signature mismatch, stop and check the build. Uninstalling or clearing storage can erase the board.
