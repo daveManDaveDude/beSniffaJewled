@@ -1,0 +1,174 @@
+// The board never waits for the server. Only opening High scores or choosing
+// one of its actions makes a request. Posting is explicit, even on a shared TV.
+function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
+  const $=id=>document.getElementById(id);
+  const name=$('nickname'),status=$('scoreStatus'),post=$('publishScore'),remove=$('removeScore');
+  const service=tv || location.protocol==='file:'?'https://besniffajewled.davemandave.chatgpt.site/api/scores':'/api/scores';
+  const fmt=value=>value.toLocaleString('en-GB');
+  let info=load('.scores')||{},list=[],page=0,pending=false,confirming=false;
+  const mine=()=>game.scoreKey && info.key===game.scoreKey?info.entry:null;
+  function actions() {
+    const entry=mine();
+    const unchanged=entry && entry.score>=game.score && entry.name===name.value.trim();
+    post.textContent=unchanged?'Posted':entry?'Update':'Post score';
+    post.disabled=pending || !game.score || !!unchanged;
+    name.disabled=pending && !list.length && !!entry;
+    remove.hidden=!entry;
+    remove.disabled=pending;
+    remove.textContent=confirming?'Yes, remove':'Remove mine';
+    $('refreshScores').disabled=pending;
+  }
+  const dateFormat=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'2-digit',timeZone:'UTC'});
+  function render() {
+    const rows=$('leaderRows');
+    rows.replaceChildren();
+    $('standings').hidden=!list.length;
+    $('nextScores').hidden=list.length<=5;
+    $('nextScores').textContent=page?'First five':'Next five';
+    const entry=mine();
+    for(const [i,item] of list.entries()) {
+      if(Math.floor(i/5)!==page) continue;
+      const row=document.createElement('tr');
+      if(entry && item.name===entry.name && item.score===entry.score && item.date===entry.date) row.className='mine';
+      for(const value of [i+1,item.name,dateFormat.format(new Date(item.date)),fmt(item.score)]){
+        const td=document.createElement('td');
+        td.textContent=value;
+        row.append(td);
+      }
+      rows.append(row);
+    }
+  }
+  async function request(body) {
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),9500);
+    try {
+      const response=await fetch(service,{credentials:'omit',cache:'no-store',signal:controller.signal,
+        ...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+      const result=await response.json();
+      if(!response.ok) throw new Error(result.error||'');
+      if(!Array.isArray(result.scores)) throw new Error();
+      return result;
+    } finally {clearTimeout(timer);}
+  }
+  async function sync(body) {
+    if(pending) return;
+    pending=true;confirming=false;actions();
+    status.textContent=body?(body.remove?'Removing…':'Posting…'):'Checking scores…';
+    try {
+      const result=await request(body);
+      if(body) {
+        if(body.remove && result.removed) {
+          info={name:info.name};
+          status.textContent='Score removed.';
+        } else if(result.mine) {
+          info={key:body.key,name:result.mine.name,entry:result.mine};
+          status.textContent='Posted at #'+result.mine.rank+' · '+fmt(result.mine.score)+' points';
+          music.play('gift');
+        } else throw new Error();
+        save('.scores',info);
+      } else if(!result.scores.length) status.textContent='Be the first to post a score.';
+      else if(!game.score) status.textContent='Play a move to earn a score.';
+      else if(mine()) status.textContent='Best posted this game · '+fmt(mine().score);
+      else status.textContent='Top ten';
+      list=result.scores;
+      page=result.mine?.rank>5 && result.mine.rank<=10?1:0;
+      render();
+    } catch(error) {
+      if(!body) {list=[];render();}
+      status.textContent=/^(Lots of scores|Use 1|Play a move|The high scores)/.test(error.message)?error.message:
+        'Can’t reach high scores. Keep playing and try again online.';
+    } finally {
+      pending=false;actions();
+      if(tv && !$('hall').hidden && $('dialog').open && document.activeElement===document.body) $('close').focus();
+    }
+  }
+  function show(){
+    if(busy()) return;
+    panel('hall','High scores');
+    $('namePad').hidden=true;
+    $('scoreBody').hidden=false;
+    name.value=info.name || '';
+    $('runScore').textContent=fmt(game.score);
+    if(!pending) {list=[];page=0;render();sync();}
+  }
+  name.readOnly=tv;
+  name.oninput=()=>{confirming=false;actions();};
+  $('scoreForm').onsubmit=e=>{
+    e.preventDefault();
+    if(!game.score || pending || post.disabled) return;
+    const nick=name.value.trim().normalize('NFC').replace(/ +/g,' ');
+    if(!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .'’_-]{0,15}$/u.test(nick)) {
+      status.textContent='Use 1–16 characters, starting with a letter or number.';
+      name.focus();return;
+    }
+    name.value=nick;
+    if(!/^[0-9a-f]{32}$/.test(game.scoreKey)) {
+      game.scoreKey=Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        byte=>byte.toString(16).padStart(2,'0')).join('');
+      save(boardKey,game);
+    }
+    sync({key:game.scoreKey,score:game.score,name:nick});
+  };
+  remove.onclick=()=>{
+    if(!mine() || pending) return;
+    if(!confirming) {
+      confirming=true;status.textContent='Remove this game from the table?';actions();return;
+    }
+    sync({key:game.scoreKey,remove:true});
+  };
+  $('refreshScores').onclick=()=>sync();
+  $('nextScores').onclick=()=>{page=1-page;confirming=false;actions();render();};
+  $('scores').onclick=show;
+  $('score').onclick=show;
+  $('beforeReset').onclick=show;
+  // Six rows of six letters/digits and a row of three larger editing keys.
+  // No software keyboard or attached USB keyboard is required on the TVs.
+  const keys=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Space','Erase','Done'];
+  const pad=$('namePad'),letters=$('letters');
+  let typed='',active=0;
+  function keyFocus(n) {
+    active=n;letters.children[n].focus();letters.children[n].scrollIntoView({block:'nearest'});
+  }
+  function finish(keep) {
+    if(keep) {name.value=typed.trim();name.oninput();}
+    pad.hidden=true;$('scoreBody').hidden=false;
+    (keep && !post.disabled?post:name).focus();
+  }
+  function echo() {$('typedName').textContent=typed || 'Your name';}
+  for(const k of keys) {
+    const b=document.createElement('button');
+    b.textContent=k;
+    b.onclick=()=>{
+      if(k==='Done') return finish(true);
+      if(k==='Erase') typed=Array.from(typed).slice(0,-1).join('');
+      else if(typed.length<16) typed+=k==='Space'?' ':!typed || typed.endsWith(' ')?k:k.toLowerCase();
+      music.play('step',active);echo();
+    };
+    letters.append(b);
+  }
+  function keyboard() {
+    typed=name.value;echo();
+    $('scoreBody').hidden=true;pad.hidden=false;
+    keyFocus(0);
+  }
+  if(tv) name.onclick=keyboard;
+  $('dialog').scoreKeys=(key,dir)=>{
+    if($('hall').hidden) return false;
+    if(pad.hidden) {
+      if(key==='accept' && document.activeElement===name) {keyboard();return true;}
+      return false;
+    }
+    if(key==='back') finish(false);
+    else if(key==='accept') letters.children[active].click();
+    else if(dir) {
+      const x=active%6,y=Math.floor(active/6);
+      if(Math.abs(dir)===1) keyFocus(y*6+(x+dir+(y===6?3:6))%(y===6?3:6));
+      else {
+        const next=(y+Math.sign(dir)+7)%7;
+        keyFocus(next*6+(next===6?Math.floor(x/2):y===6?x*2:x));
+      }
+    }
+    return true;
+  };
+  return {posted:()=>!!mine()};
+}

@@ -18,9 +18,9 @@ import android.webkit.WebViewClient;
 import java.io.IOException;
 
 public class GameActivity extends Activity {
-    // Stable private origin for 8.0.2 saves. No network permission, injected
-    // Java object, file URL access or external navigation.
+    // Preserve the private game origin and allow one HTTPS score endpoint.
     private static final String GAME = "https://appassets.androidplatform.net/index.html";
+    private static final String SCORES = "https://besniffajewled.davemandave.chatgpt.site/api/scores";
     private WebView game;
     private long lastStep;
 
@@ -49,13 +49,13 @@ public class GameActivity extends Activity {
         if (GAME.equals(url)) settings.setUserAgentString(settings.getUserAgentString() + " PippaTV/1");
         game.setWebChromeClient(new WebChromeClient() {
             // Older TV WebViews can keep localStorage only until process death.
-            // Accept three bounded records from the packaged game only. No native
+            // Accept four bounded records from the packaged game only. No native
             // prompt is displayed and benchmark origins cannot read play saves.
             @Override public boolean onJsPrompt(WebView view, String source, String key,
                     String value, JsPromptResult result) {
                 if (!GAME.equals(url) || !GAME.equals(source) ||
                         !("beSinffaJewled.v1.board".equals(key) || "beSinffaJewled.v1.sound".equals(key) ||
-                          "beSinffaJewled.v1.crew".equals(key)) ||
+                          "beSinffaJewled.v1.crew".equals(key) || "beSinffaJewled.v1.scores".equals(key)) ||
                         value == null || value.length() > 32768) {
                     result.cancel();
                     return true;
@@ -81,6 +81,9 @@ public class GameActivity extends Activity {
             }
 
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (GAME.equals(url) && !request.isForMainFrame() && SCORES.equals(request.getUrl().toString())
+                        && ("GET".equals(request.getMethod()) || "POST".equals(request.getMethod()) ||
+                            "OPTIONS".equals(request.getMethod()))) return null;
                 if (url.equals(request.getUrl().toString()) && request.isForMainFrame()) {
                     try {
                         return new WebResourceResponse("text/html", "UTF-8", getAssets().open("index.html"));

@@ -8,12 +8,16 @@
   <meta name="description" content="beSniffaJewled presents Rotunda's Rush. A sparkling match-three game for Pippa.">
   <link rel="icon" href="assets/app-192.png">
   <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/journey.css">
 </head>
 <body>
   <div id="scenery" aria-hidden="true">
     <img class="scene visible" src="assets/scene.png" alt="" draggable="false">
     <img class="scene" src="assets/rose.png" alt="" draggable="false">
     <img class="scene" src="assets/aurora.png" alt="" draggable="false">
+    <img class="scene" src="assets/lantern.png" alt="" draggable="false">
+    <img class="scene" src="assets/tide.png" alt="" draggable="false">
+    <img class="scene" src="assets/orrery.png" alt="" draggable="false">
   </div>
   <canvas id="breeze" aria-hidden="true"></canvas>
   <div class="shade"></div>
@@ -35,6 +39,17 @@
         <stop offset="1" stop-color="#ff66a8"/>
       </linearGradient>
       <path id="littleHeart" d="M12 22C9 19 1 14 1 8C1 1 9 0 12 5C15 0 23 1 23 8C23 14 15 19 12 22Z"/>
+      <symbol id="trophy" viewBox="0 0 36 36">
+        <path fill="none" stroke="#ffd981" stroke-width="3" d="M10 7H3Q3 18 14 19M26 7H33Q33 18 22 19"/>
+        <path fill="url(#gold)" stroke="#ffe2a0" d="M8 4H28C28 14 26 20 20 22V26Q21 29 26 29V32H10V29Q15 29 16 26V22C10 20 8 14 8 4Z"/>
+        <path fill="#73205e" d="M18 7 20 11 24 11 21 14 22 18 18 16 14 18 15 14 12 11 16 11Z"/>
+      </symbol>
+      <symbol id="wand" viewBox="0 0 38 38">
+        <path stroke="#fcca74" stroke-width="5" stroke-linecap="round" d="M5 33 21 17"/>
+        <path stroke="#fff4cd" stroke-width="2" stroke-linecap="round" d="M5 32 21 16"/>
+        <path fill="#fff3bf" stroke="#ffc359" d="M25 1 28 10 37 13 28 16 25 25 22 16 13 13 22 10Z"/>
+        <path fill="#ffb9ee" d="M8 2 9 7 14 8 9 9 8 14 7 9 2 8 7 7ZM30 23 32 28 37 30 32 31 30 37 28 31 23 30 28 28Z"/>
+      </symbol>
       <path id="outline" d="M26 4H274Q276 23 296 25V213Q276 215 274 234H26Q24 215 4 213V25Q24 23 26 4Z"/>
       <g id="leaf" fill="url(#gold)">
         <path d="M2 30Q1 6 24 3C17 6 10 12 9 21Q9 11 26 8C14 12 11 26 2 30ZM3 32Q20 23 18 17C21 26 14 31 3 32Z"/>
@@ -71,18 +86,21 @@
           <use href="#leaf" transform="translate(0 238) scale(1 -1)"/><use href="#leaf" transform="translate(300 238) scale(-1 -1)"/>
         </svg>
         <div class="statContent">
-          <h2>Score</h2>
+          <h2><button id="scores" title="High scores (S)" aria-label="High scores"><svg aria-hidden="true"><use href="#trophy"/></svg>Score</button></h2>
           <output id="score">0</output>
           <div class="divider" id="hearts" role="meter" aria-label="Hearts for a special pair" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"></div>
           <div class="level" id="level">Level 1</div>
           <div id="track" role="progressbar" aria-label="Level progress"><div id="fill"></div></div>
-          <div id="quest" hidden><canvas id="token" width="72" height="72"></canvas><span></span></div>
+          <button id="quest" hidden><canvas id="token" width="72" height="72"></canvas><span></span><canvas id="token2" width="72" height="72" hidden></canvas><span hidden></span></button>
         </div>
         <div id="previewTag" hidden>Preview<b></b></div>
       </section>
       <nav aria-label="Game controls">
         <button id="hint" class="jewelled major" title="Show a move (H)">
           <svg aria-hidden="true"><use href="#bulb"/></svg>Hint
+        </button>
+        <button id="magic" class="jewelled major" title="Power-ups (P)" aria-label="Power-ups">
+          <svg aria-hidden="true"><use href="#wand"/></svg><span id="balance">0</span>
         </button>
         <button id="sound" class="jewelled round" aria-label="Mute audio" title="Mute audio (M)">
           <svg aria-hidden="true" viewBox="0 0 32 32"><use href="#speaker"/></svg>
@@ -94,7 +112,7 @@
       </nav>
     </aside>
     <section class="board" aria-label="Jewel board">
-      <div class="tiles"></div>
+      <div class="tiles"><div id="seals" aria-hidden="true"></div></div>
       <canvas id="grid" tabindex="0" role="application" aria-label="8 by 8 jewels. Choose two neighbours. Arrow keys move, Space selects, H gives a hint."></canvas>
       <canvas id="jewels" aria-hidden="true"></canvas>
       <img hidden id="filigree" src="assets/frame.png" alt="">
@@ -134,6 +152,9 @@
             <option value="0">Moonlit lake</option>
             <option value="1">Rose garden</option>
             <option value="2">Northern lights</option>
+            <option value="3">Firefly hollow</option>
+            <option value="4">Coral bay</option>
+            <option value="5">Star palace</option>
           </select>
         </label>
         <label>Jewel graphics
@@ -159,7 +180,7 @@
         <p>Only <b>two specials</b> can swap without a match. Any colours combine. Tap a jewel above to try it.</p>
         <div class="tours"><button class="textButton" id="pairs">Special pairs</button><button class="textButton" id="tour">Level tunnel</button></div>
         <p>Each good move lights a heart. Pink adds one. Seven hearts earn a pair. A plain match at ×3 earns a Comet.</p>
-        <p>Fill the bar to level up. From level 5, collect the jewel shown too.</p>
+        <p>Fill the bar and finish the goal. The wand shows your powers, the trophy opens high scores.</p>
         <p class="keys keyboard">Use arrows and Space to play, H for a hint and M for sound.</p>
         <p class="keys" id="padKeys" hidden>Move with the D-pad or left stick. A selects, B cancels, X hints and Y toggles audio. Flick the right stick to swap.</p>
       </section>
@@ -175,10 +196,45 @@
         <p>Here’s a little corner of the world where you can take as long as you like.</p>
         <p>No adverts. No ticking clock. Just you, the music and one more lovely cascade.</p>
         <p>With all my love ♡</p>
-          <div id="presentation">beSniffaJewled presents <strong>Rotunda's Rush</strong></div>
+        <div id="presentation">beSniffaJewled presents <strong>Rotunda's Rush</strong></div>
+      </section>
+      <section id="powers" hidden>
+        <div class="mission">
+          <b id="missionTitle"></b>
+          <div id="missionCopy"></div>
+        </div>
+        <div class="wallet"><svg aria-hidden="true"><use href="#wand"/></svg><b id="wallet"></b></div>
+        <div id="spells" class="demos"></div>
+        <p id="spellHelp"></p>
+      </section>
+      <section id="hall" hidden>
+        <div id="scoreBody">
+          <div class="runScore"><svg aria-hidden="true"><use href="#trophy"/></svg><span>This game</span><strong id="runScore"></strong></div>
+          <form id="scoreForm">
+            <input id="nickname" type="text" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off" spellcheck="false" enterkeyhint="done">
+            <button id="publishScore" type="submit">Post score</button>
+          </form>
+          <p class="privacy">Posting makes your name, score and date public.</p>
+          <div id="scoreStatus" role="status"></div>
+          <table id="standings" aria-label="Top ten scores" hidden>
+            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Date</th><th scope="col">Score</th></tr></thead>
+            <tbody id="leaderRows"></tbody>
+          </table>
+          <div class="scoreActions">
+            <button class="textButton" id="refreshScores">Refresh</button>
+            <button class="textButton" id="nextScores" hidden>Next five</button>
+            <button class="textButton" id="removeScore" hidden>Remove mine</button>
+          </div>
+        </div>
+        <div id="namePad" hidden>
+          <output id="typedName" aria-label="Your name"></output>
+          <div id="letters"></div>
+        </div>
       </section>
       <section id="confirm" hidden>
         <p>Start again at level 1? This will replace your saved board and score.</p>
+        <p id="postedWarning" hidden>Posted scores stay public. To remove this one, open High scores before starting over.</p>
+        <button id="beforeReset" class="textButton" hidden>High scores</button>
         <button class="textButton" id="new">Start over</button>
       </section>
       <button id="return" class="jewelled major">Back to game</button>
@@ -202,6 +258,8 @@
   <script src="src/passage.js"></script>
   <script src="src/draw.js"></script>
   <script src="src/controller.js"></script>
+  <script src="src/scores.js"></script>
+  <script src="src/journey.js"></script>
   <script src="src/play.js"></script>
 </body>
 </html>

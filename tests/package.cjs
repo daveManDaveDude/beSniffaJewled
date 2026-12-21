@@ -126,7 +126,7 @@ async function test() {
     assert.equal(opening.board[42].power,'flame');
     assert.equal(await p.innerText('#toast'),'Welcome, Pipsniff!');
     await p.locator('#settings').tap();
-    assert.match(await p.innerText('.summary'),/Version 9\.0\.0/);
+    assert.match(await p.innerText('.summary'),/Version 10\.0\.0/);
     assert.equal(await p.inputValue('#renderer'),backend?'hybrid':'full');
     if(backend) await p.selectOption('#renderer','full');
     assert.equal(await p.locator('#gentle').isChecked(),false);

@@ -1,5 +1,6 @@
 # Local outputs and SDK settings
 /work/
+/.wrangler/
 /site-publish/
 /besniffajewled-site.tar
 /android/build/

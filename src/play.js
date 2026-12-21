@@ -34,7 +34,7 @@ window.addEventListener('load', () => {
     board[26].power='star';
     board[42].power='flame';
     board[51].power='nova';
-    return fresh(board);
+    return J.startJourney(fresh(board));
   }
   function restore() {
     const state=load(boardKey);
@@ -58,7 +58,7 @@ window.addEventListener('load', () => {
       }
       if(!Number.isInteger(state.hearts) || state.hearts<0 || state.hearts>7) state.hearts=0;
       if(!Number.isSafeInteger(state.gifts) || state.gifts<0) state.gifts=0;
-      return state;
+      return J.startJourney(state);
     }
     return newGame();
   }
@@ -89,6 +89,16 @@ window.addEventListener('load', () => {
     if (usingKeys) $('live').textContent=(selected===cursor?'Selected ':'')+describe(cursor);
   }
   const format=n=>n.toLocaleString('en-GB');
+  const journey=createJourney({game,art,panel,busy:()=>busy,arm(i) {
+    selected=-1;hint=null;
+    $('toast').classList.remove('show');
+    if(i>=0) cursor=i;
+    grid.focus({preventScroll:true});
+    usingKeys=tv || document.body.classList.contains('pad') || grid.matches(':focus-visible');
+    music.play('hint');focus();
+    $('live').textContent='Choose a plain jewel for '+Motion.title(journey.armed)+'. The blue square suggests a spot.';
+  }});
+  const scores=createScores({game,tv,load,save,boardKey,music,panel,busy:()=>busy});
   const hearts=$('hearts');
   hearts.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#littleHeart"/></svg>'.repeat(7);
   function displayHearts() {
@@ -98,7 +108,9 @@ window.addEventListener('load', () => {
     Array.from(hearts.children).forEach((s,i)=>s.classList.toggle('lit',i<value));
   }
   let sceneLevel=game.level;
-  const sceneIndex=level=>prefs.landscape==='auto'?Math.floor((level-1)/3)%3:Number(prefs.landscape);
+  const landscapes=[0,3,1,4,2,5];
+  const sceneIndex=level=>landscapes.includes(Number(prefs.landscape))?Number(prefs.landscape):
+    landscapes[Math.floor((level-1)/3)%landscapes.length];
   function scenery() {
     const scenes=document.querySelectorAll('.scene');
     const which=sceneIndex(sceneLevel);
@@ -110,30 +122,42 @@ window.addEventListener('load', () => {
     const score=format(game.score);
     $('score').textContent=score;
     $('score').style.setProperty('--score-size',Math.min(18,129/score.length)+'cqw');
-    $('level').textContent='Level '+game.level;
     const goal=J.goal(game.level,game.originalLevel), amount=Math.min(goal,game.progress);
     $('fill').style.width=(100*amount/goal)+'%';
     $('fill').classList.toggle('empty',amount===0);
     $('track').setAttribute('aria-valuemax',goal);
     $('track').setAttribute('aria-valuenow',amount);
     $('track').title=format(amount)+' / '+format(goal)+' points';
-    const quest=J.quest(game.level);
-    $('quest').hidden=!quest;
-    if (quest) {
-      art.sample($('token'),quest.colour);
-      $('quest').querySelector('span').textContent=Math.min(game.collected,quest.amount)+' / '+quest.amount;
-      $('quest').title='Collect '+quest.amount+' × '+names[quest.colour];
-    }
+    journey.redraw();
+  }
+  function lock(value) {
+    busy=value;
+    for(const id of ['hint','magic','quest','scores','restart']) $(id).disabled=value;
+  }
+  async function cast(i) {
+    if(busy || !journey.armed) return;
+    const name=Motion.title(journey.armed);
+    const reward=J.enchant(game,journey.armed,i);
+    if(!reward) {music.play('back',i,i);toast('Choose a plain gem');return;}
+    lock(true);journey.cancel();
+    selected=-1;hint=null;cursor=i;
+    art.hover(-1);focus();
+    save(boardKey,game);
+    music.play('gift');
+    await art.present(reward);
+    lock(false);
+    $('live').textContent=name+' placed. Match it or swap it with another special.';
+    focus();
   }
   async function move(a,b) {
     if (busy || !J.adjacent(a,b)) return;
-    busy=true; selected=-1; hint=null; drag=null;
-    $('hint').disabled=true;
-    $('restart').disabled=true;
+    if(journey.armed) return;
+    lock(true); selected=-1; hint=null; drag=null;
     art.hover(-1);
     focus();
     music.play('swap',a,b);
-    const initial=game.level;
+    const initial=game.level,needed=J.goal(game.level,game.originalLevel);
+    const full=game.progress>=needed;
     await art.exchange(a,b);
     J.swap(game.board,a,b);
     let result=J.wave(game.board,a,b), chain=0;
@@ -190,6 +214,7 @@ window.addEventListener('load', () => {
         await art.shuffle(shuffled);
         game.board=shuffled;
       }
+      delete game.justAdvanced;
       save(boardKey,game);
       music.remember();
       if (game.level>initial) {
@@ -198,16 +223,20 @@ window.addEventListener('load', () => {
           sceneLevel=game.level;scenery();
         });
         art.celebrate();
+        toast(journey.arrival());
+      } else if(!full && game.progress>=needed) {
+        toast(journey.lastGoal());
       }
       $('live').textContent=chain+' matches. Score '+format(game.score)+'. Level '+game.level+
         (present?'. Pair ready. Swap '+describe(present.link[0])+' with '+describe(present.link[1]):'');
     }
-    busy=false; $('hint').disabled=false; $('restart').disabled=false;
+    lock(false);
     focus();
   }
   function pick(i,sounded=false) {
     if (busy) return;
     $('toast').classList.remove('show');
+    if(journey.armed) return cast(i);
     if (J.adjacent(selected,i)) return move(selected,i);
     hint=null;
     selected=selected===i?-1:i;
@@ -232,7 +261,7 @@ window.addEventListener('load', () => {
     focus();
   });
   function swipe(e,release=false) {
-    if (!drag || drag.id!==e.pointerId) return;
+    if (!drag || drag.id!==e.pointerId || journey.armed) return;
     const {i,x,y}=drag;
     const dx=e.clientX-x, dy=e.clientY-y;
     const horizontal=Math.abs(dx)>Math.abs(dy);
@@ -270,8 +299,8 @@ window.addEventListener('load', () => {
     if (busy) return;
     $('toast').classList.remove('show');
     selected=-1;
-    const q=J.quest(game.level);
-    hint=J.bestMove(game.board,q && game.collected<q.amount?q.colour:undefined);
+    journey.cancel();
+    hint=J.hint(game);
     if (!hint) return;
     cursor=hint.a;
     music.play('hint'); focus();
@@ -286,6 +315,8 @@ window.addEventListener('load', () => {
     }
     if(e.key.toLowerCase()==='h') {$('hint').click(); return;}
     if(busy || drag) return;
+    if(e.key.toLowerCase()==='p') {$('magic').click();return;}
+    if(e.key.toLowerCase()==='s') {$('scores').click();return;}
     const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key];
     if (delta) {
       e.preventDefault(); grid.focus({preventScroll:true}); usingKeys=true;
@@ -295,7 +326,7 @@ window.addEventListener('load', () => {
       e.preventDefault(); grid.focus({preventScroll:true}); usingKeys=true;
       pick(cursor);
     } else if (e.key==='Escape') {
-      selected=-1; hint=null; usingKeys=false; focus();
+      journey.cancel(); selected=-1; hint=null; usingKeys=false; focus();
     }
   });
 
@@ -361,11 +392,12 @@ window.addEventListener('load', () => {
   $('vibration').onchange=e=>{prefs.vibration=e.target.checked;applyPreferences();};
   function panel(name,title) {
     if(exampleBoard || art.inPassage()) return;
-    cancelDrag();
+    cancelDrag();journey.cancel();
     for (const section of dialog.querySelectorAll('section')) section.hidden=section.id!==name;
+    dialog.dataset.view=name;
     $('heading').textContent=title;
     $('return').textContent=name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 9.0.0'];
+    const details=[$('track').title,'Version 10.0.0'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');
@@ -462,7 +494,7 @@ window.addEventListener('load', () => {
       exampleBoard[27]=exampleGem(powers[0],0);
       exampleBoard[28]=exampleGem(powers[1],1);
     }
-    const blocked=[$('help'),$('settings'),$('hint'),$('title'),$('restart')];
+    const blocked=[$('help'),$('settings'),$('hint'),$('title'),$('restart'),$('magic'),$('scores'),$('quest')];
     for(const item of blocked) item.disabled=true;
     $('previewTag').querySelector('b').textContent=title;
     $('previewTag').hidden=false;
@@ -535,12 +567,16 @@ window.addEventListener('load', () => {
   showPairs();
   $('pairs').onclick=gallery;
   $('instructionsBack').onclick=$('help').onclick;
-  $('restart').onclick=()=>panel('confirm','New game');
+  $('restart').onclick=()=>{
+    $('beforeReset').hidden=!game.score;
+    $('postedWarning').hidden=!scores.posted();
+    panel('confirm','New game');
+  };
   $('new').onclick=()=>{
     if (busy) return;
+    for(const k of Object.keys(game)) delete game[k];
     Object.assign(game,newGame());
     sceneLevel=game.level;
-    delete game.originalLevel;
     art.reset();
     save(boardKey,game);
     selected=-1; cursor=0; hint=null;
@@ -560,12 +596,12 @@ window.addEventListener('load', () => {
       if(action==='accept' || action==='back') art.skip();
       return;
     }
-    if (['settings','help','sound','hint'].includes(action)) {$(action).click();return;}
+    if (['settings','help','sound','hint','magic','scores'].includes(action)) {$(action).click();return;}
     if (busy || drag) return;
     grid.focus({preventScroll:true});
     usingKeys=true;
     if(action==='accept') pick(cursor);
-    else if(action==='back') {selected=-1;hint=null;}
+    else if(action==='back') {journey.cancel();selected=-1;hint=null;}
     else if(J.adjacent(cursor,cursor+delta)) {
       const old=cursor;
       cursor+=delta;
@@ -577,7 +613,7 @@ window.addEventListener('load', () => {
   const menu=attachController(music,control);
   if (tv) {
     installTV(music,control,menu,()=>({
-      cursor, selected, hint, busy, passage:art.inPassage()
+      cursor, selected, hint, busy, armed:journey.armed, passage:art.inPassage()
     }));
   }
   requestAnimationFrame(()=>document.body.classList.add('ready'));

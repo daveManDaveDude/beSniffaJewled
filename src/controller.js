@@ -47,6 +47,7 @@ function attachController(sound,handle) {
     }
   }
   function menu(key,dir) {
+    if(dialog.scoreKeys?.(key,dir)) return;
     const active=document.activeElement;
     const options=[...dialog.querySelectorAll('input,button,select')].filter(e=>!e.disabled && e.getClientRects().length);
     const pos=options.indexOf(active);
@@ -85,6 +86,7 @@ function attachController(sound,handle) {
     const flick=axis(pad.axes[2],pad.axes[3]);
     const down=n=>held[n] && !lastButtons[n];
     let action=down(9)?'settings':down(8)?'help':down(1)?'back':down(2)?'hint':down(3)?'sound':down(0)?'accept':'';
+    if(!action && !dialog.open) action=down(4)?'magic':down(5)?'scores':'';
     if(!action && flick && !lastFlick && !dialog.open) action='swap';
     if(!action && dir && (dir!==lastDir || t>=repeat)) {
       action='move';repeat=t+(dir===lastDir?128:326);

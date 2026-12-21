@@ -3,7 +3,7 @@
 const tvStorage=(()=>{
   const native=navigator.userAgent.endsWith(' PippaTV/1');
   const mirrored=key=>native && (key==='beSinffaJewled.v1.board' || key==='beSinffaJewled.v1.sound' ||
-    key==='beSinffaJewled.v1.crew');
+    key==='beSinffaJewled.v1.crew' || key==='beSinffaJewled.v1.scores');
   return {
     getItem(key) {
       if(!mirrored(key)) return localStorage.getItem(key);
@@ -75,7 +75,7 @@ function createTVStones(ctx,sprites,shadows) {
 function installTV(music,control,menu,state) {
   const $=id=>document.getElementById(id);
   const dialog=$('dialog');
-  const tools=['hint','sound','help','settings','title'].map($);
+  const tools=['hint','sound','help','settings','magic','scores','title'].map($);
   const delta={left:-1,right:1,up:-8,down:8};
   const tips=document.createElement('div');
   tips.id='tvTips';
@@ -86,7 +86,7 @@ function installTV(music,control,menu,state) {
   $('guide').querySelector('.tours').previousElementSibling.textContent='Two specials can swap without a match. Choose a jewel above for a demo.';
   function board() {
     control('move',0);
-    tips.textContent='OK selects   ·   Left edge for menu';
+    tips.textContent=state().armed?'OK casts   ·   Back cancels':'OK selects   ·   Left edge for menu';
   }
   function showTool(index) {
     const item=tools[(index+tools.length)%tools.length];
@@ -133,15 +133,16 @@ function installTV(music,control,menu,state) {
           else showTool(index);
         }
       } else if (key==='back') {
-        if (s.selected<0 && !s.hint) return false;
+        if (s.selected<0 && !s.hint && !s.armed) return false;
         control('back');
         board();
-      } else if (key==='left' && s.cursor%8===0 && s.selected<0) {
+      } else if (key==='left' && s.cursor%8===0 && s.selected<0 && !s.armed) {
         showTool(0);
       } else {
         if (key==='ok') control('accept');
         else if (delta[key]) control('move',delta[key]);
-        tips.textContent=state().selected>=0?'OK swaps   ·   Back cancels':'OK selects   ·   Left edge for menu';
+        tips.textContent=state().armed?'OK casts   ·   Back cancels':
+          state().selected>=0?'OK swaps   ·   Back cancels':'OK selects   ·   Left edge for menu';
       }
     }
     return true;

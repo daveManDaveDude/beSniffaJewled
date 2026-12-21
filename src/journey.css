@@ -1,0 +1,161 @@
+/* The cup and score are one target. Keep the left panel clear of the grid. */
+#scores {display:flex; gap:.42em; align-items:center; letter-spacing:inherit; text-transform:inherit;
+  color:#ffe1a0; line-height:1.15; text-shadow:0 1px 3px #08021d}
+#scores svg {width:1.32em; height:1.32em; filter:drop-shadow(0 2px 2px #090218)}
+#score {cursor:pointer}
+#quest {padding-inline:4cqw; white-space:nowrap; min-height:8cqw; line-height:1; text-shadow:0 1px 3px #07001d;
+  font-variant-numeric:lining-nums; box-shadow:0 2px 4px #14052a77}
+#quest.done {color:#c2ffcf; border-color:#93e69b; background:#0e3441}
+.level.placing {font-size:7.7cqw; white-space:nowrap}
+.placing ~ #quest {cursor:default; background:#122b52; border-color:#98f6ff}
+#quest.duet {gap:.85cqw; padding-inline:3cqw}
+#quest.duet #token2 {margin-left:2cqw}
+#magic {isolation:isolate; background:radial-gradient(ellipse at 50% 2%,#e1b3ff70,transparent 62%) padding-box,
+  linear-gradient(#554390,#321b66 51%,#241349 53%,#54368f) padding-box,var(--gold) border-box}
+#magic.ready {background:radial-gradient(ellipse at 45% 8%,#aeffed75,transparent 58%) padding-box,
+  linear-gradient(#26768c,#13577c 51%,#132e5a 55%,#146886) padding-box,var(--gold) border-box}
+#magic.armed {background:linear-gradient(#c9468e,#672051) padding-box,var(--gold) border-box}
+#magic.ready svg {filter:drop-shadow(0 0 .2em #ffe1ac)}
+#balance {font-variant-numeric:lining-nums}
+@media (min-aspect-ratio:1101/1000) {
+  nav {width:min(37em,98%); grid-template-columns:repeat(6,1fr); column-gap:0; row-gap:2.5em; display:grid}
+  #hint,#magic {width:94%; font-size:max(13px,3.78em); margin:0; grid-column:span 3}
+  #hint {gap:.18em}
+  #hint svg {width:1em}
+  nav .round {grid-column:span 2}
+}
+@media (max-aspect-ratio:11/10) {
+  .level.placing {font-size:6.9cqw}
+  nav {gap:3.1em; flex-wrap:nowrap}
+  #hint,#magic {font-size:5.34em; gap:.12em}
+  #hint {width:5.06em}
+  #magic {width:3.91em}
+  #magic svg {height:1.08em}
+  #quest {padding-inline:3.1cqw}
+  #quest.duet {font-size:5.9cqw}
+}
+@media (max-aspect-ratio:13/20) {
+  #hint,#magic {font-size:6.1em}
+  #hint {width:4.4em}
+  #magic {width:3.1em}
+  nav {gap:2.7em}
+  #quest.duet {font-size:6.6cqw}
+}
+@media (max-width:365px) and (max-aspect-ratio:11/10) {
+  nav {gap:2.2em}
+}
+#seals {position:absolute; inset:0}
+.seal {position:absolute; width:12.5%; height:12.5%; background:linear-gradient(145deg,#ffed8f9c,#b3752a65 53%,#ffda7b90);
+  box-shadow:inset 0 0 1.6em #f7af2c8c,inset 0 0 0 .5em #ffd378; border-radius:16%; color:#fff4b7}
+.seal::before,.seal::after {content:"";position:absolute;inset:6%;border:.34em solid currentColor;
+  clip-path:polygon(0 0,28% 0,28% 28%,0 28%,0 72%,28% 72%,28% 100%,0 100%);border-radius:14%}
+.seal::after {transform:scaleX(-1)}
+.seal.double {box-shadow:inset 0 0 0 .44em #fff2a6,inset 0 0 0 .83em #a35113,inset 0 0 0 1.24em #ffbf3d;
+  background:linear-gradient(135deg,#ffd865,#aa501e)}
+.seal.double::before,.seal.double::after {inset:8%; border-width:.5em; border-color:#fffbe1}
+.seal.suggested {color:white; background:#57fffe80; box-shadow:inset 0 0 1.8em #19e9ff, inset 0 0 0 .5em #9affff}
+.previewing #seals {display:none}
+#magic:disabled,#scores:disabled,#quest:disabled {opacity:1}
+#toast.show {font-size:4.55em; width:96%; padding:.58em 1.2em; text-wrap:balance}
+.mission {padding:12px; border:1px solid #b4814370; background:#130e30a6; border-radius:16px; line-height:1.26}
+.mission b {color:#ffdf95; display:block; margin-bottom:4px}
+.wallet,.runScore {display:flex; align-items:center; justify-content:center; gap:.5em; color:#ffdf93; margin:.62em auto}
+.wallet svg,.runScore svg {width:1.55em; height:1.55em}
+.wallet b {font-size:1.17em}
+#spells button {padding:9px; gap:9px}
+#spells button::after {display:none}
+#spells button strong {font-size:.96em; padding:.28em .46em; border:1px solid #ffc4678a; color:#ffe8ad;
+  border-radius:1.5em; background:#1d1437; white-space:nowrap; font-variant-numeric:lining-nums}
+#spells button:enabled {background:linear-gradient(112deg,#342669,#5d4297a1); border-color:#d6a45f96}
+#spells button:disabled {opacity:.8}
+#spells button[data-power=wildfire]:enabled {background:linear-gradient(112deg,#702a42,#8f4a46b8);border-color:#f6ae64b5}
+#spellHelp,.privacy {line-height:1.3; color:#e5d6fe; text-wrap:balance}
+#powers:not([hidden]) ~ #return,#hall:not([hidden]) ~ #return {margin-top:12px}
+dialog:has(:is(#powers,#hall):not([hidden])) {width:min(95vw,475px)}
+.inside:has(:is(#powers,#hall):not([hidden])) {padding:20px 23px}
+.inside:has(:is(#powers,#hall):not([hidden])) .divider {margin-bottom:8px}
+.runScore {margin:.25em auto .6em}
+.runScore strong {color:#fff1c8; font-size:1.35em; font-variant-numeric:lining-nums}
+#scoreForm {display:flex; gap:8px}
+#nickname,#typedName {flex:1; min-width:0; display:block; background:#100c2b; border:1px solid #bda6df99; color:#fff6d2;
+  border-radius:12px; font-size:17px; padding:9px 12px; cursor:text; user-select:text; -webkit-user-select:text}
+#nickname::placeholder {color:#cebfe4}
+#typedName {min-height:2.25em; font-size:20px; margin:0 auto 10px}
+#publishScore,#letters button {color:#fff0c5; font-weight:bold; padding:8px 14px; border:1px solid #edbf80; border-radius:15px;
+  background:linear-gradient(#73509f,#45266e 56%,#351861); box-shadow:inset 0 1px 3px #f5ceff5c, 0 2px 3px #0904176b}
+#letters {display:grid; grid-template-columns:repeat(6,1fr); gap:7px}
+#letters button {padding:6px; border-radius:11px}
+#letters button:nth-child(n+37) {grid-column:span 2; background:linear-gradient(#417292,#1c3657)}
+.privacy {font-size:max(14px,.88em);margin:8px 0}
+#scoreStatus {font-size:.98em; color:#ffdd9f; margin:.48em auto; line-height:1.24}
+#standings {width:100%; border-collapse:collapse; font-size:.94em; font-variant-numeric:lining-nums tabular-nums; text-align:left}
+#standings td,#standings th {padding:.46em .34em; border-bottom:1px solid #c4a6f42b}
+#standings td:first-child,#standings th {font-weight:bold;color:#ffda8e}
+#standings td:nth-child(2) {overflow-wrap:anywhere}
+#standings td:nth-child(3) {color:#e8dcff; white-space:nowrap; font-size:.94em}
+#standings :is(th,td):last-child {text-align:right;white-space:nowrap}
+#standings tr.mine {background:linear-gradient(90deg,#60439026,#9b68dc50,#60439026)}
+.scoreActions {display:flex; align-items:center; justify-content:space-around; gap:.5em}
+.scoreActions .textButton {margin:5px auto 0; min-height:34px; font-size:.94em}
+@media(max-height:740px),(max-width:430px){
+  .inside:has(:is(#powers,#hall):not([hidden])) {padding:15px}
+  #spells button {padding:6px;gap:7px}
+  #spells button strong {padding:.24em .35em;font-size:.88em}
+  #standings td,#standings th {padding:.4em .25em}
+  #scoreForm button {padding-inline:.68em}
+}
+@media (max-aspect-ratio:11/10) {
+  .scene:nth-child(4) {object-position:93% center}
+  .scene:nth-child(5) {object-position:98% center}
+  .scene:nth-child(6) {object-position:99% center}
+}
+@media(max-width:360px){
+  .inside:has(:is(#hall,#powers):not([hidden])) h1 {font-size:1.52em}
+  #standings {font-size:14px}
+  #standings td,#standings th {padding:.42em .16em}
+  #scoreForm {gap:5px}
+  #nickname {padding:7px}
+  #spells button span {font-size:14px}
+}
+@media (max-height:680px) and (max-width:430px) {
+  dialog:has(:is(#powers,#hall):not([hidden])) {max-height:calc(100dvh - 14px)}
+  .inside:has(:is(#powers,#hall):not([hidden])) {padding:13px}
+  .inside:has(:is(#powers,#hall):not([hidden])) .divider {height:7px; margin-bottom:6px}
+  #spellHelp,.mission {font-size:15px; margin:4px auto}
+  .mission {padding:7px}
+  .wallet {margin:5px auto}
+  #spells button {padding:5px; gap:4px}
+  #spells canvas {width:32px}
+  [data-view="powers"] #spells {gap:4px}
+  [data-view="powers"] #spells button {line-height:1.12; padding:4px}
+  [data-view="powers"] #spells button span {font-size:14px}
+  [data-view="powers"] .wallet {font-size:14px}
+  [data-view="powers"] #spellHelp {font-size:14px;line-height:1.18}
+  [data-view="powers"] .mission b {font-size:14px}
+  #powers:not([hidden]) ~ #return,#hall:not([hidden]) ~ #return {margin-top:6px; font-size:17px}
+  .runScore {margin:.2em 0}
+  .privacy {margin-bottom:4px}
+  #standings td,#standings th {padding-block:.28em}
+}
+@media(max-height:475px) and (min-width:620px) {
+  dialog:has(:is(#powers,#hall):not([hidden])) {width:min(94vw,760px); max-height:calc(100dvh - 12px)}
+  .inside:has(:is(#powers,#hall):not([hidden])) {padding:12px 18px}
+  .inside:has(:is(#powers,#hall):not([hidden])) :is(h1,.divider) {margin:0; line-height:1.12}
+  .inside:has(:is(#powers,#hall):not([hidden])) .divider {display:none}
+  #powers,#scoreBody {display:grid; grid-template-columns:4fr 5fr; align-items:center; gap:0 14px; margin-top:7px}
+  #powers .mission {grid-area:1/1; padding:7px; font-size:15px}
+  .wallet {grid-area:2/1; margin:4px auto}
+  #spells {grid-area:1/2/4/3}
+  #spells button {padding-block:3px;line-height:1.12}
+  #spells canvas {width:35px}
+  #spellHelp {grid-area:3/1; font-size:14px; margin:0}
+  #scoreBody>* {grid-column:1}
+  #standings {grid-area:1/2/6/3}
+  #standings td,#standings th {padding-block:.26em}
+  #scoreForm {gap:4px}
+  #nickname,#publishScore {padding:6px}
+  #scoreStatus,.runScore,.privacy {margin:3px 0}
+  .scoreActions {gap:1px}
+  .scoreActions button {padding:2px; font-size:14px}
+  #powers:not([hidden]) ~ #return,#hall:not([hidden]) ~ #return {margin-top:6px;font-size:16px}
+}

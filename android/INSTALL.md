@@ -1,6 +1,6 @@
 # Rotunda's Rush on the Sony TVs
 
-**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 9.0.0). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
+**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 10.0.0). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
 
 ## Install or update over the home network
 
@@ -31,7 +31,7 @@ adb.exe disconnect $tv
 2. On the TV, press **Home → Apps**. Open a file manager that can install APKs from USB. If needed, search Google Play on the TV for [X-plore File Manager](https://play.google.com/store/apps/details?id=com.lonelycatgames.Xplore) or another compatible file manager. App availability varies.
 3. Insert the stick. If the TV offers to format it for recording or device storage, **cancel**. In the file manager, open the USB drive, select the APK and choose **Install**. If offered a choice, use the Android package installer.
 4. If Android asks for permission, choose **Settings** and allow installation from **only that file manager**. Press Back and open the APK again if needed. Confirm **Install**. Keep [Google Play Protect](https://support.google.com/androidtv/answer/12188351?hl=en-GB) on.
-5. Select **Open**, or go to **Home → Apps → beSinffaJewled**. Once installed, switch the file manager’s installation permission back off. Eject the stick. Repeat on the other Sony.
+5. Select **Open**, or go to **Home → Apps → Rotunda's Rush**. Once installed, switch the file manager’s installation permission back off. Eject the stick. Repeat on the other Sony.
 
 ### Where to find the permission
 Try [Settings → Privacy → Security and restrictions → Unknown sources → Install unknown apps](https://helpguide.sony.net/tv/iga1/v1/en-142/01-02_05.html). Some Sony menus use [Settings → Apps → Security & Restrictions](https://helpguide.sony.net/tv/kusltnr2/v1/en-003/01-02_05.html). If it is unavailable, check the TV’s owner profile and the exact message. Leave other security settings alone. You don't need network debugging for USB installation.
@@ -57,6 +57,14 @@ Hybrid uses 3D for moving or selected ordinary jewels and draws the rest as flat
 
 ### First move on a fresh board
 From the top left, press **Right four times → Down twice → OK → Down → OK**. The pink heart moves down to make five hearts. Wait for the cascade to finish and note the score. Exit with Back and reopen the game to check the score returns. On a board already in progress, use Hint instead.
+
+## Power-ups and high scores
+
+Press Left from the first column to reach Hint. Use Up or Down to move through the controls. The **wand** shows your level goal and starlight. Choose a power, then use the arrows and OK to turn a plain jewel into a special. Back cancels for free.
+
+Select the **trophy** to open High scores. Choose the name field with OK and use the on-screen letters. Choose **Done** and then **Post score**. This shares your chosen name, date and score publicly. **Update** improves the same entry. **Remove mine** withdraws it before you start a new game.
+
+Only the high score table needs internet access. You can play offline and post when connected again.
 
 ## Saves and updates
 

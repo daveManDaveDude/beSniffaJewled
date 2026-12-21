@@ -14,7 +14,7 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
   const records=new Map();
   if(native) p.on('dialog',async dialog=>{
     const key=dialog.message(), value=dialog.defaultValue();
-    assert.ok(['beSinffaJewled.v1.sound','beSinffaJewled.v1.board','beSinffaJewled.v1.crew'].includes(key));
+    assert.ok(['beSinffaJewled.v1.sound','beSinffaJewled.v1.board','beSinffaJewled.v1.crew','beSinffaJewled.v1.scores'].includes(key));
     if(value) records.set(key,value);
     await dialog.accept(value?'saved':records.get(key) || '');
   });
@@ -95,7 +95,7 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
     await keys('left','down','down','down','ok','down');
     assert.equal(await p.isVisible('#vibrationOption'),false);
     assert.equal(await p.isVisible('#fullscreen'),false);
-    assert.match(await p.innerText('.summary'),/Version 9\.0\.0/);
+    assert.match(await p.innerText('.summary'),/Version 10\.0\.0/);
     if(!noGL) {
       assert.equal(await focus(),'renderer');
       await keys('right');

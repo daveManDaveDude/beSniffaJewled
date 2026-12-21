@@ -8,7 +8,7 @@ const Motion = (() => {
     aurora:'Aurora', constellation:'Constellation', meteor:'Meteor shower',
     supernova:'Binary nova', starfall:'Starfall', crossfire:'Crossfire',
     row:'Comet', column:'Comet', nova:'Nova', prism:'Hypercube',
-    flame:'Flame',star:'Star',solar:'Supernova'
+    flame:'Flame',star:'Star',solar:'Supernova',wildfire:'Wildfire'
   };
   const title=power=>power==='supernova'?names.solar:names[power];
   function transit(e,i) {

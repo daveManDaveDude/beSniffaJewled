@@ -7,9 +7,12 @@ function createPassage(screen,sprites,sound,tv=false) {
   const palettes=[
     ['#7558ff','#1b96ff','#49ddff','#ff92d7','#ffdf87'],
     ['#c03984','#a356ed','#ff6766','#ffa935','#fff7bb'],
-    ['#5335d4','#2c8aff','#26ffdb','#7efbb1','#e1caff']
+    ['#5335d4','#2c8aff','#26ffdb','#7efbb1','#e1caff'],
+    ['#0a998a','#16d595','#68ffe4','#fff678','#ffc751'],
+    ['#2c8aed','#29e9d4','#ffad75','#ff85a2','#fff0b7'],
+    ['#5615bc','#ae62ff','#ff8fc7','#fca85a','#ffebb8']
   ];
-  const names=['Moonlit lake','Rose garden','Northern lights'];
+  const names=['Moonlit lake','Rose garden','Northern lights','Firefly hollow','Coral bay','Star palace'];
   const dust=Array.from({length:tv?54:390},(_,i)=>({
     u:(i*.20984)%1,a:i*2.3999632,k:sin(48.981*i)**2,
     width:.7+2.1*sin(i*1.615)**4, tint:i%5

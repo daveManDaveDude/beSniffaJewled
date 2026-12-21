@@ -1,8 +1,8 @@
 # Rotunda's Rush for Android TV on Windows
 
-The Android edition uses the existing game and assets. It loads a self-contained page under a fixed local HTTPS origin in a system WebView. The activity handles the D-pad, OK and Back. It has no network permission, external navigation or injected Java object. Android TV 12 (API 31) is the minimum. The APK contains Java bytecode and assets with no CPU-specific libraries.
+The Android edition uses the existing game and assets. It loads a self-contained page under a fixed local HTTPS origin in a system WebView. The activity handles the D-pad, OK and Back. It allows HTTPS requests to the public game's score endpoint for the optional high score table. External navigation and local file access stay blocked. The WebView has no injected Java object. Android TV 12 (API 31) is the minimum. The APK contains Java bytecode and assets with no CPU-specific libraries.
 
-The Android 12 test image with WebView 91 lost localStorage across a cold process restart. Since 8.0.3, the activity also stores the completed board and settings in private SharedPreferences. Version 9.0.0 adds a third record for the announcer's recent lines so the crew remembers past jokes after a restart. The activity accepts only these three records from the bundled play URL through an intercepted prompt. The game reads an existing WebView save when no native copy exists. Automatic benchmark runs use a different origin and cannot access play saves.
+The Android 12 test image with WebView 91 lost localStorage across a cold process restart. Since 8.0.3, the activity also stores the completed board and settings in private SharedPreferences. The other two records hold the announcer’s recent lines and the last posted nickname and score. The private key for a game travels with the saved board. The activity accepts only these four records from the bundled play URL through an intercepted prompt. The game reads an existing WebView save when no native copy exists. Automatic benchmark runs use a different origin and cannot access play saves.
 
 ## Toolchain
 
@@ -49,6 +49,7 @@ The browser tests use Playwright with Chrome as in the main project. `node build
 ```powershell
 node --test tests/game.test.cjs tests/powers.test.cjs tests/brief.test.cjs
 node tests/tv.cjs --screens
+node tests/journey.cjs
 .\android\test-emulator.ps1 -Start
 .\android\test-emulator.ps1 -Stop
 ```

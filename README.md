@@ -8,7 +8,7 @@ Some phone file managers show a static preview of HTML. Use a browser or the web
 
 ## Android TV
 
-[Install the offline TV app](android/INSTALL.md) on an Android TV 12 or newer set. Use the remote arrows to move, OK to select, then a direction and OK to swap. Press Left from the first column to reach Hint and Settings. Each TV keeps its own game.
+[Install the TV app](android/INSTALL.md) on an Android TV 12 or newer set. Use the remote arrows to move, OK to select, then a direction and OK to swap. Press Left from the first column to reach Hint and Settings. Each TV keeps its own game.
 
 **Settings → Jewel graphics** defaults to **Full 3D** on TV and in the browser. Choose **Hybrid** to reserve 3D for selected and moving ordinary jewels. Your choice is saved on that device. If WebGL is unavailable, the game switches to 2D automatically.
 
@@ -16,13 +16,13 @@ The [Windows development guide](android/BUILD.md) covers setup, release signing,
 
 ## Where to start
 
-[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 9.0.0**.
+[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.0.0**.
 
 On a fresh board, tap **Hint** and slide the highlighted pink heart down one square. Five hearts make a Hypercube. A Star fires down into a Flame, which reaches a Nova. This first blast catches 31 jewels. What falls next changes with every game.
 
 Already playing? Open **?** and tap a special to watch it form and fire. Under **Special pairs**, choose a **First special** to try it with each of the six possible partners. **Level tunnel** takes you on a short flight through the stars. All these previews leave your game and score untouched.
 
-Version 9.0.0 has 14 cartoon voices and 128 reactions. A panicked cadet, a whispering conspirator and a very serious newsreader take turns at the microphone. Choose **Settings → Announcer → Cheeky crew**, then press **Preview** to meet them. The videos below show earlier editions. Use the playable examples in the game for the current rules.
+The announcer has 14 cartoon voices and 128 reactions. A panicked cadet, a whispering conspirator and a very serious newsreader take turns at the microphone. Choose **Settings → Announcer → Cheeky crew**, then press **Preview** to meet them. The videos below show earlier editions. Use the playable examples in the game for the current rules.
 
 - [Watch Pippa’s four specials and the level tunnel](previews/Pippas-specials.mp4)
 - [Watch seven moves with sound](previews/beSinffaJewled.mp4)
@@ -30,14 +30,15 @@ Version 9.0.0 has 14 cartoon voices and 128 reactions. A panicked cadet, a whisp
 - [Meet the crew in 26 seconds](previews/Crew-sampler.mp3) · [Hear all 128 reactions](previews/Announcer.mp3)
 - [Listen to Still Water and Pippa’s Nocturne](assets/still-water.mp3)
 - [Desktop](previews/desktop.png) · [Phone](previews/phone.png) · [How to play](previews/guide.png) · [Special pairs menu](previews/pairs.png)
+- [Firefly hollow](previews/Firefly-hollow.png) · [Coral bay](previews/Coral-bay.png) · [Star palace](previews/Star-palace.png)
 
 ## Controls
 
 | Input | Play |
 | --- | --- |
 | Touch or mouse | Drag towards a neighbour, or tap the two jewels in turn. Tap a selected jewel again to put it down. |
-| Keyboard | Arrows move, Space or Enter selects, Escape cancels, H hints, M mutes. |
-| Standard gamepad | D-pad or left stick moves. A selects, B cancels, X hints, Y toggles sound. Flick the right stick to swap. Menu opens Settings and View opens the guide. |
+| Keyboard | Arrows move, Space or Enter selects, Escape cancels, H hints, M mutes, P opens powers and S opens high scores. |
+| Standard gamepad | D-pad or left stick moves. A selects, B cancels, X hints, Y toggles sound. Flick the right stick to swap. Menu opens Settings, View opens the guide and the shoulder buttons open powers and high scores. |
 
 Tap or press a key to start the audio. The speaker button mutes everything. **Settings** has separate sliders for Music, Sound effects and Announcer. Set Announcer to zero to play without speech.
 
@@ -77,13 +78,49 @@ Swap any two adjacent specials to combine them, even if their colours differ. Th
 
 In Crossfire and Starfall, a Supernova expands to five rows and five columns. A Hypercube copies the normal three-lane Supernova instead. Specials caught by a chain keep their own powers and fire once per wave.
 
-Fill the points meter to advance. Extra colours appear at levels 3 and 8. From level 5, collect the indicated colour as well as filling the meter. A stuck board shuffles automatically. The landscape changes every three levels unless you select a favourite. Each level ends with a musical flight. Tap, press Space, Enter or Escape, or use A or B on a controller to skip it. Gentle Motion replaces the flight with a short fade.
+## The journey
+
+Fill the points bar and finish the goal beside it. The board adds a seventh colour at level 3 and an eighth at level 8. **Hint** favours moves that help with the current goal. A board with no legal move shuffles automatically.
+
+From level 5 the goals rotate. Tap the goal or the wand for details.
+
+- **Colour** collects one kind of gem. A duet needs the full amount of each of two colours.
+- **Seals** stay on their squares while gems move. Match or blast a gem on the gold square. After the points bar fills, hits on its four neighbours also count. From level 14 a double rim takes two separate waves to break.
+- **Fire** counts every special that goes off, including ones triggered by a chain.
+- **Pairs** counts direct swaps between specials. Look for two glowing neighbours after earning seven hearts.
+
+Every eighth level has a shorter points target and no extra goal. Targets rise gradually and level off. Each move can advance one level. A spectacular cascade keeps its full score and carries up to a quarter of the next level’s points target forward.
+
+The [playtest notes](PLAYTEST.md) show the changes in difficulty, comparisons with other match-three games and results for three playing styles.
+
+The game visits **Moonlit lake**, **Firefly hollow**, **Rose garden**, **Coral bay**, **Northern lights** and **Star palace** in turn. The landscape changes every three levels. Pick a favourite in Settings to stay there. Tap, press Space, Enter or Escape, or use A or B to skip the flight between levels.
+
+### Starlight
+
+Completing a level earns starlight. It stays in the wand until spent or until a new game begins. The first time a power unlocks, the award covers its cost. Finishing a duet or special pair challenge earns two instead of one, or four when unlocking Wildfire.
+
+| Available at | Power | Cost | Effect |
+| --- | --- | --- | --- |
+| 2 | Star | 1 | Send lightning through a row and a column. |
+| 5 | Hypercube | 2 | Clear a colour or combine with another special. |
+| 8 | Supernova | 3 | Blast three rows and three columns. |
+| 13 | Wildfire | 4 | Turn all plain gems of the chosen colour into Flames. |
+
+Choose the wand and a power, then a plain gem. A blue square suggests a place to try. Use the wand again, Escape or Back to cancel for free. The new specials still need a normal match, a blast or a direct special pair to fire.
+
+### High scores
+
+Select the trophy by **Score**, enter a nickname and choose **Post score**. The table shows the ten best posted games. Each entry shows a name, the server date in UTC and a score. **Update** replaces the entry for that game with a higher score or an edited nickname. **Remove mine** lets you withdraw the current game's entry before starting over.
+
+Posting is optional and public. The last name is remembered on that device. A private random key saved with the board lets the same game update or remove its entry. Starting over or clearing the save loses that key. The board stays on the device. Scores use the honour system. The server checks the format and keeps the best score for the game, but does not replay every move.
+
+You can keep playing offline. Reconnect and choose **Post score** or **Update** to share the result. There are no automatic uploads.
 
 ## Saving and the web edition
 
 The browser saves completed turns locally when storage is available. Reopen the same file or site in the same browser profile. File and site saves are separate. Moving a file, using private browsing or clearing storage can make a save unavailable. **Settings → New game** asks before replacing a saved game.
 
-Returning players keep their score, current target, settings and hearts. An older rainbow Hypercube gets a colour without creating a free match. If the saved board has no legal move under the current rules, the game shuffles it and keeps the earned specials. A save from before the hearts were introduced starts with six hearts. Each completed turn is saved before any level flight.
+Returning players keep their score, board, settings, hearts and active colour target. The new points curve applies immediately. Returning players above level 1 get some starlight to try the wand. An older rainbow Hypercube gets a colour without creating a free match. If the saved board has no legal move under the current rules, the game shuffles it and keeps the earned specials. A save from before the hearts were introduced starts with six hearts. Each completed turn is saved before any level flight.
 
 Running `node build.cjs --site` generates the static site in `site-publish/dist/` and packages it as `besniffajewled-site.tar`. Publishing is a separate step.
 
@@ -96,7 +133,7 @@ Edit the dedication in the `note` section of [index.html](index.html). Run these
 ```sh
 node build.cjs
 node build.cjs --site
-node --test tests/game.test.cjs tests/powers.test.cjs tests/brief.test.cjs
+node --test tests/game.test.cjs tests/powers.test.cjs tests/brief.test.cjs tests/journey.test.cjs tests/scores.test.cjs
 node tests/browser.cjs
 node tests/interaction.cjs
 node tests/gallery.cjs
@@ -104,9 +141,13 @@ node tests/encore.cjs
 node tests/banter.cjs
 node tests/package.cjs
 node tests/upgrade.cjs
+node tests/journey.cjs
+node tools/pace.cjs 100 80
+node tools/playthrough.cjs 17
 ```
 
 - The first command builds the gift with Node alone. If Sharp is installed, it compresses the original artwork to WebP. The second command also builds the web edition using the system tar tool. It keeps the existing hosting configuration and uses `work/` for staging.
+- The [score service and hosting guide](server/README.md) covers the database, private local tests and Worker build. The standalone file and Android app contact the public game only when the player uses High scores.
 - The browser tests require Playwright and Chrome. Set `BROWSER=msedge` to run in Edge. They use isolated profiles and simulated touch and controller inputs. The package test serves only the game resources on loopback and then disables the connection.
 - Use [the finished HTML](beSinffaJewled.html) or serve the project over HTTP to see the faceted WebGL meshes. Browsers that restrict local image textures or lack WebGL use the Canvas renderer. The [artwork notes](assets/ARTWORK.md) describe the original illustrations.
 - [The home-screen heart](assets/icon.svg) is drawn in SVG. The supplied 192 and 512 pixel PNGs are its raster versions for the browser and phone icon.

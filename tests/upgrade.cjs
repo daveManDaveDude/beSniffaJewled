@@ -6,7 +6,8 @@ const http=require('node:http');
 const {once}=require('node:events');
 const {join,extname}=require('node:path');
 const {chromium}=require('playwright');
-const old=process.argv[2];
+const from=process.argv[2];
+const old=from && fs.existsSync(join(from,'client/index.html'))?join(from,'client'):from;
 const dist='site-publish/dist';
 const worker=fs.readFileSync(join(dist,'worker.js'),'utf8');
 const revision=worker.match(/const REVISION="([^"]+)"/)[1];
@@ -63,12 +64,14 @@ async function run(){
     assert.equal(await page.locator('#jewelDemos button').count(),4);
     await page.locator('#return').tap();
     await page.locator('#settings').tap();
-    assert.match(await page.innerText('.summary'),/Version 9\.0\.0/);
+    assert.match(await page.innerText('.summary'),/Version 10\.0\.0/);
     assert.equal(await page.title(),"Rotunda's Rush");
     assert.equal(await page.inputValue('#cast'),'crew');
     assert.equal(await page.evaluate(()=>Object.values(QUIPS).flat().length),128);
     assert.ok(await page.locator('#voice').isVisible());
-    console.log('Updated with old tab open, fresh board and Version 9.0.0 voices available');
+    assert.equal(await page.locator('.scene').count(),6);
+    assert.equal(await page.locator('#spells button').count(),4);
+    console.log('Updated with old tab open, fresh board, six scenes and Version 10.0.0 powers available');
     release=2;
     await page.evaluate(()=>window.dispatchEvent(new Event('online')));
     await page.waitForFunction(async()=>(await caches.keys()).some(key=>key.endsWith(':next-build')) &&

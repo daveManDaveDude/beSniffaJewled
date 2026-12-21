@@ -9,14 +9,98 @@ const Jewels = (() => {
   const gem = (colour, power = '') => ({ colour, power });
   const swap = (board, a, b) => { [board[a], board[b]] = [board[b], board[a]]; };
   const colours = level => level < 3 ? 6 : level < 8 ? 7 : 8;
-  // Keep the target already shown to a returning player. New targets allow
-  // for the larger points totals from powered pairs and longer cascades.
-  const goal = (level,originalLevel) => level===originalLevel
-    ? 600 + 200 * (level - 1) : 1500 + 400 * (level - 1);
-  const quest = level => level < 5 ? null : {
-    colour: (level - 5) % colours(level),
-    amount: 10 + 2 * Math.floor((level - 5) / 2)
-  };
+  // The point curve flattens out as the board gets trickier. A short,
+  // points-only level gives each eight-level circuit a breather.
+  function goal(level,originalLevel) {
+    if(level===originalLevel) return 600+200*(level-1);
+    if(level<=5) return 1500+400*(level-1);
+    const ramp=(from,rate,cap)=>Math.min(cap,Math.max(0,level-from)*rate);
+    const base=3100+ramp(5,300,1800)+ramp(11,100,1300)+ramp(24,40,1000);
+    return level%8===0?Math.round(base*.77/10)*10:base;
+  }
+  // Gold seals sit on the squares, not on the gems. Start with a diamond,
+  // then vary the arrangement of the later constellations.
+  const patterns=[
+    [11,26,28,30,43,45,18,20,34,36,13,50,17,38],
+    [10,13,17,22,25,30,34,37,43,44,18,21,35,36],
+    [9,14,27,36,49,54,12,51,25,38,19,44,20,43],
+    [18,21,34,37,11,44,10,13,41,46,26,29,50,53],
+    [11,19,26,28,35,43,9,14,49,54,25,30,51,52]
+  ];
+  function quest(level,legacy=false) {
+    if (level<5) return null;
+    if (legacy) return {kind:'colour',colour:(level-5)%colours(level),amount:10+2*Math.floor((level-5)/2)};
+    const stage=Math.floor((level-5)/8), step=(level-5)%8;
+    const colour=(level-5+stage*3)%colours(level);
+    if(step===3) return null;
+    if(step===1 || step===6) {
+      const size=Math.min(14,(step===1?5:8)+2*stage);
+      const cells=patterns[(2*stage+Number(step===6))%patterns.length].slice(0,size);
+      const double=cells.slice(0,Math.min(size,2*stage));
+      return {kind:'seal',amount:cells.length+double.length,cells,double};
+    }
+    if(step===2) return {kind:'fire',amount:Math.min(25,7+3*stage)};
+    if(step===5) return {kind:'duet',colour,other:(colour+3)%8,amount:Math.min(42,18+5*stage)};
+    if(step===7) return {kind:'pair',amount:Math.min(4,2+Math.floor(stage/3))};
+    return {kind:'colour',colour,amount:Math.min(44,10+step+stage*6)};
+  }
+  const task=state=>quest(state.level,state.carryQuest===state.level);
+  const spells=[
+    {power:'star',level:2,cost:1},
+    {power:'prism',level:5,cost:2},
+    {power:'supernova',level:8,cost:3},
+    {power:'wildfire',level:13,cost:4}
+  ];
+  // Rewards are paid on arrival. Cover a new spell's full cost, then
+  // double the reward for the duet and pair challenges in each circuit.
+  function prize(level) {
+    const unlock=spells.find(s=>s.level===level);
+    if(unlock) return unlock.cost;
+    const finished=quest(level-1)?.kind;
+    return finished==='duet' || finished==='pair'?2:1;
+  }
+  function startJourney(state) {
+    const natural=n=>Number.isSafeInteger(n) && n>=0;
+    if (!natural(state.starlight)) {
+      // Existing players keep the colour quest in front of them and get a
+      // first spell allowance. No missed milestone is required to unlock it.
+      if(state.level>=5) state.carryQuest=state.level;
+      state.starlight=Math.min(6,state.level-1);
+    }
+    const q=task(state);
+    if(!natural(state.second)) state.second=0;
+    state.lit=q?.kind==='seal' && Array.isArray(state.lit)?
+      q.cells.filter(i=>state.lit.includes(i)):[];
+    state.cracked=q?.kind==='seal'?q.double.filter(i=>state.lit.includes(i) ||
+      (Array.isArray(state.cracked) && state.cracked.includes(i))):[];
+    if(q?.kind==='seal') state.collected=state.lit.length+state.cracked.length;
+    return state;
+  }
+  const touched=(hit,i)=>hit.has(i) || hit.has(i-size) || hit.has(i+size) ||
+    (col(i)>0 && hit.has(i-1)) || (col(i)<7 && hit.has(i+1));
+  const complete=(state,q=task(state))=>!q || (state.collected>=q.amount &&
+    (q.kind!=='duet' || state.second>=q.amount));
+  function countGoal(state,q,result) {
+    if(!q || complete(state,q)) return;
+    if(q.kind==='seal') {
+      state.lit ||= [];state.cracked ||= [];
+      // Once the points bar is full, a hit beside the last seal can lift it.
+      const near=state.progress>=goal(state.level,state.originalLevel);
+      for(const i of q.cells) {
+        if(state.lit.includes(i) || !(near?touched(result.hit,i):result.hit.has(i))) continue;
+        if(q.double.includes(i) && !state.cracked.includes(i)) state.cracked.push(i);
+        else state.lit.push(i);
+      }
+      state.collected=state.lit.length+state.cracked.length;
+    } else if(q.kind==='fire') state.collected+=result.effects.length;
+    else if(q.kind==='pair') state.collected+=Number(!!result.combo);
+    else {
+      for(const i of result.hit) {
+        if(state.board[i].colour===q.colour) state.collected++;
+        if(q.kind==='duet' && state.board[i].colour===q.other) state.second=(state.second||0)+1;
+      }
+    }
+  }
 
   function runs(board) {
     const found = [];
@@ -179,7 +263,7 @@ const Jewels = (() => {
     return { hit, born, effects, roots, direct, combo, origin:swapped ? b : -1 };
   }
 
-  function bestMove(board, wanted) {
+  function bestMove(board, wanted,priority) {
     let best = null;
     for (let a = 0; a < count; a++) {
       for (const b of [a + 1, a + size]) {
@@ -193,9 +277,72 @@ const Jewels = (() => {
             rank+=({flame:4,star:11,prism:17,supernova:45})[g.power] || 0;
           }
           for (const cell of result.hit) if (board[cell].colour === wanted) rank += 2;
+          if(priority) rank+=priority(result);
           if (!best || rank > best.rank) best = {a, b, rank};
         }
         swap(board, a, b);
+      }
+    }
+    return best;
+  }
+
+  function hint(state) {
+    const q=task(state);
+    if(complete(state,q)) return bestMove(state.board);
+    // Prefer a legal hit on the remaining goal, especially once the bar is full.
+    const weight=state.progress>=goal(state.level,state.originalLevel)?95:10;
+    return bestMove(state.board,undefined,result=>{
+      const trial={board:state.board,level:state.level,originalLevel:state.originalLevel,
+        progress:state.progress,collected:state.collected,second:state.second||0,
+        lit:state.lit?.slice() || [],cracked:state.cracked?.slice() || []};
+      countGoal(trial,q,result);
+      const gained=k=>Math.min(q.amount,trial[k])-Math.min(q.amount,state[k]||0);
+      return weight*(gained('collected')+gained('second'));
+    });
+  }
+  function enchant(state,power,i) {
+    const spell=spells.find(s=>s.power===power);
+    if(!spell || !Number.isInteger(i) || !state.board[i] || state.board[i].power ||
+       state.level<spell.level || !(state.starlight>=spell.cost)) return null;
+    const link=[i];
+    if(power==='wildfire') {
+      for(const [j,g] of state.board.entries()) {
+        if(j!==i && !g.power && g.colour===state.board[i].colour) link.push(j);
+      }
+    }
+    const before=link.map(j=>state.board[j]);
+    state.starlight-=spell.cost;
+    for(const j of link) state.board[j]=gem(state.board[j].colour,power==='wildfire'?'flame':power);
+    return {link,before,spell:true};
+  }
+  // Pick a spot the player can use immediately. A neighbouring special
+  // offers a combination. Otherwise enchant a gem in a legal match.
+  function suggest(state,power) {
+    const q=task(state), board=state.board;
+    let best=-1,rank=-1;
+    const fire=power==='wildfire';
+    const matches=Array(8).fill(0);
+    if(fire) for(const g of board) if(!g.power) matches[g.colour]++;
+    for(let i=0;i<count;i++) {
+      if(board[i].power) continue;
+      for(const j of [i-1,i+1,i-size,i+size]) {
+        if(!adjacent(i,j) || !board[j].power) continue;
+        const n=(fire?matches[board[i].colour]*5:0)+(board[j].power==='prism'?30:0)+(power==='prism' && board[j].colour===q?.colour?16:0)
+          +Math.min(row(i),7-row(i))+Math.min(col(i),7-col(i));
+        if(n>rank) {rank=n;best=i;}
+      }
+    }
+    if(best>=0) return best;
+    const move=hint(state);
+    if(!move) return -1;
+    const {a,b}=move;
+    swap(board,a,b);
+    const roots=wave(board,a,b).roots;
+    swap(board,a,b);
+    for(const i of roots) {
+      const j=i===a?b:i===b?a:i;
+      if(!board[j].power && matches[board[j].colour]>rank) {
+        best=j;rank=matches[board[j].colour];
       }
     }
     return best;
@@ -288,16 +435,23 @@ const Jewels = (() => {
     state.score += points;
     state.progress += points;
     state.bestChain = Math.max(state.bestChain, chain);
-    const target = quest(state.level);
-    if (target) {
-      for (const i of result.hit) if (state.board[i].colour === target.colour) state.collected++;
+    // Score every wave in full, but let the player actually play each level.
+    if(chain===1) delete state.justAdvanced;
+    if(state.justAdvanced) {
+      state.progress=Math.min(state.progress,Math.floor(goal(state.level)/40)*10);
+      return points;
     }
-    while (state.progress >= goal(state.level,state.originalLevel)) {
-      const q = quest(state.level);
-      if (q && state.collected < q.amount) break;
-      state.progress -= goal(state.level,state.originalLevel);
+    const target=task(state);
+    countGoal(state,target,result);
+    const needed=goal(state.level,state.originalLevel);
+    if(state.progress>=needed && complete(state,target)) {
       state.level++;
-      state.collected = 0;
+      state.progress=Math.min(state.progress-needed,Math.floor(goal(state.level)/40)*10);
+      state.justAdvanced=true;
+      state.starlight=(state.starlight||0)+prize(state.level);
+      state.collected=state.second=0;
+      state.lit=[];state.cracked=[];
+      delete state.carryQuest;
     }
     return points;
   }
@@ -341,6 +495,7 @@ const Jewels = (() => {
     return chain>=2 || born.length || count>=5 ? 0 : -1;
   }
   return { size, count, row, col, adjacent, swap, colours, goal, quest,
+    task,complete,startJourney,spells,prize,hint,enchant,suggest,
     runs, bestMove, fresh, shuffle, wave, settle, award, gift, powers, praise, tintCubes, combination };
 })();
 if (typeof module !== 'undefined') module.exports = Jewels;

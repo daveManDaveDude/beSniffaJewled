@@ -435,16 +435,16 @@ function createArt(game,prefs,sound) {
       }
     });
   }
-  function present({link,before}) {
+  function present({link,before,spell=false}) {
     const ms=prefs.gentle?205:712;
-    reward={a:link[0],b:link[1],start:now+ms};
+    reward=spell?null:{a:link[0],b:link[1],start:now+ms};
     const hit=ms*.68;
-    const hearts=el('hearts').getBoundingClientRect();
+    const hearts=el(spell?'magic':'hearts').getBoundingClientRect();
     const X=hearts.left+hearts.width/2,Y=hearts.top+hearts.height/2;
     if (!prefs.gentle) {
       for (const [j,i] of link.entries()) {
         const tx=box.left+box.width*x(i)/800,ty=box.top+box.height*y(i)/800;
-        for(let k=0;k<3;k++) {
+        for(let k=0;k<(link.length>4?1:3);k++) {
           wisps.push({fromX:X,fromY:Y,toX:tx,toY:ty,controlX:(X+tx)/2+box.width*(j?.17:-.17),
             controlY:(Y+ty)/2+box.height*(j?-.25:.25),start:now+k*41,
             duration:hit-k*41,colour:k===1?'#ffce59':'#ff408f',big:true});

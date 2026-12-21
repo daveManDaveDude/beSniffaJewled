@@ -139,7 +139,59 @@ function createLandscape(canvas,tv=false) {
       glow(c,x,y,r*1.39,'#e8fbff',(.46+p.k*.5)*unit(q*9)*unit((1-q)*6));
     }
   }
-  const draw=[moonlight,garden,winter];
+  function hollow(t) {
+    water(t,[[462,25,39,'#ffbd65'],[383,16,46,'#ffb449'],[187,34,35,'#3dcfbd']],254);
+    for(const [x,y] of [[47,74],[114,89],[457,64],[504,142],[462,185],[565,39]]) {
+      glow(c,x,y,19,'#ffbf58',.15+.056*cos(t*1.3+y));
+    }
+    c.save();
+    c.globalCompositeOperation='lighter';
+    for(let i=0;i<64;i++) {
+      const p=flecks[i],a=p.k*7+t*(.36+p.v*.5);
+      const x=12+p.u*569+11*sin(a)+3*cos(a*3), y=85+206*p.n+15*cos(a*.79)+6*sin(a*1.6);
+      const k=(.5+.5*cos(i+t*(1.05+p.n)))**2;
+      if(k<.03) continue;
+      glow(c,x,y,4+p.n*3,'#ffaa2a',.4*k);
+      glow(c,x,y,1+p.n,'#fffaa3',1.9*k);
+    }
+    c.restore();
+  }
+  function coast(t) {
+    water(t,[[128,19,73,'#ffeab6'],[446,66,75,'#cdfeff'],[530,34,46,'#caffed'],
+      [288,90,85,'#e1feff']],195);
+    const k=(.5+.5*cos(t*.9))**4;
+    glow(c,571,92,31,'#ffcb59',.19+.25*k);
+    glow(c,570,92,8,'#fffcd5',.6*k);
+    for(let i=0;i<25;i++) {
+      const p=flecks[i],x=56+p.u*478;
+      const u=(p.n+t*.112)%1;
+      glow(c,x,222+48*u+17*sin(.008*x+t*.24+p.v*.7),4+p.v*7,'#e8fffe',
+        sin(Math.PI*u)*.31,1.35);
+    }
+  }
+  function palace(t) {
+    c.save();
+    c.globalCompositeOperation='lighter';
+    glow(c,548,137,33,'#ffc75b',.34+.11*cos(t*1.64));
+    glow(c,60,80,23,'#ffa54d',.22+.08*sin(t*1.14));
+    for(const p of flecks) {
+      const k=(.5+.5*cos(t*(.31+p.v)+p.n*27))**8;
+      if(k>.09) spark(c,p.u*602,p.k*124,(1.3+p.n*2)*k,'#ffdab9',t*.19);
+    }
+    for(let i=0;i<4;i++) {
+      const q=(t*.075+i*.253)%1;
+      if(q>.23) continue;
+      const x=598-535*flecks[i].u-86*q/.23,y=15+31*i+42*q/.23;
+      const alpha=sin(Math.PI*q/.23)**3;
+      const trail=c.createLinearGradient(x,y,x+36,y-18);
+      trail.addColorStop(0,'#fff2cf');trail.addColorStop(1,'#d17bff00');
+      c.globalAlpha=alpha*.6;c.strokeStyle=trail;c.lineWidth=.63;
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+36,y-18);c.stroke();
+      glow(c,x,y,3,'#ffeeb5',alpha);
+    }
+    c.restore();
+  }
+  const draw=[moonlight,garden,winter,hollow,coast,palace];
   function frame(ms,still) {
     if(still) {
       if(painted) c.clearRect(0,0,canvas.width,canvas.height);
