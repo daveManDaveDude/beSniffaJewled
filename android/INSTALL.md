@@ -1,6 +1,6 @@
 # Rotunda's Rush on the Sony TVs
 
-**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 10.3.0). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
+**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 10.3.1). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
 
 ## Open Settings or start a new game
 
@@ -81,7 +81,9 @@ Select the **trophy** to open High scores. Choose the name field with OK and use
 
 The trophy above your score shows the leading player’s nickname and the best posted score across all devices. Both refresh during play and stay visible offline after the first successful check. A dash means there is no record yet. You can play offline and post when connected again.
 
-Beat the displayed record for fireworks and a special announcement after the last cascade. Press **OK** or **Back** to skip. To try the show, open **How to play** and select **Fireworks** beside **Level tunnel**. The preview leaves your board and score alone. Choose **Post score** at the trophy to share a real record.
+Beat the displayed record for fireworks and a special announcement after the last cascade. Press **OK** or **Back** to skip the animation. The letter pad opens automatically. Select letters with the arrows and **OK**. If a name is highlighted, the first letter replaces it. Choose **Done** to post your name, score and date publicly in one step. Press **Back** at the letter pad to skip posting. If the network fails, choose **Done** again when connected or post later from the trophy.
+
+To try the show, open **How to play** and select **Fireworks** beside **Level tunnel**. The preview leaves your board and score alone and skips the name prompt.
 
 ## Saves and updates
 

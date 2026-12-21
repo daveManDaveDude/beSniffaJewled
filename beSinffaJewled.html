@@ -462,6 +462,33 @@ dialog:has(:is(#powers,#hall):not([hidden])) {width:min(95vw,475px)}
 #standings td:nth-child(3) {color:#e8dcff; white-space:nowrap; font-size:.94em}
 #standings :is(th,td):last-child {text-align:right;white-space:nowrap}
 #standings tr.mine {background:linear-gradient(90deg,#60439026,#9b68dc50,#60439026)}
+#recordIntro,#recordNote {display:none}
+[data-view="record"] #recordIntro,[data-view="record"] #recordNote,
+[data-view="record"] #scoreBody {display:block}
+[data-view="record"] #scoreBody :is(.runScore,.privacy,.scoreActions,#standings,#scoreStatus) {display:none}
+[data-view="record"] .inside {padding:22px}
+[data-view="record"] h1 {font-size:clamp(21px,6.3vw,30px);margin:0 32px}
+[data-view="record"] .divider {margin-bottom:6px}
+#recordIntro .runScore {gap:.35em;font-size:clamp(22px,7.4vw,32px);line-height:1.22;
+  margin:0 auto .32em;text-shadow:0 2px 4px #190b38,0 0 .5em #ffb63945;
+  background:radial-gradient(ellipse,#7b3f8c69,transparent 69%)}
+#recordIntro svg {flex:none;filter:drop-shadow(0 2px 3px #09021c)}
+#recordIntro strong {font-size:1.15em;overflow-wrap:anywhere}
+#recordIntro label {display:block;margin:.8em auto .75em;padding:0;text-align:center;text-wrap:balance;line-height:1.2}
+[data-view="record"] #nickname {border-color:#ffd486;color:#ffefbe}
+[data-view="record"] #nickname:focus {outline:2px solid #bd91ff;outline-offset:1px}
+[data-view="record"] #publishScore {min-width:4.4em}
+[data-view="record"] #letters button:last-child:not(:focus) {background:linear-gradient(#996027,#784214)}
+#typedName.selected {background:#433270;box-shadow:inset 0 0 0 1px #ffd576}
+#recordNote {margin:.75em auto .2em}
+[data-view="record"] #hall ~ #return {font-size:16px;height:2.1em;min-width:7em;
+  color:#f6dbff;background:#281c49;padding:0 1em;border:1px solid #a683cc;box-shadow:none}
+@media(max-height:480px){
+  [data-view="record"] .inside {padding:12px 22px}
+  [data-view="record"] .divider {display:none}
+  #recordIntro .runScore {font-size:22px;margin:.1em auto}
+  #recordIntro label,#recordNote {margin:6px 0}
+}
 .scoreActions {display:flex; align-items:center; justify-content:space-around; gap:.5em}
 .scoreActions .textButton {margin:5px auto 0; min-height:34px; font-size:.94em}
 @media(max-height:740px),(max-width:430px){
@@ -729,6 +756,10 @@ dialog:has(:is(#powers,#hall):not([hidden])) {width:min(95vw,475px)}
         <p id="spellHelp"></p>
       </section>
       <section id="hall" hidden>
+        <div id="recordIntro">
+          <div class="runScore"><svg aria-hidden="true"><use href="#trophy"/></svg><strong id="recordPoints"></strong></div>
+          <label for="nickname">Whose name goes on the leaderboard?</label>
+        </div>
         <div id="scoreBody">
           <div class="runScore"><svg aria-hidden="true"><use href="#trophy"/></svg><span>This game</span><strong id="runScore"></strong></div>
           <form id="scoreForm">
@@ -751,6 +782,7 @@ dialog:has(:is(#powers,#hall):not([hidden])) {width:min(95vw,475px)}
           <output id="typedName" aria-label="Your name"></output>
           <div id="letters"></div>
         </div>
+        <p id="recordNote" class="privacy" role="status"></p>
       </section>
       <section id="results" hidden>
         <div class="final">
@@ -5317,9 +5349,11 @@ function attachController(sound,handle) {
 function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   const $=id=>document.getElementById(id);
   const name=$('nickname'),status=$('scoreStatus'),post=$('publishScore'),remove=$('removeScore');
+  const dialog=$('dialog'),note=$('recordNote');
   const service=tv || location.protocol==='file:'?'https://besniffajewled.davemandave.chatgpt.site/api/scores':'/api/scores';
   const fmt=value=>value.toLocaleString('en-GB');
-  let info=load('.scores')||{},list=[],page=0,pending=false,confirming=false;
+  let info=load('.scores')||{},list=[],page=0,pending=null,confirming=false;
+  let prompt=null;
   let lastCheck=0;
   function showTop(points,holder='') {
     const label=Number.isSafeInteger(points) && points>0?fmt(points):'—';
@@ -5336,13 +5370,14 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   function actions() {
     const entry=mine();
     const unchanged=entry && entry.score>=game.score && entry.name===name.value.trim();
-    post.textContent=unchanged?'Posted':entry?'Update':'Post score';
-    post.disabled=pending || !game.score || !!unchanged;
-    name.disabled=pending && !list.length && !!entry;
+    post.textContent=prompt?'Done':unchanged?'Posted':entry?'Update':'Post score';
+    const waiting=prompt?!!pending?.writing:!!pending;
+    post.disabled=waiting || !game.score || !!unchanged;
+    name.disabled=waiting && (!!prompt || (!list.length && !!entry));
     remove.hidden=!entry;
-    remove.disabled=pending;
+    remove.disabled=!!pending;
     remove.textContent=confirming?'Yes, remove':'Remove mine';
-    $('refreshScores').disabled=pending;
+    $('refreshScores').disabled=!!pending;
   }
   const dateFormat=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'2-digit',timeZone:'UTC'});
   function render() {
@@ -5377,12 +5412,16 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     } finally {clearTimeout(timer);}
   }
   async function sync(body) {
-    if(pending) return;
+    // An in-flight leaderboard read must neither swallow Done nor replace
+    // the newer standings when its response arrives after the post.
+    if(pending && (!body || pending.writing)) return;
+    const job={writing:!!body};
     lastCheck=Date.now();
-    pending=true;confirming=false;actions();
+    pending=job;confirming=false;actions();
     status.textContent=body?(body.remove?'Removing…':'Posting…'):'Checking scores…';
     try {
       const result=await request(body);
+      if(pending!==job) return;
       if(body) {
         if(body.remove && result.removed) {
           info={name:info.name};
@@ -5406,13 +5445,17 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
       }
       page=result.mine?.rank>5 && result.mine.rank<=10?1:0;
       render();
+      return result.mine;
     } catch(error) {
+      if(pending!==job) return;
       if(!body) {list=[];render();}
       status.textContent=/^(Lots of scores|Use 1|Play a move|The high scores)/.test(error.message)?error.message:
         'Can’t reach high scores. Please try again online.';
     } finally {
-      pending=false;actions();
-      if(tv && !$('hall').hidden && $('dialog').open && document.activeElement===document.body) $('close').focus();
+      if(pending===job) {
+        pending=null;actions();
+        if(tv && !$('hall').hidden && dialog.open && document.activeElement===document.body) $('close').focus();
+      }
     }
   }
   function show(){
@@ -5425,14 +5468,20 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     if(!pending) {list=[];page=0;render();sync();}
   }
   name.readOnly=tv;
-  name.oninput=()=>{confirming=false;actions();};
-  $('scoreForm').onsubmit=e=>{
-    e.preventDefault();
-    if(!game.score || pending || post.disabled) return;
+  name.oninput=()=>{
+    confirming=false;actions();
+    if(prompt) note.textContent=notice;
+  };
+  async function submit() {
+    if(post.disabled) return;
     const nick=name.value.trim().normalize('NFC').replace(/ +/g,' ');
     if(!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .'’_-]{0,15}$/u.test(nick)) {
-      status.textContent='Use 1–16 characters, starting with a letter or number.';
-      name.focus();return;
+      const message='Use 1–16 characters, starting with a letter or number.';
+      if(prompt) note.textContent=message;
+      else status.textContent=message;
+      if(pad.hidden) name.focus();
+      else keyFocus(0);
+      return;
     }
     name.value=nick;
     if(!/^[0-9a-f]{32}$/.test(game.scoreKey)) {
@@ -5440,7 +5489,26 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
         byte=>byte.toString(16).padStart(2,'0')).join('');
       save(boardKey,game);
     }
-    sync({key:game.scoreKey,score:game.score,name:nick});
+    const current=prompt;
+    if(current) {
+      note.textContent='Adding your score…';
+      $('return').textContent='Continue';
+    }
+    const entry=await sync({key:game.scoreKey,score:game.score,name:nick});
+    if(!current || current!==prompt || !dialog.open) return;
+    if(entry) {
+      current.receipt=entry.name+' · Posted at #'+entry.rank;
+      dialog.close();
+    } else {
+      note.textContent=status.textContent;
+      $('return').textContent='Not now';
+      if(pad.hidden) name.focus();
+      else keyFocus(38);
+    }
+  }
+  $('scoreForm').onsubmit=e=>{
+    e.preventDefault();
+    submit();
   };
   remove.onclick=()=>{
     if(!mine() || pending) return;
@@ -5458,21 +5526,58 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   // No software keyboard or attached USB keyboard is required on the TVs.
   const keys=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Space','Erase','Done'];
   const pad=$('namePad'),letters=$('letters');
-  let typed='',active=0;
+  let typed='',active=0,replace=false;
+  const notice='Done adds your name, score and date to the public leaderboard.';
+  function askName() {
+    // Stay inside the completed turn until the player finishes or skips.
+    // This also defers a simultaneous level transition or Game Over.
+    return new Promise(resolve=>{
+      prompt={receipt:''};
+      name.value=info.name || '';
+      $('recordPoints').textContent=fmt(game.score);
+      pad.hidden=true;$('scoreBody').hidden=false;
+      note.textContent=notice;
+      actions();
+      panel('hall','New high score!');
+      dialog.dataset.view='record';
+      $('return').textContent='Not now';
+      if(tv) keyboard();
+      else {name.focus({preventScroll:true});name.select();}
+      dialog.addEventListener('close',()=>{
+        const receipt=prompt.receipt;
+        prompt=null;
+        pad.hidden=true;$('scoreBody').hidden=false;
+        dialog.dataset.view='hall';
+        actions();
+        resolve(receipt);
+      },{once:true});
+    });
+  }
   function keyFocus(n) {
     active=n;letters.children[n].focus();letters.children[n].scrollIntoView({block:'nearest'});
   }
   function finish(keep) {
     if(keep) {name.value=typed.trim();name.oninput();}
+    if(prompt) {
+      if(keep) submit();
+      else dialog.close();
+      return;
+    }
     pad.hidden=true;$('scoreBody').hidden=false;
     (keep && !post.disabled?post:name).focus();
   }
-  function echo() {$('typedName').textContent=typed || 'Your name';}
+  function echo() {
+    $('typedName').textContent=typed || 'Your name';
+    $('typedName').classList.toggle('selected',replace);
+    if(prompt) note.textContent=notice;
+  }
   for(const k of keys) {
     const b=document.createElement('button');
     b.textContent=k;
     b.onclick=()=>{
+      if(prompt && pending?.writing) return;
       if(k==='Done') return finish(true);
+      if(replace) {typed='';replace=false;}
       if(k==='Erase') typed=Array.from(typed).slice(0,-1).join('');
       else if(typed.length<16) typed+=k==='Space'?' ':!typed || typed.endsWith(' ')?k:k.toLowerCase();
       music.play('step',active);echo();
@@ -5480,7 +5585,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     letters.append(b);
   }
   function keyboard() {
-    typed=name.value;echo();
+    typed=name.value;replace=!!(prompt && typed);echo();
     $('scoreBody').hidden=true;pad.hidden=false;
     keyFocus(0);
   }
@@ -5515,7 +5620,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     if(entry?.score===top && entry.name===topName && entry.rank===1) return 0;
     return top;
   }
-  return {posted:()=>!!mine(),refresh,beaten,afterTurn(){
+  return {posted:()=>!!mine(),refresh,beaten,askName,afterTurn(){
     if(Date.now()-lastCheck>=60000) refresh();
   }};
 }
@@ -5951,10 +6056,12 @@ function createJourney({game,art,panel,arm,busy}) {
       delete game.justAdvanced;
       save(boardKey,game);
       const record=scores.beaten(before);
+      let receipt='';
       if(record) {
         $('toast').classList.remove('show');
         $('live').textContent='New high score! '+format(game.score)+' beats '+format(record)+'.';
         await art.fireworks(game.score,record);
+        receipt=await scores.askName();
       }
       scores.afterTurn();
       music.remember();
@@ -5962,7 +6069,7 @@ function createJourney({game,art,panel,arm,busy}) {
         sceneLevel=game.level;scenery();
         lock(false);focus();
         music.play('finish');
-        results();
+        results(receipt);
         return;
       }
       if (game.level>initial) {
@@ -5971,9 +6078,11 @@ function createJourney({game,art,panel,arm,busy}) {
           sceneLevel=game.level;scenery();
         });
         art.celebrate();
-        toast(journey.arrival());
+        toast([receipt,journey.arrival()].filter(Boolean).join(' · '));
       } else if(game.level>J.lastShuffle && previous>1 && position.moves===1) {
-        toast(lastSwapTip());
+        toast([receipt,lastSwapTip()].filter(Boolean).join(' · '));
+      } else if(receipt) {
+        toast(receipt);
       } else if(!full && game.progress>=needed) {
         toast(journey.lastGoal());
       }
@@ -6154,7 +6263,7 @@ function createJourney({game,art,panel,arm,busy}) {
     $('return').textContent=position.over?
       (name==='results'?'View board':name==='hall' || name==='confirm'?'Back to results':'Back to board'):
       name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 10.3.0'];
+    const details=[$('track').title,'Version 10.3.1'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');
@@ -6162,10 +6271,10 @@ function createJourney({game,art,panel,arm,busy}) {
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop=0;
   }
-  function results() {
+  function results(receipt='') {
     $('toast').classList.remove('show');
     $('finalScore').textContent=format(game.score);
-    $('finalStats').textContent='Level '+game.level+' · Best cascade ×'+game.bestChain;
+    $('finalStats').textContent='Level '+game.level+' · Best cascade ×'+game.bestChain+(receipt?' · '+receipt:'');
     $('live').textContent='Game over. No moves left. Score '+format(game.score)+'. Level '+game.level+'.';
     panel('results','Game over');
     $('finalScores').focus({preventScroll:true});
@@ -6359,7 +6468,7 @@ function createJourney({game,art,panel,arm,busy}) {
   };
   $('close').onclick=()=>dialog.close();
   $('return').onclick=()=>{
-    if(position.over && (!$('hall').hidden || !$('confirm').hidden)) results();
+    if(position.over && !busy && (!$('hall').hidden || !$('confirm').hidden)) results();
     else dialog.close();
   };
   dialog.addEventListener('click',e=>{if(e.target===dialog) dialog.close();});

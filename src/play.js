@@ -248,10 +248,12 @@ window.addEventListener('load', () => {
       delete game.justAdvanced;
       save(boardKey,game);
       const record=scores.beaten(before);
+      let receipt='';
       if(record) {
         $('toast').classList.remove('show');
         $('live').textContent='New high score! '+format(game.score)+' beats '+format(record)+'.';
         await art.fireworks(game.score,record);
+        receipt=await scores.askName();
       }
       scores.afterTurn();
       music.remember();
@@ -259,7 +261,7 @@ window.addEventListener('load', () => {
         sceneLevel=game.level;scenery();
         lock(false);focus();
         music.play('finish');
-        results();
+        results(receipt);
         return;
       }
       if (game.level>initial) {
@@ -268,9 +270,11 @@ window.addEventListener('load', () => {
           sceneLevel=game.level;scenery();
         });
         art.celebrate();
-        toast(journey.arrival());
+        toast([receipt,journey.arrival()].filter(Boolean).join(' · '));
       } else if(game.level>J.lastShuffle && previous>1 && position.moves===1) {
-        toast(lastSwapTip());
+        toast([receipt,lastSwapTip()].filter(Boolean).join(' · '));
+      } else if(receipt) {
+        toast(receipt);
       } else if(!full && game.progress>=needed) {
         toast(journey.lastGoal());
       }
@@ -451,7 +455,7 @@ window.addEventListener('load', () => {
     $('return').textContent=position.over?
       (name==='results'?'View board':name==='hall' || name==='confirm'?'Back to results':'Back to board'):
       name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 10.3.0'];
+    const details=[$('track').title,'Version 10.3.1'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');
@@ -459,10 +463,10 @@ window.addEventListener('load', () => {
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop=0;
   }
-  function results() {
+  function results(receipt='') {
     $('toast').classList.remove('show');
     $('finalScore').textContent=format(game.score);
-    $('finalStats').textContent='Level '+game.level+' · Best cascade ×'+game.bestChain;
+    $('finalStats').textContent='Level '+game.level+' · Best cascade ×'+game.bestChain+(receipt?' · '+receipt:'');
     $('live').textContent='Game over. No moves left. Score '+format(game.score)+'. Level '+game.level+'.';
     panel('results','Game over');
     $('finalScores').focus({preventScroll:true});
@@ -656,7 +660,7 @@ window.addEventListener('load', () => {
   };
   $('close').onclick=()=>dialog.close();
   $('return').onclick=()=>{
-    if(position.over && (!$('hall').hidden || !$('confirm').hidden)) results();
+    if(position.over && !busy && (!$('hall').hidden || !$('confirm').hidden)) results();
     else dialog.close();
   };
   dialog.addEventListener('click',e=>{if(e.target===dialog) dialog.close();});

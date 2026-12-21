@@ -3,9 +3,11 @@
 function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   const $=id=>document.getElementById(id);
   const name=$('nickname'),status=$('scoreStatus'),post=$('publishScore'),remove=$('removeScore');
+  const dialog=$('dialog'),note=$('recordNote');
   const service=tv || location.protocol==='file:'?'https://besniffajewled.davemandave.chatgpt.site/api/scores':'/api/scores';
   const fmt=value=>value.toLocaleString('en-GB');
-  let info=load('.scores')||{},list=[],page=0,pending=false,confirming=false;
+  let info=load('.scores')||{},list=[],page=0,pending=null,confirming=false;
+  let prompt=null;
   let lastCheck=0;
   function showTop(points,holder='') {
     const label=Number.isSafeInteger(points) && points>0?fmt(points):'—';
@@ -22,13 +24,14 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   function actions() {
     const entry=mine();
     const unchanged=entry && entry.score>=game.score && entry.name===name.value.trim();
-    post.textContent=unchanged?'Posted':entry?'Update':'Post score';
-    post.disabled=pending || !game.score || !!unchanged;
-    name.disabled=pending && !list.length && !!entry;
+    post.textContent=prompt?'Done':unchanged?'Posted':entry?'Update':'Post score';
+    const waiting=prompt?!!pending?.writing:!!pending;
+    post.disabled=waiting || !game.score || !!unchanged;
+    name.disabled=waiting && (!!prompt || (!list.length && !!entry));
     remove.hidden=!entry;
-    remove.disabled=pending;
+    remove.disabled=!!pending;
     remove.textContent=confirming?'Yes, remove':'Remove mine';
-    $('refreshScores').disabled=pending;
+    $('refreshScores').disabled=!!pending;
   }
   const dateFormat=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'2-digit',timeZone:'UTC'});
   function render() {
@@ -63,12 +66,16 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     } finally {clearTimeout(timer);}
   }
   async function sync(body) {
-    if(pending) return;
+    // An in-flight leaderboard read must neither swallow Done nor replace
+    // the newer standings when its response arrives after the post.
+    if(pending && (!body || pending.writing)) return;
+    const job={writing:!!body};
     lastCheck=Date.now();
-    pending=true;confirming=false;actions();
+    pending=job;confirming=false;actions();
     status.textContent=body?(body.remove?'Removing…':'Posting…'):'Checking scores…';
     try {
       const result=await request(body);
+      if(pending!==job) return;
       if(body) {
         if(body.remove && result.removed) {
           info={name:info.name};
@@ -92,13 +99,17 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
       }
       page=result.mine?.rank>5 && result.mine.rank<=10?1:0;
       render();
+      return result.mine;
     } catch(error) {
+      if(pending!==job) return;
       if(!body) {list=[];render();}
       status.textContent=/^(Lots of scores|Use 1|Play a move|The high scores)/.test(error.message)?error.message:
         'Can’t reach high scores. Please try again online.';
     } finally {
-      pending=false;actions();
-      if(tv && !$('hall').hidden && $('dialog').open && document.activeElement===document.body) $('close').focus();
+      if(pending===job) {
+        pending=null;actions();
+        if(tv && !$('hall').hidden && dialog.open && document.activeElement===document.body) $('close').focus();
+      }
     }
   }
   function show(){
@@ -111,14 +122,20 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     if(!pending) {list=[];page=0;render();sync();}
   }
   name.readOnly=tv;
-  name.oninput=()=>{confirming=false;actions();};
-  $('scoreForm').onsubmit=e=>{
-    e.preventDefault();
-    if(!game.score || pending || post.disabled) return;
+  name.oninput=()=>{
+    confirming=false;actions();
+    if(prompt) note.textContent=notice;
+  };
+  async function submit() {
+    if(post.disabled) return;
     const nick=name.value.trim().normalize('NFC').replace(/ +/g,' ');
     if(!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .'’_-]{0,15}$/u.test(nick)) {
-      status.textContent='Use 1–16 characters, starting with a letter or number.';
-      name.focus();return;
+      const message='Use 1–16 characters, starting with a letter or number.';
+      if(prompt) note.textContent=message;
+      else status.textContent=message;
+      if(pad.hidden) name.focus();
+      else keyFocus(0);
+      return;
     }
     name.value=nick;
     if(!/^[0-9a-f]{32}$/.test(game.scoreKey)) {
@@ -126,7 +143,26 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
         byte=>byte.toString(16).padStart(2,'0')).join('');
       save(boardKey,game);
     }
-    sync({key:game.scoreKey,score:game.score,name:nick});
+    const current=prompt;
+    if(current) {
+      note.textContent='Adding your score…';
+      $('return').textContent='Continue';
+    }
+    const entry=await sync({key:game.scoreKey,score:game.score,name:nick});
+    if(!current || current!==prompt || !dialog.open) return;
+    if(entry) {
+      current.receipt=entry.name+' · Posted at #'+entry.rank;
+      dialog.close();
+    } else {
+      note.textContent=status.textContent;
+      $('return').textContent='Not now';
+      if(pad.hidden) name.focus();
+      else keyFocus(38);
+    }
+  }
+  $('scoreForm').onsubmit=e=>{
+    e.preventDefault();
+    submit();
   };
   remove.onclick=()=>{
     if(!mine() || pending) return;
@@ -144,21 +180,58 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   // No software keyboard or attached USB keyboard is required on the TVs.
   const keys=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Space','Erase','Done'];
   const pad=$('namePad'),letters=$('letters');
-  let typed='',active=0;
+  let typed='',active=0,replace=false;
+  const notice='Done adds your name, score and date to the public leaderboard.';
+  function askName() {
+    // Stay inside the completed turn until the player finishes or skips.
+    // This also defers a simultaneous level transition or Game Over.
+    return new Promise(resolve=>{
+      prompt={receipt:''};
+      name.value=info.name || '';
+      $('recordPoints').textContent=fmt(game.score);
+      pad.hidden=true;$('scoreBody').hidden=false;
+      note.textContent=notice;
+      actions();
+      panel('hall','New high score!');
+      dialog.dataset.view='record';
+      $('return').textContent='Not now';
+      if(tv) keyboard();
+      else {name.focus({preventScroll:true});name.select();}
+      dialog.addEventListener('close',()=>{
+        const receipt=prompt.receipt;
+        prompt=null;
+        pad.hidden=true;$('scoreBody').hidden=false;
+        dialog.dataset.view='hall';
+        actions();
+        resolve(receipt);
+      },{once:true});
+    });
+  }
   function keyFocus(n) {
     active=n;letters.children[n].focus();letters.children[n].scrollIntoView({block:'nearest'});
   }
   function finish(keep) {
     if(keep) {name.value=typed.trim();name.oninput();}
+    if(prompt) {
+      if(keep) submit();
+      else dialog.close();
+      return;
+    }
     pad.hidden=true;$('scoreBody').hidden=false;
     (keep && !post.disabled?post:name).focus();
   }
-  function echo() {$('typedName').textContent=typed || 'Your name';}
+  function echo() {
+    $('typedName').textContent=typed || 'Your name';
+    $('typedName').classList.toggle('selected',replace);
+    if(prompt) note.textContent=notice;
+  }
   for(const k of keys) {
     const b=document.createElement('button');
     b.textContent=k;
     b.onclick=()=>{
+      if(prompt && pending?.writing) return;
       if(k==='Done') return finish(true);
+      if(replace) {typed='';replace=false;}
       if(k==='Erase') typed=Array.from(typed).slice(0,-1).join('');
       else if(typed.length<16) typed+=k==='Space'?' ':!typed || typed.endsWith(' ')?k:k.toLowerCase();
       music.play('step',active);echo();
@@ -166,7 +239,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     letters.append(b);
   }
   function keyboard() {
-    typed=name.value;echo();
+    typed=name.value;replace=!!(prompt && typed);echo();
     $('scoreBody').hidden=true;pad.hidden=false;
     keyFocus(0);
   }
@@ -201,7 +274,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     if(entry?.score===top && entry.name===topName && entry.rank===1) return 0;
     return top;
   }
-  return {posted:()=>!!mine(),refresh,beaten,afterTurn(){
+  return {posted:()=>!!mine(),refresh,beaten,askName,afterTurn(){
     if(Date.now()-lastCheck>=60000) refresh();
   }};
 }

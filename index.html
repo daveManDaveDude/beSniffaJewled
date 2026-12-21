@@ -211,6 +211,10 @@
         <p id="spellHelp"></p>
       </section>
       <section id="hall" hidden>
+        <div id="recordIntro">
+          <div class="runScore"><svg aria-hidden="true"><use href="#trophy"/></svg><strong id="recordPoints"></strong></div>
+          <label for="nickname">Whose name goes on the leaderboard?</label>
+        </div>
         <div id="scoreBody">
           <div class="runScore"><svg aria-hidden="true"><use href="#trophy"/></svg><span>This game</span><strong id="runScore"></strong></div>
           <form id="scoreForm">
@@ -233,6 +237,7 @@
           <output id="typedName" aria-label="Your name"></output>
           <div id="letters"></div>
         </div>
+        <p id="recordNote" class="privacy" role="status"></p>
       </section>
       <section id="results" hidden>
         <div class="final">

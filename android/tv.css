@@ -47,6 +47,17 @@ dialog .demos button:focus {outline-offset:0}
 #guide .keyboard {display:block}
 #letters button:focus {outline-width:2px;outline-offset:1px;background:#925d24}
 #hall {font-variant-numeric:lining-nums}
+dialog[data-view="record"] {max-height:94vh}
+[data-view="record"] #recordIntro label,[data-view="record"] .divider,
+[data-view="record"] #return {display:none}
+[data-view="record"] #recordIntro .runScore {font-size:23px;margin:.15em auto}
+[data-view="record"] #recordNote {font-size:15px;margin:.5em 0 0}
+[data-view="record"] #recordNote::after {content:" Back to skip."}
+@media (max-height:600px) {
+  [data-view="record"] .inside {padding:12px 20px}
+  [data-view="record"] h1 {font-size:24px}
+  [data-view="record"] #recordIntro .runScore {font-size:19px}
+}
 #hud #scores:focus {outline-offset:1px}
 #hud #quest:focus {outline-offset:1px}
 #hud .jewelled:focus {filter:brightness(1.32)}

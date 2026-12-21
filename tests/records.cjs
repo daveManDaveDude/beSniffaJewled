@@ -18,14 +18,25 @@ async function check(browser,tv,base) {
     {viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'});
   p.setDefaultTimeout(12000);
   const errors=[];
+  const posts=[];
+  const endpoint=base+'/api/scores';
+  const leaders=async()=> (await (await fetch(endpoint)).json()).scores;
+  await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name:entry.name,score:entry.score,key})});
+  let loseReply=false;
   p.on('pageerror',e=>errors.push(e.stack));
   const html=tv && (process.argv.includes('--preview')?fs.readFileSync('android/build/assets/index.html'):
     execFileSync('tar',['-xOf','android/build/beSinffaJewled-TV.apk','assets/index.html'],{maxBuffer:64*1024*1024}));
-  await p.route('**/*',r=>{
+  await p.route('**/*',async r=>{
     const req=r.request();
-    if(req.method()!=='GET') {errors.push('Unexpected '+req.method());return r.abort();}
     if(tv && req.url()===tvURL) return r.fulfill({contentType:'text/html',body:html});
-    if(!tv && req.url()===base+'/api/scores') return r.fulfill({json:{scores:[entry]}});
+    if(req.url()===(tv?'https://besniffajewled.davemandave.chatgpt.site/api/scores':endpoint)) {
+      if(req.method()==='POST') posts.push(req.postDataJSON());
+      const res=await fetch(endpoint,{method:req.method(),body:req.postData(),
+        headers:{Origin:tv?'https://appassets.androidplatform.net':base,'Content-Type':'application/json'}});
+      if(loseReply && req.method()==='POST') {loseReply=false;return r.abort();}
+      return r.fulfill({status:res.status,headers:Object.fromEntries(res.headers.entries()),body:await res.text()});
+    }
     if(!tv && req.url().startsWith(base+'/')) return r.continue();
     errors.push(req.url());return r.abort();
   });
@@ -56,6 +67,7 @@ async function check(browser,tv,base) {
   };
   const ready=()=>p.waitForSelector('#hint:enabled');
   const show=()=>p.waitForSelector('#passage[aria-label^="New high score!"]:visible');
+  const prompt=()=>p.waitForSelector('#dialog[data-view="record"]:visible');
   const load=async (state={},sound={},own=false)=>{
     await p.evaluate(([root,game,sound,info])=>{
       sessionStorage.seed=game.level===17?2083563088:1;
@@ -88,7 +100,16 @@ async function check(browser,tv,base) {
   await p.waitForTimeout(530);
   await snap('winner');
   if(tv) await keys('back');
+  await prompt();
+  assert.equal(await p.innerText('#recordPoints'),'75,860');
+  assert.equal(await p.evaluate(()=>document.activeElement.id || document.activeElement.textContent),tv?'A':'nickname');
+  assert.match(await p.innerText('#recordNote'),/public/);
+  assert.ok(await p.locator('#dialog').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
+  await snap('prompt');
+  if(tv) await keys('back');
+  else await p.tap('#return');
   await ready();
+  assert.equal(posts.length,0);
   const sounds=await p.evaluate(()=>cues);
   assert.equal(sounds.filter(n=>n.startsWith('crew')).length,1);
   assert.ok(sounds.includes('launch'));
@@ -101,7 +122,7 @@ async function check(browser,tv,base) {
   await p.reload();await ready();
   assert.deepEqual(await read(),saved);
   assert.ok(!await p.isVisible('#passage'));
-  console.log(tv?'Offline TV':'Phone','one announcement for two waves, sound bank, restore and no auto-post passed');
+  console.log(tv?'Offline TV':'Phone','one announcement for two waves, name prompt, skip and restore passed');
   if(tv) {
     await keys('left','down','down','ok','down','down','down','down','down','right','right','ok');
     await p.waitForSelector('#passage[aria-label^="Fireworks preview"]:visible');
@@ -110,14 +131,28 @@ async function check(browser,tv,base) {
     assert.equal(await p.evaluate(()=>document.activeElement.id),'fireworks');
     assert.deepEqual(await read(),saved);
     await keys('back');
+    await p.context().setOffline(false);
     // A final, unplayable board still shows its score after the festivities.
     const last='7024146000456770515654312402412656156535060630211512316442421067';
     await load({level:17,score:75300,board:[...last].map(c=>({colour:+c,power:''}))},{muted:true});
     await move(11,19);await show();await p.waitForTimeout(840);
     assert.deepEqual(await p.evaluate(()=>cues),[]);
     await keys('ok');
+    await prompt();
+    assert.equal(posts.length,0);
+    await keys('up','left','ok');
+    assert.match(await p.innerText('#recordNote'),/Use 1/);
+    await keys('right','right','ok','left','left','ok','down','down','down','right','ok');
+    assert.equal(await p.innerText('#typedName'),'Cat');
+    await snap('entered');
+    await keys('up','up','up','up','right','right','ok','ok');
     await p.waitForSelector('#results:visible');
     assert.equal(await p.innerText('#finalScore'),'75,600');
+    assert.match(await p.innerText('#finalStats'),/Cat .*Posted at #1/);
+    assert.equal(posts.length,1);
+    assert.equal((await leaders())[0].name,'Cat');
+    assert.equal(await p.innerText('#topScore'),'75,600');
+    await snap('result');
     console.log('Remote preview, skip, mute and record before results passed');
   } else {
     for(const [state,own] of [[{score:74600},false],[{score:75500},false],[{score:75460,scoreKey:key},true]]) {
@@ -128,11 +163,35 @@ async function check(browser,tv,base) {
     await move();await show();await p.waitForTimeout(900);
     assert.deepEqual(await p.evaluate(()=>cues),['classic']);
     await snap('gentle');await p.tap('#passage');
+    await prompt();
+    await p.fill('#nickname','<bad>');await p.tap('#publishScore');
+    assert.match(await p.innerText('#recordNote'),/Use 1/);
+    assert.equal(posts.length,0);
+    // The database committed but the connection dropped. Enter must
+    // retry this same entry, without requiring the ordinary trophy form.
+    loseReply=true;
+    await p.fill('#nickname','Pink   Moon');await p.tap('#publishScore');
+    await p.waitForFunction(()=>document.getElementById('recordNote').textContent.includes('online'));
+    assert.equal(await p.inputValue('#nickname'),'Pink Moon');
+    await snap('retry');
+    await p.press('#nickname','Enter');
     await p.waitForSelector('#passage[aria-label^="Level 2"]:visible');
     await p.keyboard.press('Space');await ready();
+    assert.equal(posts.length,2);
+    assert.deepEqual(posts[0],posts[1]);
+    const table=await leaders();
+    assert.equal(table.length,2);
+    assert.equal(table[0].name,'Pink Moon');
+    assert.equal(table[0].score,76320);
+    assert.ok(table[0].date);
+    assert.equal(await p.innerText('#topName'),'Pink Moon');
+    await snap('posted');
     assert.equal((await read()).level,2);
     console.log('Tie, already ahead, own posted record, Classic, gentle motion and level crossing passed');
-    await load({},{voice:0});await p.tap('#help');
+    await p.tap('#settings');await p.press('#voice','Home');await p.uncheck('#gentle');await p.tap('#return');
+    const beforePreview=await read();
+    await p.evaluate(()=>{cues.length=0;});
+    await p.tap('#help');
     await p.evaluate(()=>{
       document.getElementById('jewelDemos').addEventListener('click',()=>cues.push('stray tap'));
     });
@@ -143,17 +202,20 @@ async function check(browser,tv,base) {
     assert.ok(!(await p.evaluate(()=>cues)).includes('stray tap'));
     assert.equal(await p.evaluate(()=>document.activeElement.id),'fireworks');
     assert.equal(await p.evaluate(k=>localStorage.getItem(k+'.crew'),root),null);
-    assert.equal((await read()).score,deal.score);
+    assert.deepEqual(await read(),beforePreview);
+    assert.equal(posts.length,2);
   }
   assert.deepEqual(errors,[]);
   await p.close();
 }
 
 (async()=>{
-  const server=await serve();
   const browser=await chromium.launch({channel:'chrome'});
   try {
-    await check(browser,false,server.base);
-    await check(browser,true,server.base);
-  } finally {await browser.close();server.close();}
+    for(const tv of [false,true]) {
+      const server=await serve();
+      try {await check(browser,tv,server.base);}
+      finally {server.close();}
+    }
+  } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
