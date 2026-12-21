@@ -319,9 +319,22 @@ input[type=checkbox] {width:22px; height:22px}
 .gentle #toast {text-shadow:0 0 .15em #130628,0 0 .3em #421147}
 </style>
   <style>/* The cup and score are one target. Keep the left panel clear of the grid. */
-#scores {display:flex; gap:.42em; align-items:center; letter-spacing:inherit; text-transform:inherit;
+.stats h2 {width:89%; gap:.48em; padding:0; justify-content:center}
+.stats h2::before,.stats h2::after {flex:1; width:auto}
+#scores {display:flex; gap:.36em; align-items:center; letter-spacing:.08em; text-transform:inherit;
   color:#ffe1a0; line-height:1.15; text-shadow:0 1px 3px #08021d}
 #scores svg {width:1.32em; height:1.32em; filter:drop-shadow(0 2px 2px #090218)}
+#topScore {font-size:1.15em; font-variant-numeric:lining-nums tabular-nums; letter-spacing:.01em; color:#ffebaf}
+#scores.long {font-size:.82em}
+@media (min-aspect-ratio:1101/1000) {
+  .stats h2 {font-size:7.1cqw}
+}
+@media (min-aspect-ratio:651/1000) and (max-aspect-ratio:11/10) {
+  .stats h2 {width:100%; font-size:5.4cqw}
+  #scores {letter-spacing:0; gap:.25em}
+  #scores.long {font-size:.86em}
+  #scores.long span {display:none}
+}
 #score {cursor:pointer}
 #quest {padding-inline:4cqw; white-space:nowrap; min-height:8cqw; line-height:1; text-shadow:0 1px 3px #07001d;
   font-variant-numeric:lining-nums; box-shadow:0 2px 4px #14052a77}
@@ -586,8 +599,10 @@ dialog:has(:is(#powers,#hall):not([hidden])) {width:min(95vw,475px)}
           <use href="#leaf" transform="translate(0 238) scale(1 -1)"/><use href="#leaf" transform="translate(300 238) scale(-1 -1)"/>
         </svg>
         <div class="statContent">
-          <h2><button id="scores" title="High scores (S)" aria-label="High scores"><svg aria-hidden="true"><use href="#trophy"/></svg>Score</button></h2>
-          <output id="score">0</output>
+          <h2><button id="scores" title="High scores (S)" aria-label="High scores" aria-describedby="topScore">
+            <svg aria-hidden="true"><use href="#trophy"/></svg><span>Top</span><strong id="topScore">—</strong>
+          </button></h2>
+          <output id="score" aria-label="Your score">0</output>
           <div class="divider" id="hearts" role="meter" aria-label="Hearts for a special pair" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"></div>
           <div class="level"><span id="level">Level 1</span><span id="swaps" hidden></span></div>
           <div id="track" role="progressbar" aria-label="Level progress"><div id="fill"></div></div>
@@ -5002,14 +5017,24 @@ function attachController(sound,handle) {
   if(pads().length) start();
 }
 </script>
-  <script>// The board never waits for the server. Only opening High scores or choosing
-// one of its actions makes a request. Posting is explicit, even on a shared TV.
+  <script>// Read the public target without blocking play. Only an explicit action
+// sends the player's name or score, even on a shared TV.
 function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   const $=id=>document.getElementById(id);
   const name=$('nickname'),status=$('scoreStatus'),post=$('publishScore'),remove=$('removeScore');
   const service=tv || location.protocol==='file:'?'https://besniffajewled.davemandave.chatgpt.site/api/scores':'/api/scores';
   const fmt=value=>value.toLocaleString('en-GB');
   let info=load('.scores')||{},list=[],page=0,pending=false,confirming=false;
+  let lastCheck=0;
+  function showTop(points) {
+    const label=Number.isSafeInteger(points) && points>0?fmt(points):'—';
+    $('topScore').textContent=label;
+    $('scores').classList.toggle('long',label.length>9);
+    $('scores').title=label==='—'?'High scores (S)':'Top score · '+label+' · High scores (S)';
+  }
+  function refresh() {
+    if(navigator.onLine!==false && !document.hidden && !$('dialog').open) sync();
+  }
   const mine=()=>game.scoreKey && info.key===game.scoreKey?info.entry:null;
   function actions() {
     const entry=mine();
@@ -5046,7 +5071,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),9500);
     try {
-      const response=await fetch(service,{credentials:'omit',cache:'no-store',signal:controller.signal,
+      const response=await fetch(service,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal,
         ...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
       const result=await response.json();
       if(!response.ok) throw new Error(result.error||'');
@@ -5056,6 +5081,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   }
   async function sync(body) {
     if(pending) return;
+    lastCheck=Date.now();
     pending=true;confirming=false;actions();
     status.textContent=body?(body.remove?'Removing…':'Posting…'):'Checking scores…';
     try {
@@ -5069,12 +5095,18 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
           status.textContent='Posted at #'+result.mine.rank+' · '+fmt(result.mine.score)+' points';
           music.play('gift');
         } else throw new Error();
-        save('.scores',info);
       } else if(!result.scores.length) status.textContent='Be the first to post a score.';
       else if(!game.score) status.textContent='Play a move to earn a score.';
       else if(mine()) status.textContent='Best posted this game · '+fmt(mine().score);
       else status.textContent='Top ten';
       list=result.scores;
+      const top=list[0]?.score || 0;
+      showTop(top);
+      // Preserve another tab's edits when a background read changes the record.
+      if(body || info.top!==top) {
+        info={...(body?info:load('.scores')),top};
+        save('.scores',info);
+      }
       page=result.mine?.rank>5 && result.mine.rank<=10?1:0;
       render();
     } catch(error) {
@@ -5174,7 +5206,13 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     }
     return true;
   };
-  return {posted:()=>!!mine()};
+  showTop(info.top);
+  refresh();
+  document.addEventListener('visibilitychange',refresh);
+  window.addEventListener('online',refresh);
+  return {posted:()=>!!mine(),refresh,afterTurn(){
+    if(Date.now()-lastCheck>=60000) refresh();
+  }};
 }
 </script>
   <script>// The level goals, the gold squares on the board and the wand share the
@@ -5606,6 +5644,7 @@ function createJourney({game,art,panel,arm,busy}) {
       displayMoves();
       delete game.justAdvanced;
       save(boardKey,game);
+      scores.afterTurn();
       music.remember();
       if(position.over) {
         sceneLevel=game.level;scenery();
@@ -5803,7 +5842,7 @@ function createJourney({game,art,panel,arm,busy}) {
     $('return').textContent=position.over?
       (name==='results'?'View board':name==='hall' || name==='confirm'?'Back to results':'Back to board'):
       name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 10.1.0'];
+    const details=[$('track').title,'Version 10.2.0'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');
@@ -6001,6 +6040,7 @@ function createJourney({game,art,panel,arm,busy}) {
     selected=-1; cursor=0; hint=null;
     $('toast').classList.remove('show');
     update(); focus(); music.play('level'); dialog.close();
+    scores.refresh();
   };
   $('close').onclick=()=>dialog.close();
   $('return').onclick=()=>{

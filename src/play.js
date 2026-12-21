@@ -246,6 +246,7 @@ window.addEventListener('load', () => {
       displayMoves();
       delete game.justAdvanced;
       save(boardKey,game);
+      scores.afterTurn();
       music.remember();
       if(position.over) {
         sceneLevel=game.level;scenery();
@@ -443,7 +444,7 @@ window.addEventListener('load', () => {
     $('return').textContent=position.over?
       (name==='results'?'View board':name==='hall' || name==='confirm'?'Back to results':'Back to board'):
       name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 10.1.0'];
+    const details=[$('track').title,'Version 10.2.0'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');
@@ -641,6 +642,7 @@ window.addEventListener('load', () => {
     selected=-1; cursor=0; hint=null;
     $('toast').classList.remove('show');
     update(); focus(); music.play('level'); dialog.close();
+    scores.refresh();
   };
   $('close').onclick=()=>dialog.close();
   $('return').onclick=()=>{

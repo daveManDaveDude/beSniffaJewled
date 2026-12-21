@@ -86,8 +86,10 @@
           <use href="#leaf" transform="translate(0 238) scale(1 -1)"/><use href="#leaf" transform="translate(300 238) scale(-1 -1)"/>
         </svg>
         <div class="statContent">
-          <h2><button id="scores" title="High scores (S)" aria-label="High scores"><svg aria-hidden="true"><use href="#trophy"/></svg>Score</button></h2>
-          <output id="score">0</output>
+          <h2><button id="scores" title="High scores (S)" aria-label="High scores" aria-describedby="topScore">
+            <svg aria-hidden="true"><use href="#trophy"/></svg><span>Top</span><strong id="topScore">—</strong>
+          </button></h2>
+          <output id="score" aria-label="Your score">0</output>
           <div class="divider" id="hearts" role="meter" aria-label="Hearts for a special pair" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"></div>
           <div class="level"><span id="level">Level 1</span><span id="swaps" hidden></span></div>
           <div id="track" role="progressbar" aria-label="Level progress"><div id="fill"></div></div>

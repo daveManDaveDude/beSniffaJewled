@@ -22,6 +22,7 @@ async function exercise(p,base){
   await p.waitForFunction(()=>navigator.serviceWorker.controller);
   await p.tap('#scores');
   await p.waitForFunction(()=>document.getElementById('scoreStatus').textContent.startsWith('Be the first'));
+  assert.equal(await p.textContent('#topScore'),'—');
   assert.ok(await p.isDisabled('#publishScore'));
   await p.tap('#return');
   const small=state(1,0);
@@ -99,6 +100,7 @@ async function exercise(p,base){
   const row=await p.locator('#leaderRows td').allTextContents();
   assert.deepEqual(row.slice(0,2),['1','Silver Fox']);
   assert.equal(row[3],next.score.toLocaleString('en-GB'));
+  assert.equal(await p.textContent('#topScore'),row[3]);
   assert.match(row[2],/\d+ \w+ \d+/);
   assert.ok(await p.isDisabled('#publishScore'));
   await p.tap('#return');
@@ -109,6 +111,7 @@ async function exercise(p,base){
   await p.context().setOffline(true);
   await p.tap('#scores');
   await p.waitForFunction(()=>document.getElementById('scoreStatus').textContent.includes('online'));
+  assert.equal(await p.textContent('#topScore'),row[3],'A failed lookup keeps the last known target');
   await p.tap('#return');
   const {a,b}=J.hint(await read(p));
   await tapCell(p,a);await tapCell(p,b);await p.waitForSelector('#hint:disabled');await ready(p);
@@ -117,6 +120,7 @@ async function exercise(p,base){
   await p.waitForFunction(()=>document.getElementById('scoreStatus').textContent.includes('Posted at'));
   assert.equal(await p.locator('#leaderRows tr').count(),1);
   assert.equal(await p.locator('#leaderRows td').last().innerText(),(await read(p)).score.toLocaleString('en-GB'));
+  assert.equal(await p.textContent('#topScore'),(await read(p)).score.toLocaleString('en-GB'));
   console.log('All landscapes, public submission, offline play, name memory and score improvement passed.');
 }
 async function remote(browser,base,errors){
@@ -144,6 +148,10 @@ async function remote(browser,base,errors){
   });
   const keys=(...list)=>tv.evaluate(list=>list.map(k=>window.tvKey(k)),list);
   await tv.goto(origin);await ready(tv);
+  await tv.waitForFunction(()=>document.getElementById('topScore').textContent!=='—');
+  const target=await tv.innerText('#topScore');
+  assert.ok(Number(target.replaceAll(',',''))>65000,'TV shows the other player’s best before opening the table');
+  assert.equal(await tv.innerText('#score'),'65,000');
   await keys('left','up');
   assert.equal(await tv.evaluate(()=>document.activeElement.id),'quest');
   await keys('ok');
@@ -161,6 +169,7 @@ async function remote(browser,base,errors){
   await tv.waitForSelector('#leaderRows .mine');
   assert.equal(await tv.locator('#leaderRows tr').count(),2);
   assert.equal(JSON.parse(records.get('beSinffaJewled.v1.scores')).name,'Cat');
+  assert.equal(await tv.textContent('#topScore'),target,'Posting a lower score leaves the leader in place');
   await keys('back','back','left','right','ok','down','ok');
   assert.ok(await tv.isVisible('#magic.armed'));
   await keys('back');
@@ -199,11 +208,13 @@ async function remote(browser,base,errors){
     await p.tap('#removeScore');await p.tap('#removeScore');
     await p.waitForFunction(()=>!document.querySelector('#leaderRows tr:nth-child(2)'));
     assert.equal(await p.locator('#leaderRows td').nth(1).innerText(),'Cat');
+    assert.equal(await p.textContent('#topScore'),'65,000','Removing the leader promotes the next posted score');
     await p.tap('#return');await p.tap('#settings');await p.tap('#restart');
     assert.equal(await p.isVisible('#postedWarning'),false);
     await p.tap('#new');
     const fresh=await read(p);
     assert.equal(fresh.level,1);assert.equal(fresh.starlight,0);assert.equal(fresh.scoreKey,undefined);
+    assert.equal(await p.textContent('#topScore'),'65,000');
     await p.tap('#scores');await p.waitForSelector('#leaderRows td');
     assert.equal(await p.inputValue('#nickname'),'Silver Fox');
     assert.equal(await p.isVisible('#removeScore'),false);

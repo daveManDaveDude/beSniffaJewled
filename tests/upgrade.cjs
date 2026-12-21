@@ -16,6 +16,11 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.web
 let release=0;
 const server=http.createServer((req,res)=>{
   const path=req.url.split('?')[0].slice(1);
+  if(path==='api/scores' && req.method==='GET') {
+    return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({
+      scores:[{name:'Opal',score:1234560,date:'2026-01-02T00:00:00Z'}]
+    }));
+  }
   const file=path==='' || path.endsWith('/')?path+'index.html':path;
   if(!/^(?:(?:pipsniff|assets|src)\/)?[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(file)) return res.writeHead(404).end();
   const root=release===0 && old?old:dist;
@@ -58,20 +63,21 @@ async function run(){
       return [reg.active?.state,!!reg.waiting,reg.scope,reg.updateViaCache];
     });
     assert.deepEqual(phase,['activated',false,base,'none']);
+    await page.waitForFunction(()=>document.getElementById('topScore')?.textContent==='1,234,560');
     assert.equal(await page.innerText('#level'),'Level 1');
     assert.equal(await page.innerText('#score'),'0');
     await page.locator('#help').tap();
     assert.equal(await page.locator('#jewelDemos button').count(),4);
     await page.locator('#return').tap();
     await page.locator('#settings').tap();
-    assert.match(await page.innerText('.summary'),/Version 10\.1\.0/);
+    assert.match(await page.innerText('.summary'),/Version 10\.2\.0/);
     assert.equal(await page.title(),"Rotunda's Rush");
     assert.equal(await page.inputValue('#cast'),'crew');
     assert.equal(await page.evaluate(()=>Object.values(QUIPS).flat().length),128);
     assert.ok(await page.locator('#voice').isVisible());
     assert.equal(await page.locator('.scene').count(),6);
     assert.equal(await page.locator('#spells button').count(),4);
-    console.log('Updated with old tab open, fresh board, six scenes and Version 10.1.0 powers available');
+    console.log('Updated with old tab open, fresh board, six scenes and Version 10.2.0 powers available');
     release=2;
     await page.evaluate(()=>window.dispatchEvent(new Event('online')));
     await page.waitForFunction(async()=>(await caches.keys()).some(key=>key.endsWith(':next-build')) &&
@@ -87,6 +93,7 @@ async function run(){
     await context.setOffline(true);
     await legacy.reload();
     assert.equal(await legacy.innerText('#level'),'Level 1');
+    assert.equal(await legacy.innerText('#topScore'),'1,234,560');
     assert.equal(await legacy.locator('#jewelDemos button').count(),4);
     assert.deepEqual(issues,[]);
     console.log('Next update applied after leaving Settings, original shortcut reopened with the new game offline');

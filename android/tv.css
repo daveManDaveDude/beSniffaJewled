@@ -13,7 +13,7 @@
 @supports not (width:1cqw) {
   nav {display:grid; grid-template-columns:repeat(6,1fr); justify-items:center}
   #hint,#magic {grid-column:span 3; margin:0}
-  h2 {font-size:2vh}
+  .stats h2 {font-size:2.3vh}
   #score {font-size:5.1vh; min-height:7vh}
   #hearts {gap:.5vh; height:2vh; margin:.3vh 0 .65vh}
   #hearts svg {width:2.1vh; height:2.1vh}

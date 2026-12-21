@@ -156,7 +156,7 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
     await keys('left','down','down','down','ok','down');
     assert.equal(await p.isVisible('#vibrationOption'),false);
     assert.equal(await p.isVisible('#fullscreen'),false);
-    assert.match(await p.innerText('.summary'),/Version 10\.1\.0/);
+    assert.match(await p.innerText('.summary'),/Version 10\.2\.0/);
     if(!noGL) {
       assert.equal(await focus(),'renderer');
       await keys('right');

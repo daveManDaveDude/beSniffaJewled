@@ -1,11 +1,21 @@
-// The board never waits for the server. Only opening High scores or choosing
-// one of its actions makes a request. Posting is explicit, even on a shared TV.
+// Read the public target without blocking play. Only an explicit action
+// sends the player's name or score, even on a shared TV.
 function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   const $=id=>document.getElementById(id);
   const name=$('nickname'),status=$('scoreStatus'),post=$('publishScore'),remove=$('removeScore');
   const service=tv || location.protocol==='file:'?'https://besniffajewled.davemandave.chatgpt.site/api/scores':'/api/scores';
   const fmt=value=>value.toLocaleString('en-GB');
   let info=load('.scores')||{},list=[],page=0,pending=false,confirming=false;
+  let lastCheck=0;
+  function showTop(points) {
+    const label=Number.isSafeInteger(points) && points>0?fmt(points):'—';
+    $('topScore').textContent=label;
+    $('scores').classList.toggle('long',label.length>9);
+    $('scores').title=label==='—'?'High scores (S)':'Top score · '+label+' · High scores (S)';
+  }
+  function refresh() {
+    if(navigator.onLine!==false && !document.hidden && !$('dialog').open) sync();
+  }
   const mine=()=>game.scoreKey && info.key===game.scoreKey?info.entry:null;
   function actions() {
     const entry=mine();
@@ -42,7 +52,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),9500);
     try {
-      const response=await fetch(service,{credentials:'omit',cache:'no-store',signal:controller.signal,
+      const response=await fetch(service,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal,
         ...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
       const result=await response.json();
       if(!response.ok) throw new Error(result.error||'');
@@ -52,6 +62,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   }
   async function sync(body) {
     if(pending) return;
+    lastCheck=Date.now();
     pending=true;confirming=false;actions();
     status.textContent=body?(body.remove?'Removing…':'Posting…'):'Checking scores…';
     try {
@@ -65,12 +76,18 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
           status.textContent='Posted at #'+result.mine.rank+' · '+fmt(result.mine.score)+' points';
           music.play('gift');
         } else throw new Error();
-        save('.scores',info);
       } else if(!result.scores.length) status.textContent='Be the first to post a score.';
       else if(!game.score) status.textContent='Play a move to earn a score.';
       else if(mine()) status.textContent='Best posted this game · '+fmt(mine().score);
       else status.textContent='Top ten';
       list=result.scores;
+      const top=list[0]?.score || 0;
+      showTop(top);
+      // Preserve another tab's edits when a background read changes the record.
+      if(body || info.top!==top) {
+        info={...(body?info:load('.scores')),top};
+        save('.scores',info);
+      }
       page=result.mine?.rank>5 && result.mine.rank<=10?1:0;
       render();
     } catch(error) {
@@ -170,5 +187,11 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     }
     return true;
   };
-  return {posted:()=>!!mine()};
+  showTop(info.top);
+  refresh();
+  document.addEventListener('visibilitychange',refresh);
+  window.addEventListener('online',refresh);
+  return {posted:()=>!!mine(),refresh,afterTurn(){
+    if(Date.now()-lastCheck>=60000) refresh();
+  }};
 }

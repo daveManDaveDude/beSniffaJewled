@@ -18,7 +18,7 @@ The [Windows development guide](android/BUILD.md) covers setup, release signing,
 
 ## Where to start
 
-[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.1.0**.
+[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.2.0**.
 
 Every new game deals a random board with a Star, a Flame and a Nova. There is always a way to set off a chain. Tap **Hint** to find a swap, or choose your own. The game saves the layout before the first move.
 
@@ -118,7 +118,9 @@ Choose the wand and a power, then a plain gem. A blue square suggests a place to
 
 ### High scores
 
-Select the trophy by **Score**, enter a nickname and choose **Post score**. The table shows the ten best posted games. Each entry shows a name, the server date in UTC and a score. **Update** replaces the entry for that game with a higher score or an edited nickname. **Remove mine** lets you withdraw the current game's entry before starting over.
+The **Top** number beside the trophy shows the highest score posted across all devices. The larger number below is yours. Offline, the trophy shows the last known target. A dash means there is no target available yet.
+
+Select the trophy, enter a nickname and choose **Post score**. The table shows the ten best posted games. Each entry shows a name, the server date in UTC and a score. **Update** replaces the entry for that game with a higher score or an edited nickname. **Remove mine** lets you withdraw the current game's entry before starting over.
 
 Posting is optional and public. The last name is remembered on that device. A private random key saved with the board lets the same game update or remove its entry. Starting over or clearing the save loses that key. The board stays on the device. Scores use the honour system. The server checks the format and keeps the best score for the game, but does not replay every move.
 
@@ -156,7 +158,7 @@ node tools/playthrough.cjs 17
 ```
 
 - The first command builds the gift with Node alone. If Sharp is installed, it compresses the original artwork to WebP. The second command also builds the web edition using the system tar tool. It keeps the existing hosting configuration and uses `work/` for staging.
-- The [score service and hosting guide](server/README.md) covers the database, private local tests and Worker build. The standalone file and Android app contact the public game only when the player uses High scores.
+- The [score service and hosting guide](server/README.md) covers the database, private local tests and Worker build. The game checks the public leaderboard for the target at startup, on return and during play. Posting a score is always optional.
 - The browser tests require Playwright and Chrome. Set `BROWSER=msedge` to run in Edge. They use isolated profiles and simulated touch and controller inputs. The package test serves only the game resources on loopback and then disables the connection.
 - Use [the finished HTML](beSinffaJewled.html) or serve the project over HTTP to see the faceted WebGL meshes. Browsers that restrict local image textures or lack WebGL use the Canvas renderer. The [artwork notes](assets/ARTWORK.md) describe the original illustrations.
 - [The home-screen heart](assets/icon.svg) is drawn in SVG. The supplied 192 and 512 pixel PNGs are its raster versions for the browser and phone icon.

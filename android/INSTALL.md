@@ -1,6 +1,6 @@
 # Rotunda's Rush on the Sony TVs
 
-**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 10.1.0). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
+**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 10.2.0). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
 
 ## Open Settings or start a new game
 
@@ -79,7 +79,7 @@ Press Back and choose **Power-ups**, or move Left past the first column and Righ
 
 Select the **trophy** to open High scores. Choose the name field with OK and use the on-screen letters. Choose **Done** and then **Post score**. This shares your chosen name, date and score publicly. **Update** improves the same entry. **Remove mine** withdraws it before you start a new game.
 
-Only the high score table needs internet access. You can play offline and post when connected again.
+The trophy above your score shows the best posted score across all devices. It refreshes during play. Offline, the last known score stays visible, or a dash if there is no record yet. You can play offline and post when connected again.
 
 ## Saves and updates
 
