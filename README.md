@@ -18,13 +18,13 @@ The [Windows development guide](android/BUILD.md) covers setup, release signing,
 
 ## Where to start
 
-[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.2.1**.
+[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.3.0**.
 
 Every new game deals a random board with a Star, a Flame and a Nova. There is always a way to set off a chain. Tap **Hint** to find a swap, or choose your own. The game saves the layout before the first move.
 
 Already playing? Open **?** and tap a special to watch it form and fire. Under **Special pairs**, choose a **First special** to try it with each of the six possible partners. **Level tunnel** takes you on a short flight through the stars. All these previews leave your game and score untouched.
 
-The announcer has 14 cartoon voices and 128 reactions. A panicked cadet, a whispering conspirator and a very serious newsreader take turns at the microphone. Choose **Settings → Announcer → Cheeky crew**, then press **Preview** to meet them. The videos below show earlier editions. Use the playable examples in the game for the current rules.
+The announcer has 14 cartoon voices, 128 everyday reactions and five sketches reserved for new high scores. A panicked cadet, a whispering conspirator and a very serious newsreader take turns at the microphone. Choose **Settings → Announcer → Cheeky crew**, then press **Preview** to meet them. The videos below show earlier editions. Use the playable examples in the game for the current rules.
 
 - [Watch Pippa’s four specials and the level tunnel](previews/Pippas-specials.mp4)
 - [Watch seven moves with sound](previews/beSinffaJewled.mp4)
@@ -120,6 +120,8 @@ Choose the wand and a power, then a plain gem. A blue square suggests a place to
 
 The trophy shows the leading player’s nickname and the highest score posted across all devices. The larger number below is yours. Offline, the trophy keeps the last known name and score. A dash means there is no record available yet.
 
+Beat the number beside the trophy and the fireworks start after the last cascade. A tie or improving a lead you already hold in this game won’t trigger another show. **? → Fireworks** plays a practice celebration. Tap the screen or press Space, OK or Back to skip. **Gentle motion** keeps the trophy still. **Classic** has its own deadpan announcement.
+
 Select the trophy, enter a nickname and choose **Post score**. The table shows the ten best posted games. Each entry shows a name, the server date in UTC and a score. **Update** replaces the entry for that game with a higher score or an edited nickname. **Remove mine** lets you withdraw the current game's entry before starting over.
 
 Posting is optional and public. The last name is remembered on that device. A private random key saved with the board lets the same game update or remove its entry. Starting over or clearing the save loses that key. The board stays on the device. Scores use the honour system. The server checks the format and keeps the best score for the game, but does not replay every move.
@@ -164,5 +166,5 @@ node tools/playthrough.cjs 17
 - [The home-screen heart](assets/icon.svg) is drawn in SVG. The supplied 192 and 512 pixel PNGs are its raster versions for the browser and phone icon.
 - The score and both sound banks are already included. To regenerate them, use Python with NumPy, SciPy and imageio-ffmpeg. Run `python tools/stillwater.py` for both movements and `python tools/crystals.py` for the first set of effects.
 - [The second bank](tools/encore.py) includes the original fire, electrical, Supernova and travel effects and the Classic announcer. [The comic script](tools/reactions.py) contains dialogue and pause lengths. [The voice renderer](tools/banter.py) blends [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voices, adjusts timing and pitch for each performance and creates the sound effects for the jokes.
-- To render speech offline, install `kokoro-onnx==0.6.1` and `praat-parselmouth==0.4.7`. Place `kokoro-v1.0.onnx` and `voices-v1.0.bin` from [the model release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1) in `work/`. Run `python tools/banter.py` for the crew and listening previews or `python tools/encore.py` for the original bank, then rebuild. Playing the game needs no speech service or model.
+- To render speech offline, install `kokoro-onnx==0.6.1` and `praat-parselmouth==0.4.7`. Place `kokoro-v1.0.onnx` and `voices-v1.0.bin` from [the model release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.1) in `work/`. Run `python tools/banter.py` for the crew and listening previews, `python tools/encore.py` for the original bank or `python tools/records.py` for the record announcements and fireworks, then rebuild. Playing the game needs no speech service or model.
 - To regenerate the clips, run `node tools/preview.cjs`, `node tools/preview.cjs --specials` and `node tools/preview.cjs --pairs`. These use Playwright, Chrome and FFmpeg with H.264 and AAC. Set `FFMPEG` to the executable path if needed. Each captures the game at 60 frames per second with its own Web Audio mix.

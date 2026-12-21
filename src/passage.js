@@ -28,6 +28,7 @@ function createPassage(screen,sprites,sound,tv=false) {
     scale=Math.min(w,h)/800;
     ctx.setTransform(px*scale,0,0,px*scale,w*px*.5,h*px*.5);
     w/=scale; h/=scale;
+    if(journey.fireworks) return;
     background=ctx.createRadialGradient(0,0,6,0,0,Math.hypot(w,h)*.48);
     background.addColorStop(0,'#282865');
     background.addColorStop(.23,'#130e43');
@@ -166,12 +167,18 @@ function createPassage(screen,sprites,sound,tv=false) {
     if(!j) return;
     const t=unit((now-j.start)/j.duration);
     const quiet=j.quiet;
-    if(t>=(quiet?.14:.42)) reveal();
+    if(!j.fireworks && t>=(quiet?.14:.42)) reveal();
     ctx.clearRect(-w*.5,-h*.5,w,h);
     if(t>=1) {
+      if(j.fireworks) sound.play('recordEnd');
       screen.hidden=true;screen.width=screen.height=1;
       journey=null;
       j.resolve();
+      return;
+    }
+    if(j.fireworks) {
+      screen.style.opacity=String(ease(t/.06)*ease((1-t)/.106));
+      j.fireworks(now-j.start,w,h);
       return;
     }
     const opacity=ease(t/.161)*ease((1-t)/.216);
@@ -199,22 +206,33 @@ function createPassage(screen,sprites,sound,tv=false) {
     ctx.restore();
     screen.style.opacity=String(quiet?.81:unit(opacity*2));
   }
-  function open(level,scene,now,quiet,reveal) {
+  function begin(state,label) {
     return new Promise(resolve=>{
-      journey={level,scene,quiet,start:now,duration:quiet?1160:2640,resolve,reveal};
+      journey={...state,resolve};
       screen.style.opacity=0;
       screen.hidden=false;
-      screen.setAttribute('aria-label','Level '+level+'. Continue');
+      screen.setAttribute('aria-label',label+'. Continue');
       resize();
-      if(!quiet) sound.play('tunnel');
     });
+  }
+  function open(level,scene,now,quiet,reveal) {
+    if(!quiet) sound.play('tunnel');
+    return begin({level,scene,quiet,start:now,duration:quiet?1160:2640,reveal},'Level '+level);
+  }
+  function fireworks(score,previous,preview,now,quiet) {
+    const show=createFireworks(ctx,sprites,sound,tv,score,previous,preview,quiet);
+    sound.play('record',preview?1:0);
+    return begin({fireworks:show,start:now,duration:5600,quiet},
+      preview?'Fireworks preview':'New high score! '+score.toLocaleString('en-GB'));
   }
   function skip(){
     if(!journey) return false;
     paint(journey.start+journey.duration);
     return true;
   }
-  screen.addEventListener('pointerdown',e=>{e.preventDefault();skip();});
+  // Finish the tap before revealing the board or Help. Dismissing on press
+  // lets a phone deliver the release click to the button beneath the show.
+  screen.addEventListener('click',skip);
   window.addEventListener('resize',resize);
-  return {open,paint,skip,active:()=>!!journey};
+  return {open,fireworks,paint,skip,active:()=>!!journey};
 }

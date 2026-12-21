@@ -7,7 +7,10 @@ function createBanter(history,remember) {
   const oldCount=key=>key==='quick'?40:key==='big'?24:4;
   const all=groups.flatMap(([key,lines])=>lines.slice(0,oldCount(key)))
     .concat(groups.flatMap(([key,lines])=>lines.slice(oldCount(key))));
-  const recent=Array.isArray(history)?[...new Set(history.map(i=>all[i]).filter(Array.isArray))]:[];
+  const records=Object.entries(RECORD_CUES).filter(([key])=>key.startsWith('crew')).map(([,line])=>line);
+  // Only the fireworks can play these. Keep previous voice history offsets stable.
+  const library=all.concat(records);
+  const recent=Array.isArray(history)?[...new Set(history.map(i=>library[i]).filter(Array.isArray))]:[];
   const demos=new Map();
   const opening=[QUIPS.big[25],QUIPS.quick[1],QUIPS.big[27],QUIPS.quick[41],QUIPS.quick[5],
     QUIPS.big[0],QUIPS.quick[42],QUIPS.big[4],QUIPS.cascade[2],QUIPS.big[30]];
@@ -15,7 +18,7 @@ function createBanter(history,remember) {
   return (tier,preview,occasion,audition)=>{
     if(audition>=0) return reel[audition%reel.length];
     if(occasion==='row' || occasion==='column') occasion='comet';
-    const special=QUIPS[occasion];
+    const special=occasion==='record'?records:QUIPS[occasion];
     const general=tier>=3?QUIPS.big:QUIPS.quick;
     if(preview) {
       const pool=special || general;
@@ -24,7 +27,7 @@ function createBanter(history,remember) {
       return pool[i];
     }
     // A run of the same special gets unrelated asides between its sketches.
-    const pool=special && !recent.slice(-3).some(line=>special.includes(line))?special:general;
+    const pool=special && (special===records || !recent.slice(-3).some(line=>special.includes(line)))?special:general;
     let choices=pool.filter(line=>!recent.includes(line));
     if(!choices.length) {
       // Once everyone has been heard, shuffle among the least recent quarter.
@@ -37,7 +40,7 @@ function createBanter(history,remember) {
     const previous=recent.indexOf(line);
     if(previous!==-1) recent.splice(previous,1);
     recent.push(line);
-    remember(recent.map(q=>all.indexOf(q)));
+    remember(recent.map(q=>library.indexOf(q)));
     return line;
   };
 }
@@ -61,7 +64,7 @@ function createMusic(prefs,lastPosition,storePosition,history,rememberLines=()=>
     crossfire:[0,7,12],starfall:[19,16,12,7,4],supernova:[-12,0,7,12,19],
     meteor:[12,19,16,14,9,7],constellation:[4,7,12,16,19,21],aurora:[0,7,12,14,16,19,21,24]
   };
-  let context,master,bed,music,fx,backing,speech,buffer,extra,crew,pending,shard=0,streamed=false,started=false;
+  let context,master,bed,music,fx,backing,speech,buffer,extra,crew,records,pending,shard=0,streamed=false,started=false;
   let lastLine=-10,lastTier=-1,playingLine,lineEnd=-10;
   const quip=createBanter(history,rememberLines);
   let lastPower=-1,lastWarm=-1,lastHaptic=-1,lastLanding=-1,lastCrack=-1,active=0,landing=0;
@@ -118,7 +121,8 @@ function createMusic(prefs,lastPosition,storePosition,history,rememberLines=()=>
     return Promise.allSettled([
       decodeClip(dc,CRYSTALS).then(b=>{buffer=b;}),
       decodeClip(dc,ENCORE).then(b=>{extra=b;}),
-      decodeClip(speechDecoder,BANTER).then(b=>{crew=b;})
+      decodeClip(speechDecoder,BANTER).then(b=>{crew=b;}),
+      decodeClip(speechDecoder,RECORD_AUDIO).then(b=>{records=b;})
     ]).then(()=>{pending=null;});
   }
   // Decoding doesn't need an output device or permission to start playback.
@@ -179,7 +183,7 @@ function createMusic(prefs,lastPosition,storePosition,history,rememberLines=()=>
       music.gain.value=0;
       master.gain.value=prefs.muted?0:.94;
       fx.gain.value=1.14*(prefs.sounds/100)**.84;
-      if (!pending && (!buffer || !extra || !crew)) pending=decode(c);
+      if (!pending && (!buffer || !extra || !crew || !records)) pending=decode(c);
       started=true;
       volume();
     }
@@ -195,17 +199,18 @@ function createMusic(prefs,lastPosition,storePosition,history,rememberLines=()=>
     bed.gain.setTargetAtTime(1,t+.37,.36);
   }
 
+  const bank=name=>RECORD_CUES[name]?records:ENCORE_CUES[name]?extra:buffer;
   function sample(name,amp=1,rate=1,position=0,delay=0) {
     if (!context || prefs.muted || !prefs.sounds || active>=58) return;
-    const clip=ENCORE_CUES[name]?extra:buffer;
+    const clip=bank(name);
     if (!clip) {
       const t=context.currentTime;
       if (pending) pending.then(()=>{
-        if ((ENCORE_CUES[name]?extra:buffer) && context.currentTime-t<.25) sample(name,amp,rate,position,delay);
+        if (bank(name) && context.currentTime-t<.25) sample(name,amp,rate,position,delay);
       });
       return;
     }
-    trigger(clip,ENCORE_CUES[name] || SOUNDS[name],false,amp,rate,position,delay);
+    trigger(clip,RECORD_CUES[name] || ENCORE_CUES[name] || SOUNDS[name],false,amp,rate,position,delay);
   }
 
   function stopLine(now) {
@@ -238,31 +243,35 @@ function createMusic(prefs,lastPosition,storePosition,history,rememberLines=()=>
     source.start(context.currentTime+delay,offset,len);
   }
 
+  let recordActive=false;
   function praise(tier,preview=false,occasion='',audition=-1) {
     if(tier<0 || !context || !prefs.voice || prefs.muted || document.hidden) return false;
+    const record=occasion==='record';
+    if(record!==recordActive) return false;
     const now=context.currentTime;
     // Let both voices finish a joke before the next cascade can interrupt.
     const gap=tier>lastTier?1.68:tier>=3?3.2:tier===lastTier?8.8:4.8;
-    if(!preview && (now<lineEnd+.15 || now-lastLine<gap)) return false;
-    if(pending && !(prefs.cast==='classic'?extra:crew)) {
+    if(!preview && !record && (now<lineEnd+.15 || now-lastLine<gap)) return false;
+    if(pending && !(record?records:prefs.cast==='classic'?extra:crew)) {
       const cast=prefs.cast;
       pending.then(()=>{
         if(prefs.cast===cast && context.currentTime-now<.75) praise(tier,preview,occasion,audition);
       });
       return false;
     }
-    const comic=prefs.cast!=='classic' && !!crew;
-    const clip=comic?crew:extra;
+    const comic=prefs.cast!=='classic' && (record || !!crew);
+    const clip=record?records:comic?crew:extra;
     if(!clip) return false;
-    const line=comic ? quip(tier,preview,occasion,audition) : ENCORE_CUES['praise'+tier];
+    const line=comic?quip(tier,preview,occasion,audition):record?RECORD_CUES.classic:ENCORE_CUES['praise'+tier];
     if(!preview) {lastLine=now; lastTier=tier;}
     stopLine(now);
-    lineEnd=now+.054+line[1];
+    const delay=record ? .54 : .054;
+    lineEnd=now+delay+line[1];
     const gain=backing.gain;
     gain.cancelScheduledValues(now);
-    gain.setTargetAtTime(.69,now,.035);
-    gain.setTargetAtTime(1,lineEnd-(comic?.29:1.36),.29);
-    trigger(clip,line,true,1,1,0,.054);
+    gain.setTargetAtTime(record ? .48 : .69,now+(record ? .38 : 0),.035);
+    gain.setTargetAtTime(1,lineEnd-((comic || record) ? .29 : 1.36),.29);
+    trigger(clip,line,true,1,1,0,delay);
     return true;
   }
 
@@ -325,6 +334,24 @@ function createMusic(prefs,lastPosition,storePosition,history,rememberLines=()=>
       case 'gift':
         sample('gather',.23,.72);
         notes([4,7,12,14,19],.22,.084);
+        break;
+      case 'record':
+        recordActive=true;
+        sample('arrival',.43,1.18);
+        notes([0,7,12,16,19,24],.28,.075,.46);
+        pulse(36,.72);
+        praise(5,i===1,'record');
+        break;
+      case 'launch':
+        sample('launch',.12,r,i);
+        break;
+      case 'burst':
+        sample('burst',.37,r+b,i);
+        sample('star',.16,pitch(i<0?4:7),i,.06);
+        break;
+      case 'recordEnd':
+        recordActive=false;
+        if(playingLine) stopLine(context.currentTime);
         break;
       case 'hint':
         notes([7,14,16],.24,.078);

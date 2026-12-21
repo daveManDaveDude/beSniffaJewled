@@ -193,7 +193,15 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
   refresh();
   document.addEventListener('visibilitychange',refresh);
   window.addEventListener('online',refresh);
-  return {posted:()=>!!mine(),refresh,afterTurn(){
+  // Compare one settled turn with the public target. Passing the score a
+  // player just posted for this same board isn't taking the lead again.
+  function beaten(before) {
+    const {top,topName}=info,entry=mine();
+    if(!Number.isSafeInteger(top) || top<=0 || before>top || game.score<=top) return 0;
+    if(entry?.score===top && entry.name===topName && entry.rank===1) return 0;
+    return top;
+  }
+  return {posted:()=>!!mine(),refresh,beaten,afterTurn(){
     if(Date.now()-lastCheck>=60000) refresh();
   }};
 }

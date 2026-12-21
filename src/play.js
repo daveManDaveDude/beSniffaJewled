@@ -192,6 +192,7 @@ window.addEventListener('load', () => {
       $('live').textContent='No match. Line up three of one colour or swap two specials.';
     } else {
       let pink=false;
+      const before=game.score;
       const turn={combo:result.combo,count:0,fired:0,best:0,born:[],power:''};
       game.hearts++;
       while (result) {
@@ -219,7 +220,7 @@ window.addEventListener('load', () => {
         const next=J.settle(game.board,result,game.level,Math.random,chain);
         game.board=next.board;
         result=J.wave(game.board);
-        if(!result) {
+        if(!result && !scores.beaten(before)) {
           const occasion=turn.combo==='aurora'?'aurora':chain>=4?'cascade':turn.fired===1?turn.power:'';
           music.praise(J.praise({...turn,chain}),false,occasion);
         }
@@ -246,6 +247,12 @@ window.addEventListener('load', () => {
       displayMoves();
       delete game.justAdvanced;
       save(boardKey,game);
+      const record=scores.beaten(before);
+      if(record) {
+        $('toast').classList.remove('show');
+        $('live').textContent='New high score! '+format(game.score)+' beats '+format(record)+'.';
+        await art.fireworks(game.score,record);
+      }
       scores.afterTurn();
       music.remember();
       if(position.over) {
@@ -444,7 +451,7 @@ window.addEventListener('load', () => {
     $('return').textContent=position.over?
       (name==='results'?'View board':name==='hall' || name==='confirm'?'Back to results':'Back to board'):
       name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 10.2.1'];
+    const details=[$('track').title,'Version 10.3.0'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');
@@ -475,7 +482,7 @@ window.addEventListener('load', () => {
   $('title').onclick=()=>panel('note','For Pippa');
   $('settings').onclick=()=>panel('options','Settings');
   function guide() {
-    for(const button of [...$('jewelDemos').children,$('tour')]) button.disabled=busy;
+    for(const button of [...$('jewelDemos').children,$('tour'),$('fireworks')]) button.disabled=busy;
     panel('guide','How to play');
   }
   $('help').onclick=guide;
@@ -543,7 +550,7 @@ window.addEventListener('load', () => {
     if(busy || exampleBoard) return;
     busy=true;
     const lesson=powers?null:lessons[id];
-    const title=lesson?Motion.title(id):powers?Motion.names[id]:'Level tunnel';
+    const title=lesson?Motion.title(id):powers?Motion.names[id]:button.textContent;
     const layout=powers?lessons.flame.layout:lesson?.layout;
     exampleBoard=layout?[...layout.replaceAll(' ','')].map(c=>({colour:Number(c),power:''})):game.board;
     if(powers) {
@@ -568,6 +575,8 @@ window.addEventListener('load', () => {
       } else if(powers) {
         const tier={crossfire:2,starfall:3,supernova:4,meteor:3,constellation:4,aurora:5};
         await demonstrate([27,28],Math.random,tier[id],id==='aurora'?id:'');
+      } else if(id==='fireworks') {
+        await art.fireworks(100000,0,true);
       } else {
         await art.crossing(game.level+1,sceneIndex(game.level+1),()=>{});
       }
@@ -589,6 +598,7 @@ window.addEventListener('load', () => {
     button.onclick=()=>preview(button,id);
   }
   $('tour').onclick=()=>preview($('tour'),'tour');
+  $('fireworks').onclick=()=>preview($('fireworks'),'fireworks');
   function pairButton([left,right]) {
     const id=J.combination(left,right), detail=pairDetail(id,left,right);
     const button=document.createElement('button');

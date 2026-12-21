@@ -547,6 +547,9 @@ function createArt(game,prefs,sound) {
   requestAnimationFrame(frame);
   return {
     sample,exchange,shatter,drop,present,shuffle,
+    fireworks(score,previous,preview=false) {
+      return passage.fireworks(score,previous,preview,now,prefs.gentle);
+    },
     crossing(level,scene,reveal) {
       board.style.translate='';
       wisps.length=0;impulses.length=0;bursts.clear();
