@@ -8,7 +8,9 @@ Some phone file managers show a static preview of HTML. Use a browser or the web
 
 ## Android TV
 
-[Install the TV app](android/INSTALL.md) on an Android TV 12 or newer set. Use the remote arrows to move, OK to select, then a direction and OK to swap. Press Left from the first column to reach Hint and Settings. Each TV keeps its own game.
+[Install the TV app](android/INSTALL.md) on an Android TV 12 or newer set. Use the remote arrows to move, OK to select, then a direction and OK to swap. Press **Back** on the board to open the game menu. If a jewel, hint or power is active, Back cancels it first. **Settings** is the first choice.
+
+To start at level 1, press **Back → Down → OK** for **New game** in the [TV menu](previews/TV-menu.png), then **Up → OK** for [Start over](previews/TV-start-over.png). This replaces the saved game on that TV only. **Keep playing** cancels without changing anything.
 
 **Settings → Jewel graphics** defaults to **Full 3D** on TV and in the browser. Choose **Hybrid** to reserve 3D for selected and moving ordinary jewels. Your choice is saved on that device. If WebGL is unavailable, the game switches to 2D automatically.
 
@@ -16,7 +18,7 @@ The [Windows development guide](android/BUILD.md) covers setup, release signing,
 
 ## Where to start
 
-[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.0.0**.
+[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.0.1**.
 
 On a fresh board, tap **Hint** and slide the highlighted pink heart down one square. Five hearts make a Hypercube. A Star fires down into a Flame, which reaches a Nova. This first blast catches 31 jewels. What falls next changes with every game.
 

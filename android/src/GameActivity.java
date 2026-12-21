@@ -103,6 +103,8 @@ public class GameActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_RIGHT: return "right";
             case KeyEvent.KEYCODE_DPAD_UP: return "up";
             case KeyEvent.KEYCODE_DPAD_DOWN: return "down";
+            case KeyEvent.KEYCODE_MENU:
+            case KeyEvent.KEYCODE_BUTTON_START: return "menu";
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_NUMPAD_ENTER:
@@ -118,7 +120,7 @@ public class GameActivity extends Activity {
         String key = command(event.getKeyCode());
         if (key == null) return super.dispatchKeyEvent(event);
         if (event.getAction() != KeyEvent.ACTION_DOWN) return true;
-        boolean step = !key.equals("ok") && !key.equals("back");
+        boolean step = !key.equals("ok") && !key.equals("back") && !key.equals("menu");
         if (event.getRepeatCount() > 0 && (!step ||
                 event.getEventTime() - event.getDownTime() < 350 ||
                 event.getEventTime() - lastStep < 125)) return true;
@@ -128,9 +130,11 @@ public class GameActivity extends Activity {
     }
 
     private void send(String key) {
-        game.evaluateJavascript("typeof window.tvKey === 'function' && window.tvKey('" + key + "')",
+        // The game handles Back. Only an explicit OK on Exit game can finish
+        // this Activity. A missing hook during startup must never look like Exit.
+        game.evaluateJavascript("typeof window.tvKey === 'function' ? window.tvKey('" + key + "') : null",
             handled -> {
-                if ("back".equals(key) && !"true".equals(handled) && !isFinishing()) finish();
+                if ("ok".equals(key) && "false".equals(handled) && !isFinishing()) finish();
             });
     }
 

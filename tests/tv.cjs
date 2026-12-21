@@ -38,7 +38,25 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
   };
   const keys=async(...list)=>p.evaluate(commands=>commands.map(k=>window.tvKey(k)),list);
   const focus=()=>p.evaluate(()=>document.activeElement.id);
+  const action=()=>p.evaluate(()=>document.activeElement.dataset.action);
+  const checkPanel=async id=>{
+    const actual=await p.evaluate(()=>{
+      const d=document.querySelector('dialog');
+      return {view:d.dataset.view,overflow:d.scrollHeight-d.clientHeight,horizontal:d.scrollWidth-d.clientWidth};
+    });
+    assert.deepEqual(actual,{view:id,overflow:0,horizontal:0},id+' should fit on one TV screen');
+  };
+  const checkFocus=async id=>{
+    const actual=await p.evaluate(()=>{
+      const f=document.activeElement,r=f.getBoundingClientRect();
+      const d=document.querySelector('dialog'),view=d.open?d.getBoundingClientRect():{top:0,bottom:innerHeight};
+      return {id:f.id || f.dataset.action,visible:r.width>0 && r.height>0 && r.left>=0 && r.right<=innerWidth &&
+        r.top>=view.top-1 && r.bottom<=view.bottom+1 && getComputedStyle(f).outlineStyle!=='none'};
+    });
+    assert.deepEqual(actual,{id,visible:true});
+  };
   const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('beSinffaJewled.v1.board')));
+  const restored=()=>p.evaluate(()=>JSON.parse(tvStorage.getItem('beSinffaJewled.v1.board')));
   const live=()=>p.innerText('#live');
   const snap=async name=>{
     if(process.argv.includes('--screens')) await p.screenshot({path:'android/build/'+name+width+(noGL?'-fallback':'')+'.png'});
@@ -64,19 +82,54 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
       assert.ok(r && r.y>=0 && r.x>=0 && r.y+r.height<=height && r.x+r.width<=width,id+' outside TV');
     }
     await snap('board');
-    assert.deepEqual(await keys('back'),[false]);
+    // Back opens a labelled menu even from the far side of the board.
+    await keys(...Array(7).fill('right'),'down','down');
+    assert.match(await live(),/row 3, column 8/);
+    assert.deepEqual(await keys('back'),[true]);
+    assert.ok(await p.isVisible('#tvMenu'));
+    await checkFocus('settings');
+    await snap('menu');
+    await checkPanel('tvMenu');
+    for(const id of ['restart','magic','scores','hint','help','sound','title','tvExit','return','close']) {
+      await keys('down');await checkFocus(id);
+    }
+    await keys('down','ok');
+    assert.ok(await p.isVisible('#options'));
+    await checkPanel('options');
+    for(const id of [...(noGL?[]:['renderer']),'music','piece','sounds','voice','cast','audition','landscape','gentle','restart','return','close']) {
+      await keys('down');await checkFocus(id);
+    }
+    await keys('back');
+    assert.equal(await action(),'settings');
+    await keys('back');
+    assert.match(await live(),/row 3, column 8/);
+    await keys('menu','up','up','up');
+    assert.equal(await focus(),'tvExit');
+    assert.deepEqual(await keys('ok'),[false],'Only explicit Exit asks Android to finish');
+    await keys('back','up','up',...Array(7).fill('left'));
+    assert.match(await live(),/row 1, column 1/);
     await keys('ok');
     assert.match(await live(),/^Selected/);
     assert.deepEqual(await keys('back'),[true]);
     assert.doesNotMatch(await live(),/^Selected/);
     await keys('left');
     assert.equal(await focus(),'hint');
+    await keys('right');await checkFocus('magic');
+    await keys('down');await checkFocus('settings');
+    await snap('controls');
+    await keys('left');await checkFocus('help');
+    await keys('left');await checkFocus('sound');
+    await keys('right','right');await checkFocus('settings');
+    await keys('right');assert.equal(await focus(),'grid');
+    await keys('left');
     await keys('down','ok');
     assert.equal(await p.getAttribute('#sound','aria-label'),'Unmute audio');
     await keys('ok','down','ok');
     assert.ok(await p.isVisible('#guide'));
+    await checkPanel('guide');await snap('guide');
     await keys('down','down','down','down','down','ok');
     assert.ok(await p.isVisible('#gallery'));
+    await checkPanel('gallery');await snap('gallery');
     await keys('down','right');
     assert.equal(await p.inputValue('#partner'),'flame');
     await keys('back');
@@ -95,7 +148,7 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
     await keys('left','down','down','down','ok','down');
     assert.equal(await p.isVisible('#vibrationOption'),false);
     assert.equal(await p.isVisible('#fullscreen'),false);
-    assert.match(await p.innerText('.summary'),/Version 10\.0\.0/);
+    assert.match(await p.innerText('.summary'),/Version 10\.0\.1/);
     if(!noGL) {
       assert.equal(await focus(),'renderer');
       await keys('right');
@@ -119,7 +172,7 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
     assert.equal(await focus(),'return');
     await keys('back');
     assert.equal(await read(),null);
-    await keys('left','up','ok');
+    await keys('left','up','up','ok');
     assert.ok(await p.isVisible('#note'));
     assert.equal(await p.textContent('#presentation'),"beSniffaJewled presents Rotunda's Rush");
     await snap('credit');
@@ -180,8 +233,49 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
       }
     }
     assert.equal(await p.inputValue('#music'),'30');
+    // A saved game is only replaced on explicit confirmation. Back and
+    // a repeated OK on Keep playing both leave it exactly as it was.
+    await keys('right','right','down','back','down','ok');
+    assert.ok(await p.isVisible('#confirm'));
+    await checkFocus('return');
+    assert.equal(await p.isVisible('#beforeReset'),true);
+    await snap('confirm');
+    await keys('back');
+    assert.equal(await action(),'restart');
+    await keys('ok','ok');
+    assert.equal(await focus(),'grid');
+    assert.deepEqual(await restored(),saved);
+    await keys('back','down','ok','up');
+    await checkFocus('new');
+    await snap('start-over');
+    await keys('ok');
+    const fresh=await read();
+    assert.equal(await focus(),'grid');
+    assert.match(await live(),/row 1, column 1/);
+    assert.equal(fresh.level,1);
+    assert.equal(fresh.score+fresh.starlight+fresh.hearts+fresh.progress,0);
+    if(native) await p.evaluate(()=>localStorage.clear());
+    await go();
+    assert.deepEqual(await restored(),fresh);
+    if(native) assert.deepEqual(JSON.parse(records.get('beSinffaJewled.v1.board')),fresh);
+    assert.equal(await p.innerText('#score'),'0');
+    assert.equal(await p.inputValue('#music'),'30');
+    await keys('back','down','down','ok');
+    assert.ok(await p.isVisible('#powers'));
+    await keys('back','down','down','down','ok');
+    assert.ok(await p.isVisible('#guide'));
+    await keys('back','down','ok');
+    assert.equal(await p.innerText('#tvSound'),'Unmute audio');
+    await keys('ok','down','ok');
+    assert.ok(await p.isVisible('#note'));
+    await keys('back','up','up','up','ok');
+    assert.equal(await focus(),'grid');
+    assert.match(await live(),/row 3, column 5/);
+    await keys('back');
+    assert.equal(await p.isVisible('#dialog'),false);
+    assert.deepEqual(await restored(),fresh);
     assert.deepEqual(errors,[]);
-    console.log(width+'x'+height+' remote, menus, cancel, opening swap, score and resume passed.');
+    console.log(width+'x'+height+' remote, focus, all settings, swap, resume, cancel and confirmed restart passed.');
   } finally {
     if (errors.length) console.error(errors);
     await p.close();

@@ -47,7 +47,7 @@ The destination folder must exist and the file must be new. For migration, impor
 The browser tests use Playwright with Chrome as in the main project. `node build.cjs --android --prepare-only` and `node tests/tv.cjs --preview` test the staged page without accessing a private key. For a signed release run the following.
 
 ```powershell
-node --test tests/game.test.cjs tests/powers.test.cjs tests/brief.test.cjs
+node --test tests/game.test.cjs tests/powers.test.cjs tests/brief.test.cjs tests/journey.test.cjs tests/scores.test.cjs
 node tests/tv.cjs --screens
 node tests/journey.cjs
 .\android\test-emulator.ps1 -Start
@@ -56,7 +56,7 @@ node tests/journey.cjs
 
 The TV test extracts the HTML from the APK and runs offline at 720p, 1080p and the AE2’s 960 × 540 CSS viewport with device scale factor 2. The AE2 case checks the level flight, a two-wave cascade worth 860 points and restoration of the board and crew history.
 
-The emulator script targets only the dedicated **PippaTV12** emulator on port 5584. It installs the APK, deals a fresh test board via Settings, sends Android key events, plays a turn and restarts the app. Run it without switches to repeat while that emulator is running. Inspect `android/build/emulator-*.png` for focus, the Settings menu and matching boards and scores before and after restart. Use a physical TV for sound and remote feel.
+The emulator script targets only the dedicated **PippaTV12** emulator on port 5584. It installs the APK, opens Settings with Back, cancels one reset and confirms a new game on the emulator. It then plays a turn, exits through the game menu and restarts the app. Run it without switches to repeat while that emulator is running. Inspect `android/build/emulator-*.png` for focus, the original board after cancellation, a level 1 board after confirmation and matching scores after reopening. Use a physical TV for sound and remote feel.
 
 ## Updating an existing TV
 

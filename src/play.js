@@ -397,7 +397,7 @@ window.addEventListener('load', () => {
     dialog.dataset.view=name;
     $('heading').textContent=title;
     $('return').textContent=name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 10.0.0'];
+    const details=[$('track').title,'Version 10.0.1'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');
@@ -612,7 +612,7 @@ window.addEventListener('load', () => {
   }
   const menu=attachController(music,control);
   if (tv) {
-    installTV(music,control,menu,()=>({
+    installTV(music,control,menu,panel,()=>({
       cursor, selected, hint, busy, armed:journey.armed, passage:art.inPassage()
     }));
   }

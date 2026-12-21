@@ -13,9 +13,10 @@ module.exports=async function android(page,flags) {
   const html=page.replace('<html lang="en-GB">','<html lang="en-GB" data-tv>')
     .replaceAll('localStorage.getItem(key+name)','tvStorage.getItem(key+name)')
     .replaceAll('localStorage.setItem(key+name,','tvStorage.setItem(key+name,')
+    .replace('<section id="options" hidden>',tag=>read('menu.html')+tag)
     .replace('</head>',()=>'<style>'+read('tv.css')+'</style></head>')
     .replace('</body>',()=>'<script>'+read('tv.js')+'</script></body>');
-  if (!html.includes('data-tv>') || !html.includes('window.tvKey=')) throw Error('TV hooks missing');
+  if (!html.includes('data-tv>') || !html.includes('window.tvKey=') || !html.includes('id="tvMenu"')) throw Error('TV hooks missing');
   if (!html.includes('tvStorage.getItem(') || !html.includes('tvStorage.setItem(')) throw Error('TV saves missing');
   fs.writeFileSync(path.join(assetDir,'index.html'),lab?require('./lab/prepare.cjs')(html):html);
   if (flags.includes('--prepare-only')) return;

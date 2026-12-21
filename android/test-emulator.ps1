@@ -45,19 +45,53 @@ function Test-GameLog {
     $errors = adb.exe -s $serial logcat -d "--pid=$gamePid" -s PippaTV:E AndroidRuntime:E
     if ($errors) { throw ($errors | Select-Object -Last 6 | Out-String) }
 }
+function Close-TestGame {
+    # Back opens the game menu on Settings. Up wraps through Close and
+    # Back to game to reach Exit game. Only OK on Exit finishes the Activity.
+    adb.exe -s $serial shell input keyevent 4 19 19 19 23
+    Start-Sleep -Seconds 4
+    if (adb.exe -s $serial shell dumpsys activity activities | Select-String "mResumedActivity.*$app/.GameActivity") {
+        throw 'Exit game did not close the emulator Activity.'
+    }
+}
 adb.exe -s $serial shell dumpsys webviewupdate | Select-String 'Current WebView package'
 adb.exe -s $serial install -r "$build\beSinffaJewled-TV.apk"
 if ($LASTEXITCODE -ne 0) { throw 'APK install failed' }
 Open-TestGame
 Save-EmulatorScreen start
 Test-GameLog
-# From the top left, enter the controls and open Settings.
-adb.exe -s $serial shell input keyevent 21 20 20 20 23
+# Check the horizontal buttons from Hint to the wand and down to the gear.
+adb.exe -s $serial shell input keyevent 21 22 20
+Start-Sleep -Seconds 1
+Save-EmulatorScreen controls
+# Return to the board, move away from its edge and use Back for the menu.
+adb.exe -s $serial shell input keyevent 4 22 22 20 4
+Start-Sleep -Seconds 3
+Save-EmulatorScreen menu
+adb.exe -s $serial shell input keyevent 23
 Start-Sleep -Seconds 2
 Save-EmulatorScreen settings
-# Return to the board, re-enter Settings and deal a fresh test board in the AVD.
-adb.exe -s $serial shell input keyevent 4 21 20 20 20 23 19 19 23 19 23
+# Check both help pages and then return to Settings in the game menu.
+adb.exe -s $serial shell input keyevent 4 20 20 20 20 20 23
+Start-Sleep -Seconds 2
+Save-EmulatorScreen guide
+adb.exe -s $serial shell input keyevent 20 20 20 20 20 23
+Start-Sleep -Seconds 2
+Save-EmulatorScreen gallery
+adb.exe -s $serial shell input keyevent 4 4 19 19 19 19 19 23
 Start-Sleep -Seconds 1
+# Return to the menu. Down selects New game. The first OK opens the
+# confirmation and a second OK on Keep playing must leave the save intact.
+adb.exe -s $serial shell input keyevent 4 20 23
+Start-Sleep -Seconds 1
+Save-EmulatorScreen confirm
+adb.exe -s $serial shell input keyevent 23
+Start-Sleep -Seconds 1
+Save-EmulatorScreen cancelled
+# Reset only this dedicated AVD using the same sequence as a player.
+adb.exe -s $serial shell input keyevent 4 20 23 19 23
+Start-Sleep -Seconds 1
+Save-EmulatorScreen fresh
 # Right x4, Down x2, OK, Down, OK.
 adb.exe -s $serial shell input keyevent 22 22 22 22 20 20 23 20
 Start-Sleep -Seconds 2
@@ -68,13 +102,11 @@ Save-EmulatorScreen played
 Test-GameLog
 # Leave through the remote so WebView can flush the completed turn before
 # the process is killed. Check both the activity and a cold process restart.
-adb.exe -s $serial shell input keyevent 4
-Start-Sleep -Seconds 4
+Close-TestGame
 Open-TestGame
 Save-EmulatorScreen reopened
 Test-GameLog
-adb.exe -s $serial shell input keyevent 4
-Start-Sleep -Seconds 4
+Close-TestGame
 adb.exe -s $serial shell am force-stop $app
 Open-TestGame
 Save-EmulatorScreen resume

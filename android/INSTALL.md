@@ -1,6 +1,14 @@
 # Rotunda's Rush on the Sony TVs
 
-**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 10.0.0). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
+**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 10.0.1). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
+
+## Open Settings or start a new game
+
+1. Wait for the jewels to settle, then press **Back** on the remote. If a jewel, hint or power was active, Back cancels it first. Press Back again to open the game menu.
+2. **Settings** is highlighted. Press **OK** to open it. For a fresh board instead, press **Down** once to **New game**, then **OK**.
+3. The confirmation starts on **Keep playing**. Press **Up** to highlight **Start over** and **OK** to begin at level 1.
+
+Starting over replaces this TV’s board, score and starlight. It keeps your settings. To post or remove the old score first, choose **High scores** before starting over. Other devices keep their own boards.
 
 ## Install or update over the home network
 
@@ -42,16 +50,17 @@ Try [Settings → Privacy → Security and restrictions → Unknown sources → 
 | --- | --- |
 | Arrows | The blue outline moves one jewel at a time. Hold an arrow to keep moving. |
 | Centre OK | Select the jewel in gold. Move to a neighbour and press OK to swap. OK on the same jewel cancels. |
-| Left from the first column | When nothing is selected, this opens the controls at Hint. Up and Down cycle through Hint, Sound, Help, Settings and the dedication. OK chooses one. Right returns to the board. |
-| Inside a menu | Up and Down move between controls. Left and Right adjust settings. OK activates a button or switch. |
-| Back | Cancel a selection or hint, leave the controls, close a menu or exit from an idle board. |
+| Back on the board | Open the game menu. Back first cancels a selection, hint or power if one is active. |
+| Left from the first column | When nothing is selected, this opens the controls at Hint. Right moves to the wand and Down from the wand reaches the Settings gear. Move across the lower row with Left and Right. Back returns to play. |
+| Inside a menu | Up and Down move between controls. Left and Right adjust settings. OK activates a button or switch. Back returns to the previous menu or the board. |
+| Exit game | Press Back on the board and choose **Exit game** with OK to leave the app. |
 | OK or Back during a level flight | Skip the flight. |
 
 To hear the cartoon voices without playing a turn, open **Settings**, choose **Cheeky crew** under **Announcer**, then press OK on **Preview**. Each press plays a different reaction. The title badge opens the dedication and presentation credit.
 
 ### Switch between Full 3D and Hybrid
 
-**Full 3D** lights all 64 jewels. For **Hybrid**, leave the board from the left edge, press Down three times from Hint, then OK for Settings. Press Down once to **Jewel graphics**, then Left or Right to change it. Back returns to the same board. Each device remembers the choice.
+**Full 3D** lights all 64 jewels. For **Hybrid**, press **Back → OK** on the board for Settings. Press Down once to **Jewel graphics**, then Left or Right to change it. Choose **Back to game** to resume. Each device remembers the choice.
 
 Hybrid uses 3D for moving or selected ordinary jewels and draws the rest as flat tiles. If WebGL is unavailable, the game shows **2D fallback** and disables the selector until 3D is available again.
 
@@ -60,7 +69,7 @@ From the top left, press **Right four times → Down twice → OK → Down → O
 
 ## Power-ups and high scores
 
-Press Left from the first column to reach Hint. Use Up or Down to move through the controls. The **wand** shows your level goal and starlight. Choose a power, then use the arrows and OK to turn a plain jewel into a special. Back cancels for free.
+Press Back and choose **Power-ups**, or move Left past the first column and Right from Hint to the **wand**. It shows your level goal and starlight. Choose a power, then use the arrows and OK to turn a plain jewel into a special. Back cancels for free.
 
 Select the **trophy** to open High scores. Choose the name field with OK and use the on-screen letters. Choose **Done** and then **Post score**. This shares your chosen name, date and score publicly. **Update** improves the same entry. **Remove mine** withdraws it before you start a new game.
 
