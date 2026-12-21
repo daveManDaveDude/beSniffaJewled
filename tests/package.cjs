@@ -7,6 +7,7 @@ const {extname}=require('node:path');
 const {once}=require('node:events');
 const {execFileSync}=require('node:child_process');
 const {chromium}=require('playwright');
+const J=require('../src/game.js');
 const archive='besniffajewled-site.tar';
 function get(file) {
   const data=execFileSync('tar',['-xOf',archive,'dist/'+file],{maxBuffer:25*1024*1024,windowsHide:true});
@@ -87,13 +88,17 @@ async function test() {
     await p.locator('#piece').tap();
     await p.waitForFunction(()=>document.getElementById('ambience').currentTime>235.75);
     await p.locator('#return').tap();
-    const g=await p.locator('#grid').boundingBox();
-    for(const i of [20,28]) await p.touchscreen.tap(g.x+(i%8+.5)*g.width/8,g.y+(Math.floor(i/8)+.5)*g.height/8);
+    const original=await p.evaluate(()=>JSON.parse(localStorage.getItem('beSinffaJewled.v1.board')));
+    async function followHint(game) {
+      const g=await p.locator('#grid').boundingBox(),{a,b}=J.hint(game);
+      for(const i of [a,b]) await p.touchscreen.tap(g.x+(i%8+.5)*g.width/8,g.y+(Math.floor(i/8)+.5)*g.height/8);
+    }
+    await followHint(original);
     await p.waitForSelector('#hint:disabled');
     await p.setViewportSize({width:393,height:853});
     await p.waitForSelector('#hint:enabled',{timeout:25000});
     const score=await p.innerText('#score');
-    assert.ok(Number(score.replaceAll(',',''))>=440);
+    assert.ok(Number(score.replaceAll(',',''))>0);
     const heard=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('beSinffaJewled.v1.crew')));
     const firstJoke=await heard();
     assert.equal(firstJoke.length,1);
@@ -122,22 +127,21 @@ async function test() {
     assert.equal(await p.innerText('#level'),'Level 1');
     const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('beSinffaJewled.v1.pipsniff.board')));
     const opening=await state();
-    assert.equal(opening.board[26].power,'star');
-    assert.equal(opening.board[42].power,'flame');
+    assert.notDeepEqual(opening.board.map(g=>g.colour),original.board.map(g=>g.colour));
+    assert.deepEqual(opening.board.map(g=>g.power).filter(Boolean).sort(),['flame','nova','star']);
     assert.equal(await p.innerText('#toast'),'Welcome, Pipsniff!');
     await p.locator('#settings').tap();
-    assert.match(await p.innerText('.summary'),/Version 10\.0\.1/);
+    assert.match(await p.innerText('.summary'),/Version 10\.1\.0/);
     assert.equal(await p.inputValue('#renderer'),backend?'hybrid':'full');
     if(backend) await p.selectOption('#renderer','full');
     assert.equal(await p.locator('#gentle').isChecked(),false);
     await p.locator('#gentle').tap();
     await p.locator('#return').tap();
-    const rect=await p.locator('#grid').boundingBox();
-    for(const i of [20,28]) await p.touchscreen.tap(rect.x+(i%8+.5)*rect.width/8,rect.y+(Math.floor(i/8)+.5)*rect.height/8);
+    await followHint(opening);
     await p.waitForSelector('#hint:disabled');
     await p.waitForSelector('#hint:enabled',{timeout:25000});
     const firstTurn=await state();
-    assert.ok(firstTurn.score>=440);
+    assert.ok(firstTurn.score>0);
     const secondJoke=await heard();
     assert.equal(secondJoke.length,2);
     assert.equal(secondJoke[0],firstJoke[0]);

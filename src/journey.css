@@ -7,6 +7,17 @@
   font-variant-numeric:lining-nums; box-shadow:0 2px 4px #14052a77}
 #quest.done {color:#c2ffcf; border-color:#93e69b; background:#0e3441}
 .level.placing {font-size:7.7cqw; white-space:nowrap}
+.level.counting:not(.placing) {white-space:nowrap; font-size:7.7cqw; letter-spacing:0}
+#swaps {color:#affaf2; font-variant-numeric:lining-nums}
+#swaps::before {content:" · "; color:#debc88}
+#swaps.low {color:#ffbb80; font-weight:bold; text-shadow:0 0 .36em #cd3a52}
+.placing #swaps,.ended #hint svg {display:none}
+.ended #hintLabel {font-size:.85em}
+.ended #grid {cursor:pointer}
+.ended #magic:disabled {opacity:.55}
+@media (min-aspect-ratio:651/1000) and (max-aspect-ratio:11/10) {
+  .level.counting:not(.placing) {font-size:5cqw}
+}
 .placing ~ #quest {cursor:default; background:#122b52; border-color:#98f6ff}
 #quest.duet {gap:.85cqw; padding-inline:3cqw}
 #quest.duet #token2 {margin-left:2cqw}
@@ -58,6 +69,24 @@
 #magic:disabled,#scores:disabled,#quest:disabled {opacity:1}
 #toast.show {font-size:4.55em; width:96%; padding:.58em 1.2em; text-wrap:balance}
 .mission {padding:12px; border:1px solid #b4814370; background:#130e30a6; border-radius:16px; line-height:1.26}
+#results .final {padding:.85em .35em 1em; border-block:1px solid #ffde9770;
+  background:radial-gradient(ellipse,#994c9266,transparent 69%),linear-gradient(90deg,transparent,#110c32,transparent);
+  font-variant-numeric:lining-nums}
+#results .reason {font-size:.9em; letter-spacing:.16em; text-transform:uppercase; color:#ffe3a0}
+#finalScore {display:block; color:#fff1c2; line-height:1.32; font-size:clamp(30px,10vw,48px);
+  text-shadow:0 3px 3px #1b073a,0 0 .5em #ffbd6855}
+#finalStats {color:#eee2ff}
+#results .major {width:11em; max-width:100%; margin-top:16px}
+#results #finalNew {background:linear-gradient(#216780,#123856 56%,#22637a) padding-box,var(--gold) border-box}
+[data-view="results"] #return {margin-top:15px; font-size:16px; color:#f4d9ff; border-width:1px; box-shadow:none;
+  background:linear-gradient(#241942,#241942) padding-box,linear-gradient(#ab87cc,#8767be) border-box}
+@media (max-height:510px) {
+  [data-view="results"] .inside {padding:12px 18px}
+  [data-view="results"] .divider {display:none}
+  #results .final {padding:.28em 0}
+  #finalScore {font-size:30px}
+  #results .major,[data-view="results"] #return {margin-top:9px; height:2.1em; font-size:16px}
+}
 .mission b {color:#ffdf95; display:block; margin-bottom:4px}
 .wallet,.runScore {display:flex; align-items:center; justify-content:center; gap:.5em; color:#ffdf93; margin:.62em auto}
 .wallet svg,.runScore svg {width:1.55em; height:1.55em}

@@ -50,6 +50,7 @@ The browser tests use Playwright with Chrome as in the main project. `node build
 node --test tests/game.test.cjs tests/powers.test.cjs tests/brief.test.cjs tests/journey.test.cjs tests/scores.test.cjs
 node tests/tv.cjs --screens
 node tests/journey.cjs
+node tests/ending.cjs --screens
 .\android\test-emulator.ps1 -Start
 .\android\test-emulator.ps1 -Stop
 ```

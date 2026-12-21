@@ -76,7 +76,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     } catch(error) {
       if(!body) {list=[];render();}
       status.textContent=/^(Lots of scores|Use 1|Play a move|The high scores)/.test(error.message)?error.message:
-        'Can’t reach high scores. Keep playing and try again online.';
+        'Can’t reach high scores. Please try again online.';
     } finally {
       pending=false;actions();
       if(tv && !$('hall').hidden && $('dialog').open && document.activeElement===document.body) $('close').focus();

@@ -9,6 +9,9 @@ const Jewels = (() => {
   const gem = (colour, power = '') => ({ colour, power });
   const swap = (board, a, b) => { [board[a], board[b]] = [board[b], board[a]]; };
   const colours = level => level < 3 ? 6 : level < 8 ? 7 : 8;
+  // Two circuits to learn every spell. Only swaps played from here on
+  // can end the run, so the last move of level 16 always leads into play.
+  const lastShuffle = 16;
   // The point curve flattens out as the board gets trickier. A short,
   // points-only level gives each eight-level circuit a breather.
   function goal(level,originalLevel) {
@@ -263,26 +266,36 @@ const Jewels = (() => {
     return { hit, born, effects, roots, direct, combo, origin:swapped ? b : -1 };
   }
 
-  function bestMove(board, wanted,priority) {
-    let best = null;
+  // Visit each adjacent pair once. A hint, the counter and the end of a
+  // run must agree, including when the only option is a special pair.
+  function visitMoves(board, visit) {
     for (let a = 0; a < count; a++) {
       for (const b of [a + 1, a + size]) {
         if (!adjacent(a, b)) continue;
         if (board[a].colour===board[b].colour && !(board[a].power && board[b].power)) continue;
         swap(board, a, b);
         const result = wave(board, a, b);
-        if (result) {
-          let rank = result.hit.size + 3 * result.born.size + (result.combo ? 10 : 0);
-          for (const g of result.born.values()) {
-            rank+=({flame:4,star:11,prism:17,supernova:45})[g.power] || 0;
-          }
-          for (const cell of result.hit) if (board[cell].colour === wanted) rank += 2;
-          if(priority) rank+=priority(result);
-          if (!best || rank > best.rank) best = {a, b, rank};
-        }
+        if (result) visit(a,b,result);
         swap(board, a, b);
       }
     }
+  }
+  function boardStatus(state,playedLevel=state.level) {
+    let moves=0;
+    visitMoves(state.board,()=>moves++);
+    return {moves,shuffle:!moves && playedLevel<=lastShuffle,over:!moves && playedLevel>lastShuffle};
+  }
+  function bestMove(board, wanted,priority) {
+    let best = null;
+    visitMoves(board,(a,b,result)=>{
+      let rank = result.hit.size + 3 * result.born.size + (result.combo ? 10 : 0);
+      for (const g of result.born.values()) {
+        rank+=({flame:4,star:11,prism:17,supernova:45})[g.power] || 0;
+      }
+      for (const cell of result.hit) if (board[cell].colour === wanted) rank += 2;
+      if(priority) rank+=priority(result);
+      if (!best || rank > best.rank) best = {a, b, rank};
+    });
     return best;
   }
 
@@ -303,7 +316,8 @@ const Jewels = (() => {
   function enchant(state,power,i) {
     const spell=spells.find(s=>s.power===power);
     if(!spell || !Number.isInteger(i) || !state.board[i] || state.board[i].power ||
-       state.level<spell.level || !(state.starlight>=spell.cost)) return null;
+       state.level<spell.level || !(state.starlight>=spell.cost) ||
+       (state.level>lastShuffle && boardStatus(state).over)) return null;
     const link=[i];
     if(power==='wildfire') {
       for(const [j,g] of state.board.entries()) {
@@ -358,6 +372,30 @@ const Jewels = (() => {
       board.push(gem(allowed[Math.floor(random() * allowed.length)]));
     }
     return bestMove(board) ? board : shuffle(board, random);
+  }
+
+  // Deal the colours first, then build a possible chain around a natural
+  // match. Nothing fires by itself, and the player can choose another move.
+  function opening(random=Math.random) {
+    const pick=list=>list[Math.floor(random()*list.length)];
+    let board,choices;
+    for(let attempt=0;attempt<8;attempt++) {
+      board=fresh(1,random);
+      choices=[];
+      visitMoves(board,(a,b,result)=>{
+        const fixed=[...result.roots].filter(i=>i!==a && i!==b);
+        choices.push({a,b,fixed});
+      });
+      if(choices.length>=5) break;
+    }
+    const {a,b,fixed}=pick(choices);
+    const star=pick(fixed);
+    const free=board.map((_,i)=>i).filter(i=>i!==star && i!==a && i!==b);
+    const partner=pick(free.filter(i=>row(i)===row(star) || col(i)===col(star)));
+    const third=pick(free.filter(i=>i!==partner));
+    board[star].power='star';
+    [board[partner].power,board[third].power]=random()<.5?['flame','nova']:['nova','flame'];
+    return board;
   }
 
   function shuffle(board, random = Math.random) {
@@ -494,8 +532,8 @@ const Jewels = (() => {
     if(fired || born.includes('star') || count>=8) return 1;
     return chain>=2 || born.length || count>=5 ? 0 : -1;
   }
-  return { size, count, row, col, adjacent, swap, colours, goal, quest,
+  return { size, count, row, col, adjacent, swap, colours, goal, quest, lastShuffle,boardStatus,
     task,complete,startJourney,spells,prize,hint,enchant,suggest,
-    runs, bestMove, fresh, shuffle, wave, settle, award, gift, powers, praise, tintCubes, combination };
+    runs, bestMove, fresh, opening, shuffle, wave, settle, award, gift, powers, praise, tintCubes, combination };
 })();
 if (typeof module !== 'undefined') module.exports = Jewels;

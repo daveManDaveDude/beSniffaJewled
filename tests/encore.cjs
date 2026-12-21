@@ -51,10 +51,8 @@ async function test() {
     };
     const tap=selector=>p.locator(selector).tap();
     const read=name=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key+name);
-    const layout='41445510 11524454 34530523 54003004 21053553 03214120 00301053 42325214';
-    const board=[...layout.replaceAll(' ','')].map(n=>({colour:+n,power:''}));
+    const board=require('./cascade-board.cjs')();
     board[0]={colour:8,power:'prism'};
-    board[26].power='star'; board[42].power='flame'; board[51].power='nova';
     const state={board,level:3,progress:J.goal(3)-10,score:5380,collected:0,bestChain:3,hearts:2,gifts:1};
     await p.goto(file);
     await p.evaluate(([key,state])=>{

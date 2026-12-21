@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
+const J=require('../src/game.js');
 const apk='android/build/beSinffaJewled-TV.apk';
 const html=process.argv.includes('--preview')?fs.readFileSync('android/build/assets/index.html'):
   execFileSync('tar',['-xOf',apk,'assets/index.html'],{maxBuffer:64*1024*1024});
@@ -58,11 +59,18 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
   const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('beSinffaJewled.v1.board')));
   const restored=()=>p.evaluate(()=>JSON.parse(tvStorage.getItem('beSinffaJewled.v1.board')));
   const live=()=>p.innerText('#live');
+  const hintLocation=game=>{
+    const {a}=J.hint(game);
+    return new RegExp('row '+(J.row(a)+1)+', column '+(J.col(a)+1));
+  };
   const snap=async name=>{
     if(process.argv.includes('--screens')) await p.screenshot({path:'android/build/'+name+width+(noGL?'-fallback':'')+'.png'});
   };
   try {
     await go();
+    const dealt=await read();
+    assert.ok(J.hint(dealt));
+    assert.deepEqual(dealt.board.map(g=>g.power).filter(Boolean).sort(),['flame','nova','star']);
     assert.equal(await p.title(),"Rotunda's Rush");
     assert.equal(await p.getAttribute('#title img','alt'),"Rotunda's Rush");
     assert.match(await live(),/row 1, column 1/);
@@ -141,14 +149,14 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
       await snap('flight');
       await keys('ok');
       await p.waitForSelector('#guide:visible');
-      assert.equal(await read(),null);
+      assert.deepEqual(await read(),dealt);
     }
     await keys('back');
     assert.equal(await focus(),'grid');
     await keys('left','down','down','down','ok','down');
     assert.equal(await p.isVisible('#vibrationOption'),false);
     assert.equal(await p.isVisible('#fullscreen'),false);
-    assert.match(await p.innerText('.summary'),/Version 10\.0\.1/);
+    assert.match(await p.innerText('.summary'),/Version 10\.1\.0/);
     if(!noGL) {
       assert.equal(await focus(),'renderer');
       await keys('right');
@@ -171,14 +179,17 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
     assert.ok(await p.isVisible('#confirm'));
     assert.equal(await focus(),'return');
     await keys('back');
-    assert.equal(await read(),null);
+    assert.deepEqual(await read(),dealt);
     await keys('left','up','up','ok');
     assert.ok(await p.isVisible('#note'));
     assert.equal(await p.textContent('#presentation'),"beSniffaJewled presents Rotunda's Rush");
     await snap('credit');
     await keys('back','left','ok');
-    assert.match(await live(),/row 3, column 5/);
-    await keys('back','up','up','left','left','left','left');
+    assert.match(await live(),hintLocation(dealt));
+    // Replay the original two-wave stress case in an isolated save.
+    await p.evaluate(game=>tvStorage.setItem('beSinffaJewled.v1.board',JSON.stringify(game)),
+      {...dealt,board:require('./cascade-board.cjs')()});
+    await go();
     assert.match(await live(),/row 1, column 1/);
     await keys('right','right','right','right','down','down','ok');
     assert.match(await live(),/Selected pink heart, row 3, column 5/);
@@ -254,6 +265,8 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
     assert.match(await live(),/row 1, column 1/);
     assert.equal(fresh.level,1);
     assert.equal(fresh.score+fresh.starlight+fresh.hearts+fresh.progress,0);
+    assert.notDeepEqual(fresh.board.map(g=>g.colour),dealt.board.map(g=>g.colour));
+    assert.equal(J.runs(fresh.board).length,0);
     if(native) await p.evaluate(()=>localStorage.clear());
     await go();
     assert.deepEqual(await restored(),fresh);
@@ -270,7 +283,7 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
     assert.ok(await p.isVisible('#note'));
     await keys('back','up','up','up','ok');
     assert.equal(await focus(),'grid');
-    assert.match(await live(),/row 3, column 5/);
+    assert.match(await live(),hintLocation(fresh));
     await keys('back');
     assert.equal(await p.isVisible('#dialog'),false);
     assert.deepEqual(await restored(),fresh);

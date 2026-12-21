@@ -32,10 +32,10 @@ const game=pathToFileURL('beSinffaJewled.html').href;
       if(shots) await p.screenshot({path:'work/playthrough/'+tag+'.png'});
     };
     const start=Date.now();
-    let total=0,level=1,turns=0,casts=0,spent=0,after=0,points=0,gameState=null;
+    let total=0,level=1,turns=0,casts=0,spent=0,after=0,points=0,gameState=await read();
     while(level<goal){
       if(++turns>90) throw Error('Unusually long level '+level);
-      if(!gameState || turns===1) await shot('level'+level);
+      if(turns===1) await shot('level'+level);
       if(gameState?.starlight && !casts && turns>=2) {
         const spell=J.spells.slice().reverse().find(s=>s.level<=level && s.cost<=gameState.starlight);
         const i=spell && J.suggest(gameState,spell.power);
@@ -52,7 +52,7 @@ const game=pathToFileURL('beSinffaJewled.html').href;
         }
       }
       if(gameState?.progress>=J.goal(level)) after++;
-      const {a,b}=gameState?(total%4?J.hint(gameState):J.bestMove(gameState.board)):{a:20,b:28};
+      const {a,b}=total%4?J.hint(gameState):J.bestMove(gameState.board);
       if(!(total%5)) await p.tap('#hint');
       await tap(a);await tap(b);
       await settle();
@@ -61,6 +61,13 @@ const game=pathToFileURL('beSinffaJewled.html').href;
       assert.ok(gameState.score>points);
       points=gameState.score;
       assert.equal(J.runs(gameState.board).length,0);
+      if(J.boardStatus(gameState).over) {
+        assert.ok(level>J.lastShuffle);
+        assert.equal(await p.innerText('#finalScore'),points.toLocaleString('en-GB'));
+        await shot('finish');
+        console.log('Game over at level',gameState.level,'after',total,'legal turns with',points,'points.');
+        return;
+      }
       assert.ok(J.bestMove(gameState.board));
       if(level!==gameState.level) {
         assert.equal(gameState.level,level+1);

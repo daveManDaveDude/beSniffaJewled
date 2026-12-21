@@ -87,7 +87,8 @@ function installTV(music,control,menu,panel,state) {
   let menuOrigin=null;
   const boardTip=()=>{
     const s=state();
-    tips.textContent=s.armed?'OK casts   ·   Back cancels':s.selected>=0?'OK swaps   ·   Back cancels':
+    tips.textContent=s.over?'OK results   ·   Back for menu':
+      s.armed?'OK casts   ·   Back cancels':s.selected>=0?'OK swaps   ·   Back cancels':
       s.hint?'Back clears hint':'OK selects   ·   Back for menu';
   };
   function board() {
@@ -98,6 +99,7 @@ function installTV(music,control,menu,panel,state) {
   const focus=item=>item.focus({preventScroll:true});
   function openMenu(start) {
     panel('tvMenu','Game menu');
+    for(const action of ['hint','magic']) quick.querySelector('[data-action="'+action+'"]').hidden=state().over;
     $('tvBalance').textContent=$('balance').textContent+' starlight';
     $('tvSound').textContent=$('sound').getAttribute('aria-label');
     $('tvSound').parentElement.classList.toggle('muted',$('sound').classList.contains('muted'));
@@ -132,7 +134,7 @@ function installTV(music,control,menu,panel,state) {
   }
   function enterPanel() {
     // A second OK can never approve a reset. Start over is one Up away.
-    focus($('confirm').hidden?$('close'):$('return'));
+    focus(!$('results').hidden?$('finalScores'):$('confirm').hidden?$('close'):$('return'));
     dialog.scrollTop=0;
   }
   function panelKey(key) {
@@ -186,7 +188,8 @@ function installTV(music,control,menu,panel,state) {
           else showTool(id);
         } else {
           let next=links[id][key];
-          if(next==='quest' && $('quest').hidden) next=links.quest[key];
+          if(next==='quest' && ($('quest').hidden || $('quest').disabled)) next=links.quest[key];
+          if(next==='magic' && $('magic').disabled) next=key==='up'?'hint':null;
           if(next) showTool(next);
           else if(key==='right') board();
         }

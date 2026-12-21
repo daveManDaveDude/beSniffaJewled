@@ -83,7 +83,7 @@ function createJourney({game,art,panel,arm,busy}) {
     $('magic').setAttribute('aria-label',armed?'Cancel '+Motion.title(armed):'Power-ups · '+balance+' starlight');
     $('magic').title=armed?'Cancel (Esc)':'Power-ups · '+balance+' starlight (P)';
     $('level').textContent=armed?Motion.title(armed):'Level '+game.level;
-    $('level').classList.toggle('placing',!!armed);
+    $('level').parentElement.classList.toggle('placing',!!armed);
     squares(q);
     bar.hidden=!q && !armed;
     if(bar.hidden) return;
@@ -155,7 +155,9 @@ function createJourney({game,art,panel,arm,busy}) {
       button.setAttribute('aria-label',Motion.title(spell.power)+'. '+detail[spell.power]+
         (locked?' Unlocks at level '+spell.level:' Costs '+spell.cost+' starlight.'));
     }
-    $('spellHelp').textContent=game.starlight?
+    $('spellHelp').textContent=game.level>J.lastShuffle?
+      'Run out of swaps and the game ends. Keep a pair in reserve by placing a Star beside another special.':
+      game.starlight?
       'Choose a plain gem. Blue suggests a spot. Match it or pair it with a special.':
       'Finish this level to earn starlight. Save it up or spend it to turn a plain gem into a special.';
     panel('powers','Power-ups');
@@ -166,7 +168,9 @@ function createJourney({game,art,panel,arm,busy}) {
     const unlocked=J.spells.find(s=>s.level===game.level);
     const prize='+'+J.prize(game.level)+' starlight';
     const q=J.task(game);
-    const title=unlocked?Motion.title(unlocked.power)+' unlocked':q?.kind==='seal'?
+    const title=game.level===J.lastShuffle?'Last level with free shuffles':
+      game.level===J.lastShuffle+1?'No more shuffles. Keep a pair in reserve.':
+      unlocked?Motion.title(unlocked.power)+' unlocked':q?.kind==='seal'?
       (q.double.length?'Double seals take two hits':'Hit the gold squares'):
       q?.kind==='fire'?'Fire '+q.amount+' specials':q?.kind==='pair'?'Swap '+q.amount+' special pairs':
       q?.kind==='duet'?'Collect both colours':q?'Collect '+q.amount+' '+labels[q.colour]:'';

@@ -92,11 +92,15 @@ Save-EmulatorScreen cancelled
 adb.exe -s $serial shell input keyevent 4 20 23 19 23
 Start-Sleep -Seconds 1
 Save-EmulatorScreen fresh
-# Right x4, Down x2, OK, Down, OK.
-adb.exe -s $serial shell input keyevent 22 22 22 22 20 20 23 20
+# Hint starts on the upper or left member of a random legal pair.
+# Try right, then request a hint again and try down. If the first move
+# failed the same hint returns, so at least one attempt must score.
+adb.exe -s $serial shell input keyevent 21 23 23 22
 Start-Sleep -Seconds 2
 Save-EmulatorScreen select
 adb.exe -s $serial shell input keyevent 23
+Start-Sleep -Seconds 18
+adb.exe -s $serial shell input keyevent 82 20 20 20 20 23 23 20 23
 Start-Sleep -Seconds 18
 Save-EmulatorScreen played
 Test-GameLog

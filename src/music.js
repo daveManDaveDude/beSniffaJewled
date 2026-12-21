@@ -333,6 +333,10 @@ function createMusic(prefs,lastPosition,storePosition,history,rememberLines=()=>
         sample('sweep',.4);
         notes([16,12,9,7],.26,.09);
         break;
+      case 'finish':
+        sample('halo',.25,.76);
+        notes([19,16,14,12,7,12],.23,.175,0);
+        break;
     }
   }
 

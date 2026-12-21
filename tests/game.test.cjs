@@ -7,6 +7,41 @@ const save = board=>({board,score:0,collected:0,progress:0,bestChain:0,level:1})
 let seed=2427;
 function random() { seed=seed*16807%2147483647; return seed/2147483647; }
 
+test('random openings have choices, no free matches and a possible special chain',()=>{
+  let start=1010;
+  const rng=()=>((start=start*16807%2147483647)/2147483647);
+  const layouts=new Set(),squares=new Set(),hints=new Set();
+  for(let i=0;i<250;i++) {
+    const board=J.opening(rng);
+    assert.equal(board.length,64);
+    assert.ok(board.every(g=>g.colour>=0 && g.colour<J.colours(1)));
+    assert.equal(J.runs(board).length,0);
+    assert.deepEqual(board.map(g=>g.power).filter(Boolean).sort(),['flame','nova','star']);
+    const state={board,level:1};
+    assert.ok(J.boardStatus(state).moves>=5);
+    layouts.add(board.map(g=>g.colour).join(''));
+    squares.add(board.findIndex(g=>g.power==='star'));
+    const move=J.hint(state);
+    hints.add(move.a+'-'+move.b);
+    let chain=false;
+    for(let a=0;a<64 && !chain;a++) for(const b of [a+1,a+8]) {
+      if(!J.adjacent(a,b)) continue;
+      J.swap(board,a,b);
+      const wave=J.wave(board,a,b);
+      J.swap(board,a,b);
+      if(!wave?.combo && wave?.effects.length>=2) chain=true;
+    }
+    assert.ok(chain);
+  }
+  assert.equal(layouts.size,250);
+  assert.ok(squares.size>50 && hints.size>70);
+  for(const value of [0,.5,.999]) {
+    const board=J.opening(()=>value);
+    assert.ok(J.bestMove(board));
+    assert.equal(J.runs(board).length,0);
+  }
+});
+
 test('only orthogonal neighbours and legal swaps count',()=>{
   assert.ok(J.adjacent(0,8) && J.adjacent(0,1));
   for (const i of [0,2,7,9,16,-1,64]) assert.ok(!J.adjacent(0,i));

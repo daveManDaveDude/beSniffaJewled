@@ -18,6 +18,7 @@
   #hearts {gap:.5vh; height:2vh; margin:.3vh 0 .65vh}
   #hearts svg {width:2.1vh; height:2.1vh}
   .level {font-size:2.95vh}
+  .level.counting:not(.placing) {font-size:2.45vh}
   #track {height:1.9vh; border-radius:2vh; margin-top:1.2vh}
   #track::before {border-radius:2vh}
   #quest {gap:.5vh; font-size:1.9vh; padding:.15vh 1.6vh; border-radius:2vh}

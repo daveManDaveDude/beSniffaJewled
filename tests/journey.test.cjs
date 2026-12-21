@@ -7,6 +7,70 @@ function state(level) {
   return J.startJourney({level,board,score:0,progress:0,collected:0,bestChain:1,hearts:0,gifts:0,starlight:0});
 }
 const wave=(hit,effects=[],combo='')=>({hit:new Set(hit),effects,combo,born:new Map()});
+test('only a settled board from a level 17+ turn can end the game',()=>{
+  const board=Array.from({length:64},(_,i)=>({colour:(J.row(i)+J.col(i))%8,power:''}));
+  board[7].power='star';board[8].power='flame';
+  for(let level=1;level<=16;level++) {
+    assert.deepEqual(J.boardStatus({level,board}),{moves:0,over:false,shuffle:true});
+  }
+  const game={...state(17),board,starlight:6};
+  assert.ok(J.boardStatus(game,16).shuffle,'first arrival is protected');
+  for(const level of [17,18,99,999]) {
+    assert.deepEqual(J.boardStatus({level,board}),{moves:0,over:true,shuffle:false});
+  }
+  assert.equal(J.hint(game),null);
+  assert.equal(J.enchant(game,'star',6),null,'a finished game stays finished');
+  assert.equal(game.starlight,6);
+  game.hearts=7;
+  assert.ok(J.gift(game,()=>0));
+  assert.ok(J.boardStatus(game).moves>0,'gift counted even if the colours alone have no match');
+});
+test('legal swaps include same-colour pairs exactly once and agree with the swap rules',()=>{
+  const game=state(25);
+  const dead=Array.from({length:64},(_,i)=>({colour:(J.row(i)+J.col(i))%8,power:''}));
+  game.board=dead;dead[7].power='prism';dead[6].power='star';
+  assert.equal(J.boardStatus(game).moves,1);
+  assert.equal(J.hint(game).a,6);
+  dead[7].colour=dead[6].colour=2;
+  assert.equal(J.boardStatus(game).moves,1);
+  assert.equal(J.hint(game).a,6);
+  let seed=713;
+  for(let n=0;n<60;n++) {
+    const board=game.board=J.fresh(25,()=>((seed=seed*16807%2147483647)/2147483647));
+    board[1].power='star';board[9].power='supernova';
+    if(n===0) for(const g of board) g.power='flame';
+    const snapshot=JSON.stringify(board);
+    let count=0;
+    for(let a=0;a<64;a++) for(let b=a+1;b<64;b++) if(J.adjacent(a,b)) {
+      J.swap(board,a,b);
+      if(board[a].power && board[b].power || J.runs(board).length) count++;
+      J.swap(board,a,b);
+    }
+    if(!n) assert.equal(count,112);
+    assert.equal(J.boardStatus(game).moves,count);
+    assert.equal(JSON.stringify(board),snapshot);
+  }
+});
+test('saving starlight to create a second option can keep a one-swap board alive',()=>{
+  const game=state(17);
+  game.board=[...'7024146000456770515654312402412656156535060630211512316442421067'].map(c=>({colour:+c,power:''}));
+  assert.equal(J.boardStatus(game).moves,1);
+  game.starlight=2;
+  J.enchant(game,'star',62);J.enchant(game,'star',63);
+  assert.equal(J.boardStatus(game).moves,2);
+  let seed=2083563088;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  J.swap(game.board,11,19);
+  let result=J.wave(game.board,11,19),chain=0;
+  while(result) {
+    J.award(game,result,++chain);
+    game.board=J.settle(game.board,result,17,random,chain).board;
+    result=J.wave(game.board);
+  }
+  assert.equal(game.score,300);
+  assert.deepEqual(J.boardStatus(game),{moves:1,shuffle:false,over:false});
+  assert.equal(J.hint(game).a,62);
+});
 test('every milestone funds its spell and tougher duets and pairs earn the bonus',()=>{
   for(const spell of J.spells) assert.equal(J.prize(spell.level),spell.cost);
   for(let level=9;level<=130;level++){

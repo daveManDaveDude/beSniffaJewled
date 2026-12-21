@@ -1,4 +1,21 @@
-# Rotunda’s Rush 10.0.0 playtest notes
+# Rotunda’s Rush playtest notes
+
+## 10.1.0 · Running out of moves
+
+Through level 16 a stuck board gets a free shuffle. Those two circuits let players try all four spells. The first move of level 17 is always playable. From then on, a turn ends the run if no swap remains after the last cascade and any earned heart pair. The counter shows the legal swaps on the settled board. It counts each pair of squares once.
+
+`node tools/pace.cjs 96 60` played 384 simulated games with the same 96 random starting boards for each strategy. Each game ran until it ended or cleared level 60. The earliest loss in every group was level 17.
+
+| Strategy | Median level reached | Cleared level 60 |
+| --- | ---: | ---: |
+| Casual play, favouring special pairs | 24 | 1 of 96 |
+| Follow hints, save all starlight | 25 | 2 of 96 |
+| Follow hints, regularly spend on strong powers | 28 | 4 of 96 |
+| Follow hints, save Stars for the last available swap | 33 | 17 of 96 |
+
+The last strategy keeps starlight until only one swap is available and no pair is ready. It puts a Star beside an existing special or places two Stars together. With six hearts, it waits for the next move to earn a pair. New gems still fall at random, so none of these approaches guarantees a particular level.
+
+The touch and TV tests in `tests/ending.cjs` play the same final swap with a seeded refill. It scores 300 points in three waves. With five hearts, the bonus for matching pink completes a pair and play continues. With an empty meter, the saved result survives reopening. Tests post only to an isolated local score table.
 
 ## What makes a relaxed game challenging?
 
@@ -12,9 +29,9 @@ In Rotunda’s Rush, the decision is where to put the next special and when to s
 - Early trials left many goals complete halfway through a level. Raising the two-colour cap to 45 sometimes left a long wait for one colour. The release caps each at 42. A full points bar also makes adjacent hits count on seals, and Hint favours the unfinished part of a goal.
 - Spending the wand on the first available power should still leave a chance to try the next one. Each unlock pays its full price. Duets and direct pair challenges give extra starlight. Every eighth level gives the player a shorter points target and a break from extra goals.
 
-## Release measurements
+## 10.0.0 · Original progression measurements
 
-The table shows mean legal moves to complete a level. Run `node tools/pace.cjs 100 80` for 100 journeys per style. The simulation uses the game’s real matching, cascades, special pairs, hearts, refills, objectives, rewards and shuffles. This run completed 24,000 levels in 459,994 legal moves.
+The table shows mean legal moves to complete a level before the ending was added. The 10.0.0 run of `node tools/pace.cjs 100 80` simulated 100 journeys per style and completed 24,000 levels in 459,994 legal moves.
 
 | Levels | Casual | Hint | Hint and wand |
 | --- | ---: | ---: | ---: |

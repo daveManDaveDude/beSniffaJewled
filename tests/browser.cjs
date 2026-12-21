@@ -45,6 +45,14 @@ async function check(browser,phone) {
   const click=async selector=>phone?page.locator(selector).tap():page.locator(selector).click();
   await page.waitForTimeout(350);
   await screenshot('start');
+  const deal=await board();
+  assert.ok(J.hint(deal));
+  await page.reload();
+  assert.deepEqual(await board(),deal,'the first deal survives a reload before any swap');
+  // Use a known five-heart swap to exercise the Hypercube regression.
+  await page.evaluate(s=>localStorage.setItem('beSinffaJewled.v1.board',JSON.stringify(s)),
+    {...deal,board:require('./cascade-board.cjs')()});
+  await page.reload();
   await click('#title');
   assert.match(await page.innerText('#note'),/Pipsniff/);
   await screenshot('note');
@@ -150,8 +158,8 @@ async function check(browser,phone) {
   const reset=await board();
   assert.equal(reset.level,1); assert.equal(reset.score,0);
   assert.ok(J.bestMove(reset.board));
-  const {a,b}=J.bestMove(reset.board);
-  assert.deepEqual([a,b],[20,28]);
+  assert.notDeepEqual(reset.board.map(g=>g.colour),deal.board.map(g=>g.colour));
+  assert.deepEqual(reset.board.map(g=>g.power).filter(Boolean).sort(),['flame','nova','star']);
   assert.equal(J.runs(reset.board).length,0);
   console.log(phone?'Phone':'Desktop',{first:first.score,second:second.score,prism});
   await context.close();

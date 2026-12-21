@@ -89,7 +89,7 @@
           <h2><button id="scores" title="High scores (S)" aria-label="High scores"><svg aria-hidden="true"><use href="#trophy"/></svg>Score</button></h2>
           <output id="score">0</output>
           <div class="divider" id="hearts" role="meter" aria-label="Hearts for a special pair" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"></div>
-          <div class="level" id="level">Level 1</div>
+          <div class="level"><span id="level">Level 1</span><span id="swaps" hidden></span></div>
           <div id="track" role="progressbar" aria-label="Level progress"><div id="fill"></div></div>
           <button id="quest" hidden><canvas id="token" width="72" height="72"></canvas><span></span><canvas id="token2" width="72" height="72" hidden></canvas><span hidden></span></button>
         </div>
@@ -97,7 +97,7 @@
       </section>
       <nav aria-label="Game controls">
         <button id="hint" class="jewelled major" title="Show a move (H)">
-          <svg aria-hidden="true"><use href="#bulb"/></svg>Hint
+          <svg aria-hidden="true"><use href="#bulb"/></svg><span id="hintLabel">Hint</span>
         </button>
         <button id="magic" class="jewelled major" title="Power-ups (P)" aria-label="Power-ups">
           <svg aria-hidden="true"><use href="#wand"/></svg><span id="balance">0</span>
@@ -180,7 +180,7 @@
         <p>Only <b>two specials</b> can swap without a match. Any colours combine. Tap a jewel above to try it.</p>
         <div class="tours"><button class="textButton" id="pairs">Special pairs</button><button class="textButton" id="tour">Level tunnel</button></div>
         <p>Each good move lights a heart. Pink adds one. Seven hearts earn a pair. A plain match at ×3 earns a Comet.</p>
-        <p>Fill the bar and finish the goal. The wand shows your powers, the trophy opens high scores.</p>
+        <p>Fill the bar and finish the goal. From <b>level 17</b>, no swaps means game over. Keep a special pair in reserve.</p>
         <p class="keys keyboard">Use arrows and Space to play, H for a hint and M for sound.</p>
         <p class="keys" id="padKeys" hidden>Move with the D-pad or left stick. A selects, B cancels, X hints and Y toggles audio. Flick the right stick to swap.</p>
       </section>
@@ -230,6 +230,15 @@
           <output id="typedName" aria-label="Your name"></output>
           <div id="letters"></div>
         </div>
+      </section>
+      <section id="results" hidden>
+        <div class="final">
+          <div class="reason">No moves left</div>
+          <strong id="finalScore"></strong>
+          <div id="finalStats"></div>
+        </div>
+        <button id="finalScores" class="jewelled major"><svg aria-hidden="true"><use href="#trophy"/></svg>High scores</button>
+        <button id="finalNew" class="jewelled major">New game</button>
       </section>
       <section id="confirm" hidden>
         <p>Start again at level 1? This will replace your saved board and score.</p>

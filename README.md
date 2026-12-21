@@ -18,9 +18,9 @@ The [Windows development guide](android/BUILD.md) covers setup, release signing,
 
 ## Where to start
 
-[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.0.1**.
+[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.1.0**.
 
-On a fresh board, tap **Hint** and slide the highlighted pink heart down one square. Five hearts make a Hypercube. A Star fires down into a Flame, which reaches a Nova. This first blast catches 31 jewels. What falls next changes with every game.
+Every new game deals a random board with a Star, a Flame and a Nova. There is always a way to set off a chain. Tap **Hint** to find a swap, or choose your own. The game saves the layout before the first move.
 
 Already playing? Open **?** and tap a special to watch it form and fire. Under **Special pairs**, choose a **First special** to try it with each of the six possible partners. **Level tunnel** takes you on a short flight through the stars. All these previews leave your game and score untouched.
 
@@ -82,7 +82,13 @@ In Crossfire and Starfall, a Supernova expands to five rows and five columns. A 
 
 ## The journey
 
-Fill the points bar and finish the goal beside it. The board adds a seventh colour at level 3 and an eighth at level 8. **Hint** favours moves that help with the current goal. A board with no legal move shuffles automatically.
+Fill the points bar and finish the goal beside it. The board adds a seventh colour at level 3 and an eighth at level 8. **Hint** favours moves that help with the current goal.
+
+Levels 1–16 shuffle a stuck board for free. From **level 17**, the number beside the level shows how many different swaps work right now. It can go up or down. Each move gets its full cascades, points and seven-heart reward. If the settled board has no legal swap, the game ends.
+
+Keep two specials together while you play elsewhere. Even if their colours differ, they give you a move. You can also spend one starlight to put a Star beside a special, or two to place two Stars together. Do this while you still have a move.
+
+**Game over** shows the final score, level and best cascade. Choose **High scores** to post, **New game** to start again or **View board** to inspect the last layout. Choose **Results** to return. Closing and reopening the game keeps the result until you confirm a new game.
 
 From level 5 the goals rotate. Tap the goal or the wand for details.
 
@@ -93,7 +99,7 @@ From level 5 the goals rotate. Tap the goal or the wand for details.
 
 Every eighth level has a shorter points target and no extra goal. Targets rise gradually and level off. Each move can advance one level. A spectacular cascade keeps its full score and carries up to a quarter of the next level’s points target forward.
 
-The [playtest notes](PLAYTEST.md) show the changes in difficulty, comparisons with other match-three games and results for three playing styles.
+The [playtest notes](PLAYTEST.md) compare difficulty and outcomes for different playing styles.
 
 The game visits **Moonlit lake**, **Firefly hollow**, **Rose garden**, **Coral bay**, **Northern lights** and **Star palace** in turn. The landscape changes every three levels. Pick a favourite in Settings to stay there. Tap, press Space, Enter or Escape, or use A or B to skip the flight between levels.
 
@@ -122,7 +128,7 @@ You can keep playing offline. Reconnect and choose **Post score** or **Update** 
 
 The browser saves completed turns locally when storage is available. Reopen the same file or site in the same browser profile. File and site saves are separate. Moving a file, using private browsing or clearing storage can make a save unavailable. **Settings → New game** asks before replacing a saved game.
 
-Returning players keep their score, board, settings, hearts and active colour target. The new points curve applies immediately. Returning players above level 1 get some starlight to try the wand. An older rainbow Hypercube gets a colour without creating a free match. If the saved board has no legal move under the current rules, the game shuffles it and keeps the earned specials. A save from before the hearts were introduced starts with six hearts. Each completed turn is saved before any level flight.
+Returning players keep their score, board, settings, hearts and active colour target. Players upgrading from before starlight get an allowance above level 1. An older rainbow Hypercube gets a colour without creating a free match. A save from before the hearts were introduced starts with six hearts. Each completed turn is saved before any level flight or results screen.
 
 Running `node build.cjs --site` generates the static site in `site-publish/dist/` and packages it as `besniffajewled-site.tar`. Publishing is a separate step.
 
@@ -144,6 +150,7 @@ node tests/banter.cjs
 node tests/package.cjs
 node tests/upgrade.cjs
 node tests/journey.cjs
+node tests/ending.cjs
 node tools/pace.cjs 100 80
 node tools/playthrough.cjs 17
 ```

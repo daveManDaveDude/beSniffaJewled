@@ -327,6 +327,17 @@ input[type=checkbox] {width:22px; height:22px}
   font-variant-numeric:lining-nums; box-shadow:0 2px 4px #14052a77}
 #quest.done {color:#c2ffcf; border-color:#93e69b; background:#0e3441}
 .level.placing {font-size:7.7cqw; white-space:nowrap}
+.level.counting:not(.placing) {white-space:nowrap; font-size:7.7cqw; letter-spacing:0}
+#swaps {color:#affaf2; font-variant-numeric:lining-nums}
+#swaps::before {content:" · "; color:#debc88}
+#swaps.low {color:#ffbb80; font-weight:bold; text-shadow:0 0 .36em #cd3a52}
+.placing #swaps,.ended #hint svg {display:none}
+.ended #hintLabel {font-size:.85em}
+.ended #grid {cursor:pointer}
+.ended #magic:disabled {opacity:.55}
+@media (min-aspect-ratio:651/1000) and (max-aspect-ratio:11/10) {
+  .level.counting:not(.placing) {font-size:5cqw}
+}
 .placing ~ #quest {cursor:default; background:#122b52; border-color:#98f6ff}
 #quest.duet {gap:.85cqw; padding-inline:3cqw}
 #quest.duet #token2 {margin-left:2cqw}
@@ -378,6 +389,24 @@ input[type=checkbox] {width:22px; height:22px}
 #magic:disabled,#scores:disabled,#quest:disabled {opacity:1}
 #toast.show {font-size:4.55em; width:96%; padding:.58em 1.2em; text-wrap:balance}
 .mission {padding:12px; border:1px solid #b4814370; background:#130e30a6; border-radius:16px; line-height:1.26}
+#results .final {padding:.85em .35em 1em; border-block:1px solid #ffde9770;
+  background:radial-gradient(ellipse,#994c9266,transparent 69%),linear-gradient(90deg,transparent,#110c32,transparent);
+  font-variant-numeric:lining-nums}
+#results .reason {font-size:.9em; letter-spacing:.16em; text-transform:uppercase; color:#ffe3a0}
+#finalScore {display:block; color:#fff1c2; line-height:1.32; font-size:clamp(30px,10vw,48px);
+  text-shadow:0 3px 3px #1b073a,0 0 .5em #ffbd6855}
+#finalStats {color:#eee2ff}
+#results .major {width:11em; max-width:100%; margin-top:16px}
+#results #finalNew {background:linear-gradient(#216780,#123856 56%,#22637a) padding-box,var(--gold) border-box}
+[data-view="results"] #return {margin-top:15px; font-size:16px; color:#f4d9ff; border-width:1px; box-shadow:none;
+  background:linear-gradient(#241942,#241942) padding-box,linear-gradient(#ab87cc,#8767be) border-box}
+@media (max-height:510px) {
+  [data-view="results"] .inside {padding:12px 18px}
+  [data-view="results"] .divider {display:none}
+  #results .final {padding:.28em 0}
+  #finalScore {font-size:30px}
+  #results .major,[data-view="results"] #return {margin-top:9px; height:2.1em; font-size:16px}
+}
 .mission b {color:#ffdf95; display:block; margin-bottom:4px}
 .wallet,.runScore {display:flex; align-items:center; justify-content:center; gap:.5em; color:#ffdf93; margin:.62em auto}
 .wallet svg,.runScore svg {width:1.55em; height:1.55em}
@@ -560,7 +589,7 @@ dialog:has(:is(#powers,#hall):not([hidden])) {width:min(95vw,475px)}
           <h2><button id="scores" title="High scores (S)" aria-label="High scores"><svg aria-hidden="true"><use href="#trophy"/></svg>Score</button></h2>
           <output id="score">0</output>
           <div class="divider" id="hearts" role="meter" aria-label="Hearts for a special pair" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"></div>
-          <div class="level" id="level">Level 1</div>
+          <div class="level"><span id="level">Level 1</span><span id="swaps" hidden></span></div>
           <div id="track" role="progressbar" aria-label="Level progress"><div id="fill"></div></div>
           <button id="quest" hidden><canvas id="token" width="72" height="72"></canvas><span></span><canvas id="token2" width="72" height="72" hidden></canvas><span hidden></span></button>
         </div>
@@ -568,7 +597,7 @@ dialog:has(:is(#powers,#hall):not([hidden])) {width:min(95vw,475px)}
       </section>
       <nav aria-label="Game controls">
         <button id="hint" class="jewelled major" title="Show a move (H)">
-          <svg aria-hidden="true"><use href="#bulb"/></svg>Hint
+          <svg aria-hidden="true"><use href="#bulb"/></svg><span id="hintLabel">Hint</span>
         </button>
         <button id="magic" class="jewelled major" title="Power-ups (P)" aria-label="Power-ups">
           <svg aria-hidden="true"><use href="#wand"/></svg><span id="balance">0</span>
@@ -651,7 +680,7 @@ dialog:has(:is(#powers,#hall):not([hidden])) {width:min(95vw,475px)}
         <p>Only <b>two specials</b> can swap without a match. Any colours combine. Tap a jewel above to try it.</p>
         <div class="tours"><button class="textButton" id="pairs">Special pairs</button><button class="textButton" id="tour">Level tunnel</button></div>
         <p>Each good move lights a heart. Pink adds one. Seven hearts earn a pair. A plain match at ×3 earns a Comet.</p>
-        <p>Fill the bar and finish the goal. The wand shows your powers, the trophy opens high scores.</p>
+        <p>Fill the bar and finish the goal. From <b>level 17</b>, no swaps means game over. Keep a special pair in reserve.</p>
         <p class="keys keyboard">Use arrows and Space to play, H for a hint and M for sound.</p>
         <p class="keys" id="padKeys" hidden>Move with the D-pad or left stick. A selects, B cancels, X hints and Y toggles audio. Flick the right stick to swap.</p>
       </section>
@@ -702,6 +731,15 @@ dialog:has(:is(#powers,#hall):not([hidden])) {width:min(95vw,475px)}
           <div id="letters"></div>
         </div>
       </section>
+      <section id="results" hidden>
+        <div class="final">
+          <div class="reason">No moves left</div>
+          <strong id="finalScore"></strong>
+          <div id="finalStats"></div>
+        </div>
+        <button id="finalScores" class="jewelled major"><svg aria-hidden="true"><use href="#trophy"/></svg>High scores</button>
+        <button id="finalNew" class="jewelled major">New game</button>
+      </section>
       <section id="confirm" hidden>
         <p>Start again at level 1? This will replace your saved board and score.</p>
         <p id="postedWarning" hidden>Posted scores stay public. To remove this one, open High scores before starting over.</p>
@@ -724,6 +762,9 @@ const Jewels = (() => {
   const gem = (colour, power = '') => ({ colour, power });
   const swap = (board, a, b) => { [board[a], board[b]] = [board[b], board[a]]; };
   const colours = level => level < 3 ? 6 : level < 8 ? 7 : 8;
+  // Two circuits to learn every spell. Only swaps played from here on
+  // can end the run, so the last move of level 16 always leads into play.
+  const lastShuffle = 16;
   // The point curve flattens out as the board gets trickier. A short,
   // points-only level gives each eight-level circuit a breather.
   function goal(level,originalLevel) {
@@ -978,26 +1019,36 @@ const Jewels = (() => {
     return { hit, born, effects, roots, direct, combo, origin:swapped ? b : -1 };
   }
 
-  function bestMove(board, wanted,priority) {
-    let best = null;
+  // Visit each adjacent pair once. A hint, the counter and the end of a
+  // run must agree, including when the only option is a special pair.
+  function visitMoves(board, visit) {
     for (let a = 0; a < count; a++) {
       for (const b of [a + 1, a + size]) {
         if (!adjacent(a, b)) continue;
         if (board[a].colour===board[b].colour && !(board[a].power && board[b].power)) continue;
         swap(board, a, b);
         const result = wave(board, a, b);
-        if (result) {
-          let rank = result.hit.size + 3 * result.born.size + (result.combo ? 10 : 0);
-          for (const g of result.born.values()) {
-            rank+=({flame:4,star:11,prism:17,supernova:45})[g.power] || 0;
-          }
-          for (const cell of result.hit) if (board[cell].colour === wanted) rank += 2;
-          if(priority) rank+=priority(result);
-          if (!best || rank > best.rank) best = {a, b, rank};
-        }
+        if (result) visit(a,b,result);
         swap(board, a, b);
       }
     }
+  }
+  function boardStatus(state,playedLevel=state.level) {
+    let moves=0;
+    visitMoves(state.board,()=>moves++);
+    return {moves,shuffle:!moves && playedLevel<=lastShuffle,over:!moves && playedLevel>lastShuffle};
+  }
+  function bestMove(board, wanted,priority) {
+    let best = null;
+    visitMoves(board,(a,b,result)=>{
+      let rank = result.hit.size + 3 * result.born.size + (result.combo ? 10 : 0);
+      for (const g of result.born.values()) {
+        rank+=({flame:4,star:11,prism:17,supernova:45})[g.power] || 0;
+      }
+      for (const cell of result.hit) if (board[cell].colour === wanted) rank += 2;
+      if(priority) rank+=priority(result);
+      if (!best || rank > best.rank) best = {a, b, rank};
+    });
     return best;
   }
 
@@ -1018,7 +1069,8 @@ const Jewels = (() => {
   function enchant(state,power,i) {
     const spell=spells.find(s=>s.power===power);
     if(!spell || !Number.isInteger(i) || !state.board[i] || state.board[i].power ||
-       state.level<spell.level || !(state.starlight>=spell.cost)) return null;
+       state.level<spell.level || !(state.starlight>=spell.cost) ||
+       (state.level>lastShuffle && boardStatus(state).over)) return null;
     const link=[i];
     if(power==='wildfire') {
       for(const [j,g] of state.board.entries()) {
@@ -1073,6 +1125,30 @@ const Jewels = (() => {
       board.push(gem(allowed[Math.floor(random() * allowed.length)]));
     }
     return bestMove(board) ? board : shuffle(board, random);
+  }
+
+  // Deal the colours first, then build a possible chain around a natural
+  // match. Nothing fires by itself, and the player can choose another move.
+  function opening(random=Math.random) {
+    const pick=list=>list[Math.floor(random()*list.length)];
+    let board,choices;
+    for(let attempt=0;attempt<8;attempt++) {
+      board=fresh(1,random);
+      choices=[];
+      visitMoves(board,(a,b,result)=>{
+        const fixed=[...result.roots].filter(i=>i!==a && i!==b);
+        choices.push({a,b,fixed});
+      });
+      if(choices.length>=5) break;
+    }
+    const {a,b,fixed}=pick(choices);
+    const star=pick(fixed);
+    const free=board.map((_,i)=>i).filter(i=>i!==star && i!==a && i!==b);
+    const partner=pick(free.filter(i=>row(i)===row(star) || col(i)===col(star)));
+    const third=pick(free.filter(i=>i!==partner));
+    board[star].power='star';
+    [board[partner].power,board[third].power]=random()<.5?['flame','nova']:['nova','flame'];
+    return board;
   }
 
   function shuffle(board, random = Math.random) {
@@ -1209,9 +1285,9 @@ const Jewels = (() => {
     if(fired || born.includes('star') || count>=8) return 1;
     return chain>=2 || born.length || count>=5 ? 0 : -1;
   }
-  return { size, count, row, col, adjacent, swap, colours, goal, quest,
+  return { size, count, row, col, adjacent, swap, colours, goal, quest, lastShuffle,boardStatus,
     task,complete,startJourney,spells,prize,hint,enchant,suggest,
-    runs, bestMove, fresh, shuffle, wave, settle, award, gift, powers, praise, tintCubes, combination };
+    runs, bestMove, fresh, opening, shuffle, wave, settle, award, gift, powers, praise, tintCubes, combination };
 })();
 if (typeof module !== 'undefined') module.exports = Jewels;
 </script>
@@ -2641,6 +2717,10 @@ function createMusic(prefs,lastPosition,storePosition,history,rememberLines=()=>
       case 'shuffle':
         sample('sweep',.4);
         notes([16,12,9,7],.26,.09);
+        break;
+      case 'finish':
+        sample('halo',.25,.76);
+        notes([19,16,14,12,7,12],.23,.175,0);
         break;
     }
   }
@@ -5000,7 +5080,7 @@ function createScores({game,tv,load,save,boardKey,panel,busy,music}) {
     } catch(error) {
       if(!body) {list=[];render();}
       status.textContent=/^(Lots of scores|Use 1|Play a move|The high scores)/.test(error.message)?error.message:
-        'Can’t reach high scores. Keep playing and try again online.';
+        'Can’t reach high scores. Please try again online.';
     } finally {
       pending=false;actions();
       if(tv && !$('hall').hidden && $('dialog').open && document.activeElement===document.body) $('close').focus();
@@ -5182,7 +5262,7 @@ function createJourney({game,art,panel,arm,busy}) {
     $('magic').setAttribute('aria-label',armed?'Cancel '+Motion.title(armed):'Power-ups · '+balance+' starlight');
     $('magic').title=armed?'Cancel (Esc)':'Power-ups · '+balance+' starlight (P)';
     $('level').textContent=armed?Motion.title(armed):'Level '+game.level;
-    $('level').classList.toggle('placing',!!armed);
+    $('level').parentElement.classList.toggle('placing',!!armed);
     squares(q);
     bar.hidden=!q && !armed;
     if(bar.hidden) return;
@@ -5254,7 +5334,9 @@ function createJourney({game,art,panel,arm,busy}) {
       button.setAttribute('aria-label',Motion.title(spell.power)+'. '+detail[spell.power]+
         (locked?' Unlocks at level '+spell.level:' Costs '+spell.cost+' starlight.'));
     }
-    $('spellHelp').textContent=game.starlight?
+    $('spellHelp').textContent=game.level>J.lastShuffle?
+      'Run out of swaps and the game ends. Keep a pair in reserve by placing a Star beside another special.':
+      game.starlight?
       'Choose a plain gem. Blue suggests a spot. Match it or pair it with a special.':
       'Finish this level to earn starlight. Save it up or spend it to turn a plain gem into a special.';
     panel('powers','Power-ups');
@@ -5265,7 +5347,9 @@ function createJourney({game,art,panel,arm,busy}) {
     const unlocked=J.spells.find(s=>s.level===game.level);
     const prize='+'+J.prize(game.level)+' starlight';
     const q=J.task(game);
-    const title=unlocked?Motion.title(unlocked.power)+' unlocked':q?.kind==='seal'?
+    const title=game.level===J.lastShuffle?'Last level with free shuffles':
+      game.level===J.lastShuffle+1?'No more shuffles. Keep a pair in reserve.':
+      unlocked?Motion.title(unlocked.power)+' unlocked':q?.kind==='seal'?
       (q.double.length?'Double seals take two hits':'Hit the gold squares'):
       q?.kind==='fire'?'Fire '+q.amount+' specials':q?.kind==='pair'?'Swap '+q.amount+' special pairs':
       q?.kind==='duet'?'Collect both colours':q?'Collect '+q.amount+' '+labels[q.colour]:'';
@@ -5303,14 +5387,8 @@ function createJourney({game,art,panel,arm,busy}) {
     $('options').prepend($('renderer').parentElement);
   }
   const fresh = board => ({board,level:1,progress:0,score:0,collected:0,bestChain:0,hearts:0,gifts:0});
-  // A first board with an optional five-heart match near the centre.
-  const opening='41445510 11524454 34530523 54003004 21053553 03214120 00301053 42325214';
   function newGame() {
-    const board=[...opening.replaceAll(' ','')].map(n=>({colour:Number(n),power:''}));
-    board[26].power='star';
-    board[42].power='flame';
-    board[51].power='nova';
-    return J.startJourney(fresh(board));
+    return J.startJourney(fresh(J.opening()));
   }
   function restore() {
     const state=load(boardKey);
@@ -5320,12 +5398,6 @@ function createJourney({game,art,panel,arm,busy}) {
         (g.colour===8 ? g.power==='prism' : J.powers.includes(g.power)))
       && !J.runs(state.board).length) {
       J.tintCubes(state.board,state.level);
-      // A lone power may have been the only way out under the old rules.
-      // Keep the whole save and deal the jewels back into a playable layout.
-      if (!J.bestMove(state.board)) {
-        state.board=J.shuffle(state.board);
-        save(boardKey,state);
-      }
       // Returning players get to see a pair on their next successful move
       // without moving any of their gems or changing the current goal.
       if (state.hearts===undefined) {
@@ -5336,9 +5408,20 @@ function createJourney({game,art,panel,arm,busy}) {
       if(!Number.isSafeInteger(state.gifts) || state.gifts<0) state.gifts=0;
       return J.startJourney(state);
     }
-    return newGame();
+    // Save the deal before the first turn so reopening never rerolls it.
+    const deal=newGame();
+    save(boardKey,deal);
+    return deal;
   }
   const game=restore();
+  // Derive the outcome from the saved, settled board. Reopening a finished
+  // game must preserve its last layout and the key for posting its score.
+  let position=J.boardStatus(game);
+  if(position.shuffle) {
+    game.board=J.shuffle(game.board);
+    position=J.boardStatus(game);
+    save(boardKey,game);
+  }
   const music=createMusic(prefs,load('.musicPosition'),t=>save('.musicPosition',t),
     load('.crew'),history=>save('.crew',history));
   let exampleBoard=null;
@@ -5361,11 +5444,12 @@ function createJourney({game,art,panel,arm,busy}) {
   }
   function focus() {
     if(exampleBoard) return;
+    if(position.over) return art.focus(-1,-1,null);
     art.focus(selected,usingKeys?cursor:-1,hint);
     if (usingKeys) $('live').textContent=(selected===cursor?'Selected ':'')+describe(cursor);
   }
   const format=n=>n.toLocaleString('en-GB');
-  const journey=createJourney({game,art,panel,busy:()=>busy,arm(i) {
+  const journey=createJourney({game,art,panel,busy:()=>busy || position.over,arm(i) {
     selected=-1;hint=null;
     $('toast').classList.remove('show');
     if(i>=0) cursor=i;
@@ -5406,12 +5490,34 @@ function createJourney({game,art,panel,arm,busy}) {
     $('track').title=format(amount)+' / '+format(goal)+' points';
     journey.redraw();
   }
+  const gridLabel=grid.getAttribute('aria-label');
+  function displayMoves() {
+    const {moves,over}=position, counter=$('swaps');
+    counter.hidden=game.level<=J.lastShuffle;
+    counter.parentElement.classList.toggle('counting',!counter.hidden);
+    counter.textContent=over?'Game over':moves+(moves===1?' swap':' swaps');
+    counter.title=over?'No moves left':'Available swaps on this board';
+    counter.classList.toggle('low',moves<=2);
+    document.body.classList.toggle('ended',over);
+    $('hintLabel').textContent=over?'Results':'Hint';
+    $('hint').title=over?'Show results (H)':'Show a move (H)';
+    grid.setAttribute('aria-label',over?'Game over. Select to see results.':gridLabel);
+    if(over) cursor=0;
+  }
+  function lastSwapTip() {
+    const special=game.board.some(g=>g.power);
+    const advice=game.hearts>=6?'Next match earns a pair':
+      special && game.starlight?'Place a Star beside a special':
+      game.starlight>=2?'Place two Stars together':'';
+    return ['One swap available',advice].filter(Boolean).join(' · ');
+  }
   function lock(value) {
     busy=value;
-    for(const id of ['hint','magic','quest','scores','restart']) $(id).disabled=value;
+    for(const id of ['hint','scores','restart']) $(id).disabled=value;
+    $('magic').disabled=$('quest').disabled=value || position.over;
   }
   async function cast(i) {
-    if(busy || !journey.armed) return;
+    if(busy || position.over || !journey.armed) return;
     const name=Motion.title(journey.armed);
     const reward=J.enchant(game,journey.armed,i);
     if(!reward) {music.play('back',i,i);toast('Choose a plain gem');return;}
@@ -5421,12 +5527,14 @@ function createJourney({game,art,panel,arm,busy}) {
     save(boardKey,game);
     music.play('gift');
     await art.present(reward);
+    position=J.boardStatus(game);
+    displayMoves();
     lock(false);
     $('live').textContent=name+' placed. Match it or swap it with another special.';
     focus();
   }
   async function move(a,b) {
-    if (busy || !J.adjacent(a,b)) return;
+    if (busy || position.over || !J.adjacent(a,b)) return;
     if(journey.armed) return;
     lock(true); selected=-1; hint=null; drag=null;
     art.hover(-1);
@@ -5483,16 +5591,29 @@ function createJourney({game,art,panel,arm,busy}) {
         await art.present(present);
         displayHearts();
         if(usingKeys) cursor=present.link[0];
-      } else if (!J.bestMove(game.board)) {
+      }
+      // A pair earned on the final cascade is itself a legal swap.
+      const previous=position.moves;
+      position=J.boardStatus(game,initial);
+      if(position.shuffle) {
         const shuffled=J.shuffle(game.board);
         toast('A fresh shuffle');
         music.play('shuffle');
         await art.shuffle(shuffled);
         game.board=shuffled;
+        position=J.boardStatus(game);
       }
+      displayMoves();
       delete game.justAdvanced;
       save(boardKey,game);
       music.remember();
+      if(position.over) {
+        sceneLevel=game.level;scenery();
+        lock(false);focus();
+        music.play('finish');
+        results();
+        return;
+      }
       if (game.level>initial) {
         $('live').textContent='Level '+game.level+'. Press Space to continue.';
         await art.crossing(game.level,sceneIndex(game.level),()=>{
@@ -5500,10 +5621,13 @@ function createJourney({game,art,panel,arm,busy}) {
         });
         art.celebrate();
         toast(journey.arrival());
+      } else if(game.level>J.lastShuffle && previous>1 && position.moves===1) {
+        toast(lastSwapTip());
       } else if(!full && game.progress>=needed) {
         toast(journey.lastGoal());
       }
       $('live').textContent=chain+' matches. Score '+format(game.score)+'. Level '+game.level+
+        (game.level>J.lastShuffle?'. '+$('swaps').textContent+' available':'')+
         (present?'. Pair ready. Swap '+describe(present.link[0])+' with '+describe(present.link[1]):'');
     }
     lock(false);
@@ -5511,6 +5635,7 @@ function createJourney({game,art,panel,arm,busy}) {
   }
   function pick(i,sounded=false) {
     if (busy) return;
+    if(position.over) return results();
     $('toast').classList.remove('show');
     if(journey.armed) return cast(i);
     if (J.adjacent(selected,i)) return move(selected,i);
@@ -5524,8 +5649,9 @@ function createJourney({game,art,panel,arm,busy}) {
     const x=Math.floor(8*(e.clientX-r.left)/r.width), y=Math.floor(8*(e.clientY-r.top)/r.height);
     return x<0 || x>7 || y<0 || y>7 ? -1 : y*8+x;
   }
+  grid.addEventListener('click',()=>{if(position.over && !busy) results();});
   grid.addEventListener('pointerdown',e=>{
-    if (busy || drag || e.button!==0 || !e.isPrimary) return;
+    if (busy || position.over || drag || e.button!==0 || !e.isPrimary) return;
     const i=square(e);
     if (i<0) return;
     usingKeys=false; cursor=i;
@@ -5552,7 +5678,7 @@ function createJourney({game,art,panel,arm,busy}) {
     else art.press(-1);
   }
   grid.addEventListener('pointermove',e=>{
-    if (busy) return;
+    if (busy || position.over) return;
     if (drag) swipe(e);
     else if (e.pointerType==='mouse') art.hover(square(e));
   });
@@ -5573,6 +5699,7 @@ function createJourney({game,art,panel,arm,busy}) {
   grid.addEventListener('focus',()=>{usingKeys=grid.matches(':focus-visible'); focus();});
   $('hint').onclick=()=>{
     if (busy) return;
+    if(position.over) return results();
     $('toast').classList.remove('show');
     selected=-1;
     journey.cancel();
@@ -5595,6 +5722,7 @@ function createJourney({game,art,panel,arm,busy}) {
     if(e.key.toLowerCase()==='s') {$('scores').click();return;}
     const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key];
     if (delta) {
+      if(position.over) return;
       e.preventDefault(); grid.focus({preventScroll:true}); usingKeys=true;
       if (J.adjacent(cursor,cursor+delta)) {cursor+=delta;music.play('step',cursor);}
       focus();
@@ -5672,15 +5800,27 @@ function createJourney({game,art,panel,arm,busy}) {
     for (const section of dialog.querySelectorAll('section')) section.hidden=section.id!==name;
     dialog.dataset.view=name;
     $('heading').textContent=title;
-    $('return').textContent=name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 10.0.1'];
+    $('return').textContent=position.over?
+      (name==='results'?'View board':name==='hall' || name==='confirm'?'Back to results':'Back to board'):
+      name==='confirm'?'Keep playing':'Back to game';
+    const details=[$('track').title,'Version 10.1.0'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');
-    music.play('select');
+    if(name!=='results') music.play('select');
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop=0;
   }
+  function results() {
+    $('toast').classList.remove('show');
+    $('finalScore').textContent=format(game.score);
+    $('finalStats').textContent='Level '+game.level+' · Best cascade ×'+game.bestChain;
+    $('live').textContent='Game over. No moves left. Score '+format(game.score)+'. Level '+game.level+'.';
+    panel('results','Game over');
+    $('finalScores').focus({preventScroll:true});
+  }
+  $('finalScores').onclick=()=>$('scores').click();
+  $('finalNew').onclick=()=>$('restart').click();
   $('fullscreen').hidden=!document.fullscreenEnabled;
   $('fullscreen').onclick=async()=>{
     try {
@@ -5763,10 +5903,9 @@ function createJourney({game,art,panel,arm,busy}) {
     busy=true;
     const lesson=powers?null:lessons[id];
     const title=lesson?Motion.title(id):powers?Motion.names[id]:'Level tunnel';
-    exampleBoard=lesson?[...lesson.layout.replaceAll(' ','')].map(c=>({colour:Number(c),power:''})):
-      powers?newGame().board:game.board;
+    const layout=powers?lessons.flame.layout:lesson?.layout;
+    exampleBoard=layout?[...layout.replaceAll(' ','')].map(c=>({colour:Number(c),power:''})):game.board;
     if(powers) {
-      for(const g of exampleBoard) g.power='';
       exampleBoard[27]=exampleGem(powers[0],0);
       exampleBoard[28]=exampleGem(powers[1],1);
     }
@@ -5794,6 +5933,7 @@ function createJourney({game,art,panel,arm,busy}) {
     } finally {
       exampleBoard=null;busy=false;
       for(const item of blocked) item.disabled=false;
+      lock(false);
       document.body.classList.remove('previewing');
       $('previewTag').hidden=true;
       art.reset();focus();art.refresh();
@@ -5847,11 +5987,14 @@ function createJourney({game,art,panel,arm,busy}) {
     $('beforeReset').hidden=!game.score;
     $('postedWarning').hidden=!scores.posted();
     panel('confirm','New game');
+    if(position.over) $('return').focus();
   };
   $('new').onclick=()=>{
     if (busy) return;
     for(const k of Object.keys(game)) delete game[k];
     Object.assign(game,newGame());
+    position=J.boardStatus(game);
+    displayMoves();lock(false);
     sceneLevel=game.level;
     art.reset();
     save(boardKey,game);
@@ -5859,13 +6002,18 @@ function createJourney({game,art,panel,arm,busy}) {
     $('toast').classList.remove('show');
     update(); focus(); music.play('level'); dialog.close();
   };
-  $('close').onclick=$('return').onclick=()=>dialog.close();
+  $('close').onclick=()=>dialog.close();
+  $('return').onclick=()=>{
+    if(position.over && (!$('hall').hidden || !$('confirm').hidden)) results();
+    else dialog.close();
+  };
   dialog.addEventListener('click',e=>{if(e.target===dialog) dialog.close();});
   $('vibrationOption').hidden=tv || !(navigator.vibrate && navigator.maxTouchPoints);
-  applyPreferences(); update(); focus();
+  applyPreferences(); update(); displayMoves();lock(false);focus();
   if(firstVisit) {
-    save(boardKey,game);
     toast('Welcome, Pipsniff!');
+  } else if(game.level>J.lastShuffle && position.moves===1) {
+    toast(lastSwapTip());
   }
   function control(action,delta) {
     if(art.inPassage() && action!=='sound') {
@@ -5876,6 +6024,10 @@ function createJourney({game,art,panel,arm,busy}) {
     if (busy || drag) return;
     grid.focus({preventScroll:true});
     usingKeys=true;
+    if(position.over) {
+      if(action==='accept') results();
+      return;
+    }
     if(action==='accept') pick(cursor);
     else if(action==='back') {journey.cancel();selected=-1;hint=null;}
     else if(J.adjacent(cursor,cursor+delta)) {
@@ -5889,9 +6041,10 @@ function createJourney({game,art,panel,arm,busy}) {
   const menu=attachController(music,control);
   if (tv) {
     installTV(music,control,menu,panel,()=>({
-      cursor, selected, hint, busy, armed:journey.armed, passage:art.inPassage()
+      cursor, selected, hint, busy, over:position.over, armed:journey.armed, passage:art.inPassage()
     }));
   }
+  if(position.over) results();
   requestAnimationFrame(()=>document.body.classList.add('ready'));
 });
 </script>

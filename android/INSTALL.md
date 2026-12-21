@@ -1,6 +1,6 @@
 # Rotunda's Rush on the Sony TVs
 
-**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 10.0.1). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
+**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 10.1.0). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
 
 ## Open Settings or start a new game
 
@@ -9,6 +9,12 @@
 3. The confirmation starts on **Keep playing**. Press **Up** to highlight **Start over** and **OK** to begin at level 1.
 
 Starting over replaces this TV’s board, score and starlight. It keeps your settings. To post or remove the old score first, choose **High scores** before starting over. Other devices keep their own boards.
+
+## When the board runs out of moves
+
+Levels 1–16 give you a free shuffle. From level 17 the count beside your level shows the swaps available on the current board. Save a pair of neighbouring specials for tight spots. The wand can make one by placing a Star next to a special.
+
+If no swap remains after the cascades and heart reward, **Game over** opens with **High scores** selected. Press **OK** to open the table. To start again from Game over, press **Down → OK** for **New game**, then **Up → OK** to confirm. **View board** lets you inspect the last layout. Press **OK** on the board to return to the results. The result stays on this TV until you start over.
 
 ## Install or update over the home network
 
@@ -65,7 +71,7 @@ To hear the cartoon voices without playing a turn, open **Settings**, choose **C
 Hybrid uses 3D for moving or selected ordinary jewels and draws the rest as flat tiles. If WebGL is unavailable, the game shows **2D fallback** and disables the selector until 3D is available again.
 
 ### First move on a fresh board
-From the top left, press **Right four times → Down twice → OK → Down → OK**. The pink heart moves down to make five hearts. Wait for the cascade to finish and note the score. Exit with Back and reopen the game to check the score returns. On a board already in progress, use Hint instead.
+Every new game deals a different layout. From the top left, press **Left → OK** for **Hint**. Press **OK** on the first highlighted jewel, move to the other highlighted jewel and press **OK** again. You can also open **Show hint** from the Back menu. Reopening the app keeps the same board, even before the first move.
 
 ## Power-ups and high scores
 

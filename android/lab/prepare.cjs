@@ -18,6 +18,8 @@ module.exports=html=>{
     '{ Lab.stats.flat++; return tiles.draw(g,X,Y,size,rx,ry,spin,shine); }');
   edit('bursts.paint(now);','bursts.paint(now); Lab.end();');
   const scripts=['hybrid.js','benchmark.js'].map(name=>fs.readFileSync(path.join(__dirname,name),'utf8'));
-  edit('</body>','<script>\n'+scripts.join('\n')+'\n</script></body>');
+  // The automated comparisons need identical turns in every renderer.
+  const fixture=require('../../tests/cascade-board.cjs');
+  edit('</body>','<script>\n'+scripts.join('\n')+"\nif(Lab.mode!=='play') Jewels.opening="+fixture+';\n</script></body>');
   return html;
 };

@@ -166,7 +166,8 @@ async function film() {
     await step(24);
     await p.keyboard.press('h');
     await step(50);
-    let a=20,b=28,previous=0;
+    const opening=await p.evaluate(()=>JSON.parse(localStorage.getItem('beSinffaJewled.v1.board')));
+    let {a,b}=J.hint(opening),previous=0;
     for(let i=0;i<turns;i++){
       console.log('At', (frame/fps).toFixed(2),'swap',a,b);
       if(i===0 || i===2) {
