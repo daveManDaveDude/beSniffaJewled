@@ -115,4 +115,24 @@ adb.exe -s $serial shell am force-stop $app
 Open-TestGame
 Save-EmulatorScreen resume
 Test-GameLog
+adb.exe -s $serial shell input gamepad keyevent 99
+Start-Sleep -Seconds 1
+Save-EmulatorScreen controller-hint
+adb.exe -s $serial shell input gamepad keyevent 97
+adb.exe -s $serial shell input gamepad keyevent 109
+Start-Sleep -Seconds 1
+Save-EmulatorScreen controller-guide
+adb.exe -s $serial shell input gamepad keyevent 97
+Start-Sleep -Milliseconds 850
+Save-EmulatorScreen controller-back
+adb.exe -s $serial shell input gamepad keyevent 108
+Start-Sleep -Seconds 2
+Save-EmulatorScreen controller-menu
+adb.exe -s $serial shell input gamepad keyevent 96
+Start-Sleep -Seconds 1
+Save-EmulatorScreen controller-settings
+adb.exe -s $serial shell input gamepad keyevent 97
+Start-Sleep -Milliseconds 650
+adb.exe -s $serial shell input gamepad keyevent 97
+Test-GameLog
 Write-Host 'Check the emulator-*.png screens in android/build for focus, the score and the restored board.'

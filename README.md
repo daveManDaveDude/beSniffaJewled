@@ -18,7 +18,7 @@ The [Windows development guide](android/BUILD.md) covers setup, release signing,
 
 ## Where to start
 
-[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.3.2**.
+[Pippa’s fresh start](https://besniffajewled.davemandave.chatgpt.site/pipsniff/) opens a separate Level 1 board the first time you use it on a device. Open it online once. On the same browser profile both links then continue this game, including offline once the files have downloaded. The original board stays in its own save slot. Check **Settings** for **Version 10.4.0**.
 
 Every new game deals a random board with a Star, a Flame and a Nova. There is always a way to set off a chain. Tap **Hint** to find a swap, or choose your own. The game saves the layout before the first move.
 
@@ -36,11 +36,19 @@ The announcer has 14 cartoon voices, 128 everyday reactions and five sketches re
 
 ## Controls
 
+### DualSense on Android TV and the web
+
+**Version 10.4.0** includes the same controller layout in the TV app, the web edition and the standalone game. [Pair with the TV](android/INSTALL.md#ps5-controller) or connect to the device running your browser. For browser play, focus the game and tap a direction. If a browser restricts controller access from a local file, try the [HTTPS game](https://besniffajewled.davemandave.chatgpt.site/).
+
+Use the left stick or D-pad to move. Select two neighbouring jewels with Cross, or flick the right stick once to swap. Let the stick return to centre between swaps. Circle cancels or goes back. Square shows a hint, Triangle toggles sound, L1 opens powers and R1 opens scores. Options opens the TV game menu. Create opens the guide. In the web version Options opens Settings. If the controller disconnects, cursor movement stops and your board stays in place. On TV you can carry on with the remote.
+
+### Other controls
+
 | Input | Play |
 | --- | --- |
 | Touch or mouse | Drag towards a neighbour, or tap the two jewels in turn. Tap a selected jewel again to put it down. |
 | Keyboard | Arrows move, Space or Enter selects, Escape cancels, H hints, M mutes, P opens powers and S opens high scores. |
-| Standard gamepad | D-pad or left stick moves. A selects, B cancels, X hints, Y toggles sound. Flick the right stick to swap. Menu opens Settings, View opens the guide and the shoulder buttons open powers and high scores. |
+| Standard gamepad | D-pad or left stick moves. A selects, B cancels, X hints, Y toggles sound. Flick the right stick to swap. Menu opens the TV menu or browser Settings. View opens the guide and the shoulder buttons open powers and high scores. |
 
 Tap or press a key to start the audio. The speaker button mutes everything. **Settings** has separate sliders for Music, Sound effects and Announcer. Set Announcer to zero to play without speech.
 
@@ -165,6 +173,7 @@ node tools/playthrough.cjs 17
 
 - The first command builds the gift with Node alone. If Sharp is installed, it compresses the original artwork to WebP. The second command also builds the web edition using the system tar tool. It keeps the existing hosting configuration and uses `work/` for staging.
 - The [score service and hosting guide](server/README.md) covers the database, private local tests and Worker build. The game checks the public leaderboard for the target at startup, on return and during play. Posting a score is always optional.
+- The [controller implementation and tests](android/BUILD.md#controller-input) cover cursor repeat, stick swaps, switching between the remote and gamepad and handling disconnects.
 - The browser tests require Playwright and Chrome. Set `BROWSER=msedge` to run in Edge. They use isolated profiles and simulated touch and controller inputs. The package test serves only the game resources on loopback and then disables the connection.
 - Use [the finished HTML](beSinffaJewled.html) or serve the project over HTTP to see the faceted WebGL meshes. Browsers that restrict local image textures or lack WebGL use the Canvas renderer. The [artwork notes](assets/ARTWORK.md) describe the original illustrations.
 - [The home-screen heart](assets/icon.svg) is drawn in SVG. The supplied 192 and 512 pixel PNGs are its raster versions for the browser and phone icon.

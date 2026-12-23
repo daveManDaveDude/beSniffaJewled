@@ -143,7 +143,7 @@ async function test() {
     assert.deepEqual(opening.board.map(g=>g.power).filter(Boolean).sort(),['flame','nova','star']);
     assert.equal(await p.innerText('#toast'),'Welcome, Pipsniff!');
     await p.locator('#settings').tap();
-    assert.match(await p.innerText('.summary'),/Version 10\.3\.2/);
+    assert.match(await p.innerText('.summary'),/Version 10\.4\.0/);
     assert.equal(await p.inputValue('#renderer'),backend?'hybrid':'full');
     if(backend) await p.selectOption('#renderer','full');
     assert.equal(await p.locator('#gentle').isChecked(),false);

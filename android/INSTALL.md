@@ -1,6 +1,19 @@
-# Rotunda's Rush on the Sony TVs
+# Rotunda's Rush on Android TV
 
-**Use the same signed file on each TV**, `beSinffaJewled-TV.apk` (version 10.3.2). Rotunda's Rush updates the previous game in place. Choose **Update** to keep your board. The file keeps its original name.
+Version **10.4.0** runs on Android TV 12 and newer. The [signed build](BUILD.md#build-a-release) produces `android/build/beSinffaJewled-TV.apk` and its SHA-256 checksum. The APK keeps the original filename. Choose **Update** to keep the board and settings on each TV.
+
+## PS5 controller
+
+Pair the DualSense directly with the TV. The game reads controls locally. No extra app, account or debugging connection is needed to play.
+
+1. Update the controller on the PS5. Keep the existing PS5 pairing and choose a **free slot** for the TV. If the PS5 is the only pairing, it normally uses slot 1.
+2. On the TV, open **Settings → Remotes & accessories → Pair accessory**. Unplug the controller. If the lights are on, hold PS until they go out.
+3. If slot 2 is free, hold Circle, then hold PS as well for **over five seconds**. When the lights flash twice, release the buttons and confirm only that controller on the TV.
+4. To switch later, turn on the destination device and hold **Circle + PS** for the TV in slot 2 or **Triangle + PS** for the PS5 in slot 1. Release at the blink after **about three seconds**. If your slots differ, use [Sony’s button chart](https://www.playstation.com/en-gb/support/hardware/pair-dualsense-controller-bluetooth/).
+
+[Printable pairing and controls guide for all three games](https://github.com/daveManDaveDude/amazingSniffioSisters/blob/main/output/pdf/DualSense-on-BRAVIA.pdf)
+
+Use the left stick or D-pad to move. Select two neighbouring jewels with Cross, or flick the right stick once to swap. Let the stick return to centre between swaps. Circle cancels or goes back. Square shows a hint, Triangle toggles sound, L1 opens powers and R1 opens scores. Options opens the TV game menu. Create opens the guide. If the controller disconnects, the cursor stops. Reconnect with the sticks centred or carry on using the remote. Your board stays in place.
 
 ## Open Settings or start a new game
 
@@ -18,10 +31,10 @@ If no swap remains after the cascades and heart reward, **Game over** opens with
 
 ## Install or update over the home network
 
-This method worked on the AE2. Use only the intended TV’s address and check the model before installing. The bedroom TV may have different debugging options.
+For an existing signed installation on a supported BRAVIA, close the game and use the [verified update script](BUILD.md#updating-an-existing-tv). It checks the model, power state, version, app identity and installed file. For a first installation using Android Platform Tools, follow the steps below. Use only the intended TV’s address.
 
 1. On the TV, choose **Settings → System → About → Android TV OS build**. Press OK seven times if developer options are still hidden. Under **System → Developer options** temporarily enable **USB debugging**. Find the TV’s IPv4 address in **About → Status**.
-2. On the Codex PC, open PowerShell in the game’s Git checkout. Run the following commands. Enter the address without a port. Accept the TV’s authorisation prompt for this PC.
+2. On the build PC, open PowerShell in the game’s Git checkout. Run the following commands. Enter the address without a port. Accept the TV’s authorisation prompt for this PC.
 
 ```powershell
 . .\android\env.ps1
@@ -33,7 +46,7 @@ adb.exe -s $tv shell getprop ro.product.model
 3. Check that the returned model matches the TV in front of you. If the connection failed or the model is wrong, stop. Otherwise install the signed release from the checkout.
 
 ```powershell
-adb.exe -s $tv install -r .\android\build\beSinffaJewled-TV.apk
+adb.exe -s $tv install .\android\build\beSinffaJewled-TV.apk
 adb.exe disconnect $tv
 ```
 

@@ -33,13 +33,21 @@ function Get-InstalledGame {
     return @{ Code = [int]$Matches[1]; Uid = $Matches[2] }
 }
 
-adb.exe connect $device
+$existing = adb.exe devices | Select-String "^$([regex]::Escape($device))\s+device\s*$"
+if (!$existing) {
+    $reply = adb.exe connect $device
+    if ($LASTEXITCODE -ne 0 -or $reply -notmatch '^(already )?connected to ') { throw "Could not connect to $ExpectedModel." }
+}
 try {
     $model = adb.exe -s $device shell getprop ro.product.model
     if ($LASTEXITCODE -ne 0 -or $model -cne $ExpectedModel) { throw 'Check the connection and TV model.' }
+    $awake = adb.exe -s $device shell dumpsys power | Select-String '^\s*mWakefulness=Awake\b'
+    if (!$awake) { Write-Host "Skipped $model. TV is asleep or power unknown."; return }
     $before = Get-InstalledGame
     if ($before.Code -gt $code) { throw 'Refusing a downgrade.' }
     if ($before.Code -lt $code) {
+        $playing = adb.exe -s $device shell dumpsys activity activities | Select-String "(?:mResumedActivity|topResumedActivity).*?$([regex]::Escape($app))/.+GameActivity"
+        if ($LASTEXITCODE -ne 0 -or $playing) { throw 'Cannot update while game is open or state is unknown.' }
         Write-Host "Updating $model from version code $($before.Code) to $version ($code)"
         adb.exe -s $device install -r $apk
         if ($LASTEXITCODE -ne 0) { throw 'Update failed. Keep the existing installation.' }
@@ -62,5 +70,5 @@ try {
         Write-Host 'Game running without startup errors.'
     }
 } finally {
-    adb.exe disconnect $device
+    if (!$existing) { adb.exe disconnect $device | Out-Null }
 }

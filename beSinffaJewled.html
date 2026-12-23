@@ -730,7 +730,7 @@ dialog:has(:is(#powers,#hall):not([hidden])) {width:min(95vw,475px)}
         <p>Each good move lights a heart. Pink adds one. Seven hearts earn a pair. A plain match at ×3 earns a Comet.</p>
         <p>Fill the bar and finish the goal. From <b>level 17</b>, no swaps means game over. Keep a special pair in reserve.</p>
         <p class="keys keyboard">Use arrows and Space to play, H for a hint and M for sound.</p>
-        <p class="keys" id="padKeys" hidden>Move with the D-pad or left stick. A selects, B cancels, X hints and Y toggles audio. Flick the right stick to swap.</p>
+        <p class="keys" id="padKeys" hidden>Move with the D-pad or left stick. Cross / A selects, Circle / B cancels, Square / X hints and Triangle / Y toggles sound. Flick the right stick to swap. L1 opens powers and R1 opens scores.</p>
       </section>
       <section id="gallery" hidden>
         <p id="instructions"></p>
@@ -5234,6 +5234,115 @@ function createPassage(screen,sprites,sound,tv=false) {
   };
 }
 </script>
+  <script>// Foreground, single-player Gamepad API adapter. Load before the game script.
+// Bits 0..15 use standard button positions. Bits 16..23 are the two sticks.
+// No controller names, persistent IDs, Bluetooth or network access.
+class GamepadInput {
+  static CROSS=1; static CIRCLE=2; static SQUARE=4; static TRIANGLE=8;
+  static L1=16; static R1=32; static L2=64; static R2=128;
+  static CREATE=256; static OPTIONS=512;
+  static UP=4096; static DOWN=8192; static LEFT=16384; static RIGHT=32768;
+  static DPAD=61440;
+
+  static directions(bits, verticalStick=true) {
+    return (bits & this.DPAD) || ((bits>>4) & (verticalStick ? this.DPAD : this.LEFT|this.RIGHT));
+  }
+  static rightStick(bits) { return (bits>>8)&this.DPAD; }
+  static cardinal(directions) {
+    const y=directions & (this.UP|this.DOWN);
+    if(y===this.UP || y===this.DOWN) return y;
+    const x=directions & (this.LEFT|this.RIGHT);
+    return x===(this.LEFT|this.RIGHT)?0:x;
+  }
+  static read(pad, previous) {
+    let bits=0;
+    for(let i=0;i<16;i++) {
+      if(i===10 || i===11) continue;
+      const b=pad.buttons[i];
+      const threshold=(previous&(1<<i)) ? .32 : .50;
+      if(b?.pressed || ((i===6 || i===7) && b?.value>=threshold)) bits|=1<<i;
+    }
+    for(let i=0;i<4;i++) {
+      const value=pad.axes[i];
+      const negative=(i%2 ? this.UP : this.LEFT) << (i<2?4:8);
+      const bit=value<0 ? negative : negative<<1;
+      if(Math.abs(value)>=((previous&bit) ? .32 : .50)) bits|=bit;
+    }
+    return bits;
+  }
+
+  constructor(changed, lost) {
+    this.changed=changed;
+    this.lost=lost;
+    this.pads=new Map();
+    this.owner=null;
+    this.blocked=false;
+    this.blur=()=>this.reset();
+    this.visibility=()=>{if(document.hidden) this.reset();};
+    this.disconnect=e=>this.remove(e.gamepad.index);
+    window.addEventListener('gamepaddisconnected',this.disconnect);
+    window.addEventListener('blur',this.blur);
+    document.addEventListener('visibilitychange',this.visibility);
+  }
+  destroy() {
+    window.removeEventListener('gamepaddisconnected',this.disconnect);
+    window.removeEventListener('blur',this.blur);
+    document.removeEventListener('visibilitychange',this.visibility);
+    this.reset();
+  }
+  reset() {
+    this.owner=null;
+    this.pads.clear();
+    this.blocked=true;
+  }
+  remove(index) {
+    this.pads.delete(index);
+    if(index===this.owner) {
+      this.owner=null;
+      this.blocked=true;
+      this.lost();
+    }
+  }
+  // Poll once per frame. Sparse lists and a pad in any slot are normal.
+  // Opening a background tab or losing a connection cannot start a game.
+  poll() {
+    if(document.hidden || !document.hasFocus()) {
+      this.reset();
+      return null;
+    }
+    let list;
+    try { list=navigator.getGamepads?.() || []; }
+    catch { list=[]; }
+    const valid=p=>p && p.connected!==false && p.mapping==='standard';
+    for(const index of this.pads.keys()) if(!valid(list[index])) this.remove(index);
+    let owner=this.owner===null?null:list[this.owner];
+    const locked=owner && this.pads.get(owner.index)!==0;
+    let candidate=null, idle=null, held=0;
+    const before=this.pads.get(this.owner)||0;
+    for(const p of list) {
+      if(!valid(p)) continue;
+      if(!idle) idle=p;
+      const old=this.pads.get(p.index)||0;
+      const next=GamepadInput.read(p,old);
+      this.pads.set(p.index,next);
+      held|=next;
+      if((next&~old) && (!candidate || p===owner)) candidate=p;
+    }
+    if(this.blocked) {
+      if(!held) this.blocked=false;
+      return null;
+    }
+    if(!locked && candidate) {
+      owner=candidate;
+      this.owner=owner.index;
+    }
+    if(!owner) return idle;
+    const now=this.pads.get(this.owner);
+    if(now!==before) this.changed(before,now,owner);
+    return owner;
+  }
+}
+</script>
   <script>// Standard dual-stick layout. Poll only while a controller is connected,
 // and never accept input or run its motors when this tab has lost focus.
 function attachController(sound,handle) {
@@ -5243,12 +5352,12 @@ function attachController(sound,handle) {
   // Avoid polling the same buttons again through the browser's Gamepad API.
   if (document.documentElement.hasAttribute('data-tv')) return menu;
   if (!navigator.getGamepads) return;
-  let running=false,gamepad=null,usingPad=false,lastButtons=[],lastDir=0,lastFlick=0,repeat=0;
+  let running=false,gamepad=null,usingPad=false,lastDir=0,repeat=0;
   function motor() {
     return gamepad?.vibrationActuator || gamepad?.hapticActuators?.[0];
   }
   function stop() {
-    usingPad=false;
+    usingPad=false;lastDir=0;repeat=0;
     document.body.classList.remove('pad');
     if(motor()?.reset) {
       try {motor().reset()?.catch(()=>{});} catch { /* disconnected */ }
@@ -5267,13 +5376,9 @@ function attachController(sound,handle) {
       return true;
     } catch {return false;}
   });
-  const pads=()=>{
-    try {return Array.from(navigator.getGamepads()).filter(p=>p && p.connected && p.mapping==='standard');}
-    catch {return [];}
-  };
   function updatePad(pad) {
     if(gamepad?.index!==pad?.index) {
-      stop();lastButtons=[];lastDir=0;lastFlick=0;
+      stop();
     }
     const changed=!!pad!==!!gamepad || !!motor()!==!!(pad?.vibrationActuator || pad?.hapticActuators?.[0]);
     gamepad=pad;
@@ -5306,42 +5411,52 @@ function attachController(sound,handle) {
       active.dispatchEvent(new Event('change'));
     }
   }
-  function axis(x=0,y=0) {
-    if(Math.max(Math.abs(x),Math.abs(y))<.59) return 0;
-    return Math.abs(x)>Math.abs(y)?Math.sign(x):8*Math.sign(y);
-  }
-  function poll(t) {
-    const available=pads();
-    const pad=available.find(p=>p.buttons.some(b=>b.pressed) || p.axes.some(a=>Math.abs(a)>.59))
-      || available.find(p=>p.index===gamepad?.index) || available[0];
-    updatePad(pad);
-    if (!pad) { running=false;return; }
-    requestAnimationFrame(poll);
-    const held=pad.buttons.map(b=>b.pressed);
-    const dir=held[12]?-8:held[13]?8:held[14]?-1:held[15]?1:axis(pad.axes[0],pad.axes[1]);
-    const flick=axis(pad.axes[2],pad.axes[3]);
-    const down=n=>held[n] && !lastButtons[n];
-    let action=down(9)?'settings':down(8)?'help':down(1)?'back':down(2)?'hint':down(3)?'sound':down(0)?'accept':'';
-    if(!action && !dialog.open) action=down(4)?'magic':down(5)?'scores':'';
-    if(!action && flick && !lastFlick && !dialog.open) action='swap';
-    if(!action && dir && (dir!==lastDir || t>=repeat)) {
-      action='move';repeat=t+(dir===lastDir?128:326);
-    }
-    lastDir=dir;lastFlick=flick;lastButtons=held;
-    if(!action || document.hidden || !document.hasFocus()) return;
+  const P=GamepadInput;
+  const step=bits=>bits===P.LEFT?-1:bits===P.RIGHT?1:bits===P.UP?-8:bits===P.DOWN?8:0;
+  function act(action,dir) {
     usingPad=true;document.body.classList.add('pad');
     sound.start();
     if(dialog.open) menu(action,action==='move'?dir:0);
-    else handle(action,action==='swap'?flick:dir);
+    else handle(action,dir);
+  }
+  const input=new P((before,now,pad)=>{
+    updatePad(pad);
+    const fresh=now&~before;
+    const dir=step(P.cardinal(P.directions(now)));
+    const flick=step(P.cardinal(P.rightStick(now)));
+    let action=fresh&P.OPTIONS?'settings':fresh&P.CREATE?'help':fresh&P.CIRCLE?'back':
+      fresh&P.CROSS?'accept':fresh&P.SQUARE?'hint':fresh&P.TRIANGLE?'sound':'';
+    if(!action && !dialog.open) action=fresh&P.L1?'magic':fresh&P.R1?'scores':'';
+    if(!action && flick && !P.rightStick(before) && !dialog.open) action='swap';
+    if(action) {
+      lastDir=0;
+      act(action,action==='swap'?flick:dir);
+    } else if(dir!==step(P.cardinal(P.directions(before)))) {
+      lastDir=dir;
+      repeat=performance.now()+330;
+      if(dir) act('move',dir);
+    }
+  },()=>updatePad(null));
+  function poll(t) {
+    const pad=input.poll();
+    updatePad(pad);
+    if(!pad && !input.pads.size) {running=false;return;}
+    if(pad && lastDir && t>=repeat) {
+      act('move',lastDir);
+      repeat=t+128;
+    }
+    requestAnimationFrame(poll);
   }
   function start() {
     if(!running) {running=true;requestAnimationFrame(poll);}
   }
   window.addEventListener('gamepadconnected',start);
+  window.addEventListener('focus',start);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden) start();else stop();});
   window.addEventListener('pointerdown',stop,{capture:true});
   window.addEventListener('keydown',stop,{capture:true});
   window.addEventListener('blur',stop);
-  if(pads().length) start();
+  start();
 }
 </script>
   <script>// Only a successful post links a game to a public entry. The remembered
@@ -6283,7 +6398,7 @@ function createJourney({game,art,panel,arm,busy}) {
     $('return').textContent=position.over?
       (name==='results'?'View board':name==='hall' || name==='confirm'?'Back to results':'Back to board'):
       name==='confirm'?'Keep playing':'Back to game';
-    const details=[$('track').title,'Version 10.3.2'];
+    const details=[$('track').title,'Version 10.4.0'];
     if (game.bestChain) details.unshift('Best cascade ×'+game.bestChain);
     if (!canSave) details.push('Saving unavailable in this browser');
     dialog.querySelector('.summary').textContent=details.join('  ·  ');

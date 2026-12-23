@@ -1,6 +1,6 @@
 # Rotunda's Rush for Android TV on Windows
 
-The Android edition uses the existing game and assets. It loads a self-contained page under a fixed local HTTPS origin in a system WebView. The activity handles the D-pad, OK and Back. It allows HTTPS requests to the public game's score endpoint for the top score and leaderboard. After the player posts a score, the game keeps that entry up to date automatically. External navigation and local file access stay blocked. The WebView has no injected Java object. Android TV 12 (API 31) is the minimum. The APK contains Java bytecode and assets with no CPU-specific libraries.
+The Android edition uses the existing game and assets. It loads a self-contained page under a fixed local HTTPS origin in a system WebView. The activity handles the TV remote and gamepad, including both sticks. It allows HTTPS requests to the public game's score endpoint for the top score and leaderboard. After the player posts a score, the game keeps that entry up to date automatically. External navigation and local file access stay blocked. The WebView has no injected Java object. Android TV 12 (API 31) is the minimum. The APK contains Java bytecode and assets with no CPU-specific libraries.
 
 The Android 12 test image with WebView 91 lost localStorage across a cold process restart. Since 8.0.3, the activity also stores the completed board and settings in private SharedPreferences. The other two records hold the announcer’s recent lines and the score details, including the last known leaderboard target. The private key for a game travels with the saved board. The activity accepts only these four records from the bundled play URL through an intercepted prompt. The game reads an existing WebView save when no native copy exists. Automatic benchmark runs use a different origin and cannot access play saves.
 
@@ -42,6 +42,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\android\sign.ps1 -Back
 
 The destination folder must exist and the file must be new. For migration, import the protected backup into a signing workflow using the original alias and compare its certificate fingerprint with a known good APK before releasing. [Android explains update signing](https://developer.android.com/google/play/app-updates).
 
+## Controller input
+
+On Android, [Gamepad.java](src/Gamepad.java) and [PadState.java](src/PadState.java) combine key and motion events. [GameActivity.java](src/GameActivity.java) sends a fixed set of actions to [tv.js](tv.js). Cursor repeat stops on disconnect or focus loss. The TV handles Bluetooth pairing. [Pairing and controls](INSTALL.md#ps5-controller) explains how to test with a DualSense.
+
+On the web, [gamepad.js](../src/gamepad.js) reads standard controllers. [controller.js](../src/controller.js) maps a right-stick flick to one swap and waits for the stick to return to centre. The TV wrapper skips this browser polling so each press reaches the game once. See the [reusable controller examples](https://github.com/daveManDaveDude/amazingSniffioSisters/blob/main/GAMEPAD-KIT.md) for other games.
+
 ## Test
 
 The browser tests use Playwright with Chrome as in the main project. `node build.cjs --android --prepare-only` and `node tests/tv.cjs --preview` test the staged page without accessing a private key. For a signed release run the following.
@@ -56,19 +62,23 @@ node tests/ending.cjs --screens
 .\android\test-emulator.ps1 -Stop
 ```
 
+After building the standalone HTML and site with `node build.cjs --site`, run `node tests/interaction.cjs` for simulated controller navigation, right-stick swaps, vibration and disconnects. Run `node tests/package.cjs` for offline play and `node tests/upgrade.cjs` for the update path. You can supply an older site’s dist directory as the last argument to the upgrade test.
+
 The TV test extracts the HTML from the APK and runs offline at 720p, 1080p and the AE2’s 960 × 540 CSS viewport with device scale factor 2. The AE2 case checks the level flight, a two-wave cascade worth 860 points and restoration of the board and crew history.
 
-The emulator script targets only the dedicated **PippaTV12** emulator on port 5584. It installs the APK, opens Settings with Back, cancels one reset and confirms a new game on the emulator. It then plays a turn, exits through the game menu and restarts the app. Run it without switches to repeat while that emulator is running. Inspect `android/build/emulator-*.png` for focus, the original board after cancellation, a level 1 board after confirmation and matching scores after reopening. Use a physical TV for sound and remote feel.
+The emulator script targets only the dedicated **PippaTV12** emulator on port 5584. It installs the APK, opens Settings with Back, cancels one reset and confirms a new game on the emulator. It then plays a turn, exits through the game menu and restarts the app. Run it without switches to repeat while that emulator is running. Inspect `android/build/emulator-*.png` for focus, the original board after cancellation, a level 1 board after confirmation and matching scores after reopening. Check the `emulator-controller-*.png` screenshots for the hint, guide, menu and Settings. Use a physical TV for sound and controller feel.
 
 ## Updating an existing TV
 
-Build and test the release first. Follow [INSTALL.md](INSTALL.md) for the first installation and to enable debugging. For an already enrolled TV, supply its IPv4 address and the exact model displayed in About. For example, on the AE2 run
+Build and test the release first. Follow [INSTALL.md](INSTALL.md) for the first installation and to enable debugging. For an already enrolled TV, supply its IPv4 address and the exact model displayed in About. Leave the game closed and the TV awake. For example, on the AE2 run
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\android\deploy.ps1 -Address (Read-Host 'AE2 IPv4 address') -ExpectedModel 'BRAVIA 4K AE2' -Launch
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\android\deploy.ps1 -Address (Read-Host 'AE2 IPv4 address') -ExpectedModel 'BRAVIA 4K AE2'
 ```
 
-The script verifies the signed build, checks the target model and existing main package, then updates in place and verifies the installed app identity and APK hash. An identical version is verified without reinstalling. Omit `-Launch` to skip the startup check. Disconnecting ADB leaves the TV's debugging setting unchanged. Turn it off when finished.
+The script supports BRAVIA 4K AE2 and BRAVIA 4K VH2. It verifies the signed build, checks the exact model and skips a sleeping TV or an unknown power state. It refuses a downgrade or an update while the game is in the foreground. After updating in place, it checks the installed app identity and APK hash. An identical version is verified without reinstalling.
+
+The default command leaves the game closed. Add `-Launch` only if you want a startup check. The script closes an ADB connection it created and leaves an existing connection alone. Turn off debugging when finished.
 
 ## TV rendering and performance
 

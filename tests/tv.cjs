@@ -38,6 +38,7 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
     if (errors.length) assert.fail(errors.join('\n'));
   };
   const keys=async(...list)=>p.evaluate(commands=>commands.map(k=>window.tvKey(k)),list);
+  const pad=async(...list)=>p.evaluate(commands=>commands.map(k=>window.tvKey(k,true)),list);
   const focus=()=>p.evaluate(()=>document.activeElement.id);
   const action=()=>p.evaluate(()=>document.activeElement.dataset.action);
   const checkPanel=async id=>{
@@ -90,6 +91,23 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
       assert.ok(r && r.y>=0 && r.x>=0 && r.y+r.height<=height && r.x+r.width<=width,id+' outside TV');
     }
     await snap('board');
+    await pad('right','ok');
+    assert.match(await live(),/Selected .*row 1, column 2/);
+    assert.match(await p.innerText('#tvTips'),/Cross swaps/);
+    await pad('back','hint');
+    assert.match(await live(),hintLocation(dealt));
+    await pad('back','help');
+    await checkPanel('guide');
+    assert.match(await p.innerText('#guide'),/right stick/);
+    await pad('swap-right');
+    assert.ok(await p.isVisible('#guide'));
+    await pad('back','menu');
+    await checkPanel('tvMenu');
+    await pad('back');
+    await keys('padOff');
+    assert.match(await p.innerText('#tvTips'),/OK selects/);
+    assert.deepEqual(await read(),dealt);
+    await go();
     // Back opens a labelled menu even from the far side of the board.
     await keys(...Array(7).fill('right'),'down','down');
     assert.match(await live(),/row 3, column 8/);
@@ -156,7 +174,7 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
     await keys('left','down','down','down','ok','down');
     assert.equal(await p.isVisible('#vibrationOption'),false);
     assert.equal(await p.isVisible('#fullscreen'),false);
-    assert.match(await p.innerText('.summary'),/Version 10\.3\.2/);
+    assert.match(await p.innerText('.summary'),/Version 10\.4\.0/);
     if(!noGL) {
       assert.equal(await focus(),'renderer');
       await keys('right');
@@ -204,7 +222,9 @@ async function play(browser,width,height,deviceScaleFactor=1,noGL=false) {
         Jewels.settle=(board,result,level,random,chain)=>settle(board,result,level,refill,chain);
       });
     }
-    await keys('ok');
+    if(native) {
+      await pad('back','up','swap-down');
+    } else await keys('ok');
     assert.ok(await p.locator('#hint').isDisabled());
     if(deviceScaleFactor===2) {
       await p.waitForTimeout(570);

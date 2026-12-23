@@ -84,9 +84,26 @@ function installTV(music,control,menu,panel,state) {
   $('guide').querySelector('.keyboard').textContent='Back cancels a selection or opens the game menu for Settings and New game.';
   $('guide').querySelector('.tours').previousElementSibling.textContent='Two specials can swap without a match. Choose a jewel above for a demo.';
   $('confirm').querySelector('p').textContent='Start again at level 1? This replaces the board, score and starlight on this TV. Your settings stay the same.';
-  let menuOrigin=null;
+  let menuOrigin=null,pad=false;
+  const remoteGuide=$('guide').querySelector('.keyboard').textContent;
+  const setPad=active=>{
+    if(pad===active) return;
+    pad=active;
+    $('guide').querySelector('.keyboard').textContent=pad
+      ?'Circle cancels. Square hints. Triangle mutes. L1 powers. R1 scores.'
+      :remoteGuide;
+    $('guide').querySelector('p').textContent=pad
+      ?'Move with the left stick. Cross selects. Flick the right stick to swap.'
+      :'Press OK on two neighbours to swap. Match three of one colour across or down.';
+  };
   const boardTip=()=>{
     const s=state();
+    if(pad) {
+      tips.textContent=s.over?'Cross results  ·  Options menu':
+        s.armed?'Cross casts  ·  Circle cancels':s.selected>=0?'Cross swaps  ·  Circle cancels':
+        s.hint?'Circle clears hint':'Cross selects  ·  Options menu';
+      return;
+    }
     tips.textContent=s.over?'OK results   ·   Back for menu':
       s.armed?'OK casts   ·   Back cancels':s.selected>=0?'OK swaps   ·   Back cancels':
       s.hint?'Back clears hint':'OK selects   ·   Back for menu';
@@ -165,10 +182,15 @@ function installTV(music,control,menu,panel,state) {
     } else if(before!==dialog.dataset.view) enterPanel();
     return true;
   }
-  window.tvKey=key=>{
+  window.tvKey=(key,controller=false)=>{
+    setPad(controller);
+    if(key==='padOff') {boardTip();return true;}
     const s=state();
     music.start();
-    if(dialog.open) return panelKey(key);
+    if(dialog.open) {
+      if(controller && key!=='menu' && key!=='ok' && key!=='back' && !delta[key]) return true;
+      return panelKey(key);
+    }
     if(s.passage) {
       if(key==='ok' || key==='back') control('accept');
     } else if(s.busy) {
@@ -176,7 +198,18 @@ function installTV(music,control,menu,panel,state) {
       return true;
     } else {
       const id=document.activeElement.id;
-      if(key==='menu') {
+      if(controller && ['hint','magic','scores','help','sound'].includes(key)) {
+        if(s.over && (key==='hint' || key==='magic')) return true;
+        control(key);
+        if(dialog.open) enterPanel();
+        else board();
+      } else if(controller && key.startsWith('swap-')) {
+        const direction=delta[key.slice(5)];
+        if(direction && !s.armed && !s.over && !Object.prototype.hasOwnProperty.call(links,id)) {
+          control('swap',direction);
+          boardTip();
+        }
+      } else if(key==='menu') {
         control('back');
         openMenu();
       } else if(Object.prototype.hasOwnProperty.call(links,id)) {

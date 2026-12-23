@@ -38,7 +38,7 @@ module.exports=async function android(page,flags) {
     fs.copyFileSync('assets/app-192.png',path.join(images,'icon.png'));
     fs.copyFileSync(path.join(__dirname,'banner.png'),path.join(images,'banner.png'));
     let manifest=path.join(__dirname,'AndroidManifest.xml');
-    const sources=[path.join(__dirname,'src','GameActivity.java')];
+    const sources=['GameActivity.java','Gamepad.java','PadState.java'].map(name=>path.join(__dirname,'src',name));
     if(lab) {
       manifest=stage('AndroidManifest.xml');
       const labManifest=read('AndroidManifest.xml')

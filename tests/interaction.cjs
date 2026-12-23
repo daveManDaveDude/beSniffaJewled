@@ -39,11 +39,11 @@ async function controller(browser) {
   await p.addInitScript(()=>{
     window.rumbles=[];
     window.pad={
-      connected:true,index:0,mapping:'standard',axes:[0,0,0,0],
+      connected:true,index:2,mapping:'standard',axes:[0,0,0,0],
       buttons:Array.from({length:17},()=>({pressed:false})),
       vibrationActuator:{playEffect:async(name,params)=>rumbles.push({name,...params}),reset:async()=>{}}
     };
-    Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]});
+    Object.defineProperty(navigator,'getGamepads',{value:()=>[null,null,pad]});
   });
   await p.goto(url);
   await restore(p,{...await read(p),board:require('./cascade-board.cjs')()});
